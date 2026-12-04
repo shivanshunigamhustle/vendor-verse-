@@ -25,8 +25,10 @@ vendor-verse-/
 |-- render.yaml               Render blueprint: vendorverse-web, vendorverse-mobile
 |-- docs/                     scope, spec, matrix, decisions, runbook, architecture, this file
 |   `-- tools/check_docs.py   consistency checker and phase-view generator
-|-- web/                      web mockup (React 19, Vite, Tailwind 4)
-|-- mobile/                   mobile mockup, rendered as a phone frame in the browser
+|-- apps/
+|   |-- web/                  web mockup (React 19, Vite, Tailwind 4)
+|   |-- mobile/               mobile mockup, rendered as a phone frame in the browser
+|   `-- native/               Expo / React Native app
 |-- backend/                  TypeScript/NestJS modular monolith, auth/account slice, SQL migrations
 |-- packages/                 api-contract has a draft auth contract; design-tokens and shared are empty
 |-- infra/                    docker, environments, observability; empty
@@ -41,12 +43,12 @@ vendor-verse-/
 | [01-feature-spec.md](01-feature-spec.md) | Every feature, one phase each, rules and PRS reference | 2 |
 | PRS v3.0 (`.docx`, read-only) | Detailed rules, scenarios SC-xxx, config items CFG-xx | 3 |
 | [03-mockup-sync-matrix.md](03-mockup-sync-matrix.md) | Which screens implement each feature on web and mobile, with status and sync action | 4 |
-| `web/` and `mobile/` code | Illustration of the spec | 5 |
+| `apps/web/` and `apps/mobile/` code | Illustration of the spec | 5 |
 | [02-phase-scope.md](02-phase-scope.md) | Generated phase lists; never edit by hand | derived |
 | [05-maintenance-runbook.md](05-maintenance-runbook.md) | Procedures for add, change, move and remove | process |
 | [06-architecture-and-structure.md](06-architecture-and-structure.md) | Target backend, modules, workers, build order | proposed |
 
-Older docs (`docs/web-vs-mobile-gap-analysis.md`, `web/docs/*`, `mobile/docs/deliverables/*`, `mobile/docs/user-flows-and-roadmap.md`, `mobile/docs/screen-inventory.csv`) are background; the set above wins on any conflict.
+Older docs (`docs/web-vs-mobile-gap-analysis.md`, `apps/web/docs/*`, `apps/mobile/docs/deliverables/*`, `apps/mobile/docs/user-flows-and-roadmap.md`, `apps/mobile/docs/screen-inventory.csv`) are background; the set above wins on any conflict.
 
 **Identifiers** are permanent and never reused: `F-AAA-nn` features, `D-nn` decisions, `O-nn` open decisions, `RET-nn` retired screens. Spec areas: ACC, GEO, TAX, VND, BIZ, DSC, BKG, RFQ, GDS, CON, PAY, MSG, TRU, SUB, AGT, ADM, XCT, MCK.
 
@@ -58,7 +60,7 @@ Both apps are Vite single-page apps, `type: module`, with the same dependency se
 
 ### 4.1 Shared architecture
 
-| Piece | Web (`web/src`) | Mobile (`mobile/src`) |
+| Piece | Web (`apps/web/src`) | Mobile (`apps/mobile/src`) |
 |---|---|---|
 | Entry | `main.jsx`, `App.jsx` (shell, status bar, role switcher, screen directory) | same |
 | Screen registry | `registry.jsx`: `R(id, Component, role, title, fr[], extra)`, 178 entries | `registry.jsx`: `R(id, Component, role, title, sec[], sc[], extra)`, 162 entries |
@@ -89,13 +91,13 @@ Both apps are Vite single-page apps, `type: module`, with the same dependency se
 - Rendered in a phone frame with a status bar (battery, signal, wifi) and a screen directory; the intended native clients (Android, iOS) are not built, and the client technology is open (O-13).
 - Screens are grouped by area: `auth`, `customer1`, `customer_book`, `customer_rfq`, `customer_misc`, `customer_biz`, `explore`, `vendor_a`, `vendor_b`, `agent`, `admin_a/b/c`, `business`, `catbuilder`, `contracts`, `payments`, `profiles`, `global`, `mvp`, `ops`, `shared`.
 - The admin role exists in code but is hidden from role pickers and the directory (`HIDE_ADMIN = true`). Web shows it. Aligning this is O-11.
-- Business is merged into Vendor by D-023 (supersedes D-005): two account types, Customer and Vendor. Mobile and web hide the Business account (`HIDE_BUSINESS` in each `roles.js`) and keep its screens; the backend still has Business as a mode until the details in O-19 are closed. Vendor roles are configuration (D-024): the backend stores them in `vendor_role_definitions` and each vendor's roles in `vendor_roles` (migration 016); mobile reads them from `VENDOR_TYPES` in `mobile/src/mvpdata.jsx` and web from `web/src/vendorRoles.js`; labels and the goods / services filters are derived from it.
+- Business is merged into Vendor by D-023 (supersedes D-005): two account types, Customer and Vendor. Mobile and web hide the Business account (`HIDE_BUSINESS` in each `roles.js`) and keep its screens; the backend still has Business as a mode until the details in O-19 are closed. Vendor roles are configuration (D-024): the backend stores them in `vendor_role_definitions` and each vendor's roles in `vendor_roles` (migration 016); mobile reads them from `VENDOR_TYPES` in `apps/mobile/src/mvpdata.jsx` and web from `apps/web/src/vendorRoles.js`; labels and the goods / services filters are derived from it.
 
 ### 4.4 Build and deploy
 
-- `render.yaml` defines two static web services, `vendorverse-web` (`rootDir: web`) and `vendorverse-mobile` (`rootDir: mobile`), each `npm ci && npm run build`, publishing `dist`.
+- `render.yaml` defines two static web services, `vendorverse-web` (`rootDir: apps/web`) and `vendorverse-mobile` (`rootDir: apps/mobile`), each `npm ci && npm run build`, publishing `dist`.
 - Each app also has a `Dockerfile`: stage 1 `node:22-alpine` runs `npm ci` and `npm run build`; stage 2 `nginx:1.27-alpine` serves `dist` using `nginx.conf.template` (listens on `${PORT}`, default 80; SPA fallback; `/assets/` cached one year immutable; gzip on; healthcheck via `wget`).
-- `dist/` and `node_modules/` are present in the working tree for both apps; `mobile/VendorVerse-mockup.zip` is a packaged copy of the mockup.
+- `dist/` and `node_modules/` are present in the working tree for both apps; `apps/mobile/VendorVerse-mockup.zip` is a packaged copy of the mockup.
 
 ## 5. Domain model (as shown in the spec)
 
@@ -123,7 +125,7 @@ Detail is in [06-architecture-and-structure.md](06-architecture-and-structure.md
 - **Data:** PostgreSQL 16 with PostGIS, Redis, OpenSearch as a read model, S3-compatible object storage.
 - **Cross-cutting rules:** JWT access plus rotating refresh tokens; `Idempotency-Key` on every write; correlation ID on every response and in the audit log; cursor pagination; RFC 9457 `problem+json` errors; money as integer minor units plus ISO currency; `is_public` computed, never stored; accepted terms and contract versions stored as immutable snapshots; a module reads another's data only through its public interface.
 - **Backend folders:** `modules/` (26 Phase 1 modules, e.g. auth, accounts, rbac, geo, taxonomy, vendors, verification, listings, search, bookings, rfq, orders, contracts, messaging, notifications, reviews, trust-cases, subscriptions, sponsored, invoices, agents, admin-ops, audit, files), `modules-phase2/` (payments, payouts-commission, teams, trade), `platform/` (http, idempotency, outbox, audit-hook, rate-limit, config), `workers/` (scheduler, search-indexer, notification-dispatch, file-scanner, retention), `integrations/` (sms, email, push, whatsapp, billing, kyc, maps, storage), `db/` (migrations, seeds).
-- **Status:** TypeScript/NestJS is the decided backend stack (D-016); the mobile client technology remains open (O-13). The auth/account API implementation covers local/test OTP, sessions, and customer/vendor modes; production OTP delivery and privileged-role MFA are not implemented, and BUSINESS mode remains unavailable pending verified business-account persistence. Required OTP/token/rate-limit values have no code defaults. API contracts are in [auth.openapi.yaml](../packages/api-contract/auth.openapi.yaml), [discovery-booking.openapi.yaml](../packages/api-contract/discovery-booking.openapi.yaml), [vendor.openapi.yaml](../packages/api-contract/vendor.openapi.yaml), and [taxonomy.openapi.yaml](../packages/api-contract/taxonomy.openapi.yaml); the product-wide logical model is [06-database-architecture-erd.md](../mobile/docs/deliverables/06-database-architecture-erd.md).
+- **Status:** TypeScript/NestJS is the decided backend stack (D-016); the mobile client technology remains open (O-13). The auth/account API implementation covers local/test OTP, sessions, and customer/vendor modes; production OTP delivery and privileged-role MFA are not implemented, and BUSINESS mode remains unavailable pending verified business-account persistence. Required OTP/token/rate-limit values have no code defaults. API contracts are in [auth.openapi.yaml](../packages/api-contract/auth.openapi.yaml), [discovery-booking.openapi.yaml](../packages/api-contract/discovery-booking.openapi.yaml), [vendor.openapi.yaml](../packages/api-contract/vendor.openapi.yaml), and [taxonomy.openapi.yaml](../packages/api-contract/taxonomy.openapi.yaml); the product-wide logical model is [06-database-architecture-erd.md](../apps/mobile/docs/deliverables/06-database-architecture-erd.md).
 
 ## 7. Build order and definition of done
 
@@ -135,7 +137,7 @@ A feature is done when: the spec row has one phase; the matrix maps its web and 
 
 | Gap | Effect | Where tracked |
 |---|---|---|
-| No deployed backend or applied database | Only sign-in can call the local/test API from the web and mobile mockups; all other mockup data remains in browser storage. The product-wide OpenAPI contracts and [initial logical ERD](../mobile/docs/deliverables/06-database-architecture-erd.md) remain drafts, and permissions in `authorization.js` are client-side only and not a security control | Section 6, O-13 |
+| No deployed backend or applied database | Only sign-in can call the local/test API from the web and mobile mockups; all other mockup data remains in browser storage. The product-wide OpenAPI contracts and [initial logical ERD](../apps/mobile/docs/deliverables/06-database-architecture-erd.md) remain drafts, and permissions in `authorization.js` are client-side only and not a security control | Section 6, O-13 |
 | Backend language and mobile client technology undecided | Cannot start implementation | O-13 |
 | 13 features with OPEN phase (country packs, market activation checklist, contract suspend/resume, profile completeness, field visibility, saved searches, SEO landing pages, chat attachments and scanning, content screening, and others) | Not built, changed or removed until decided | O-04, O-05, O-08, O-09, and others |
 | Web admin screens held: Add vendor, Coupons | Kept as is pending ruling | O-01, O-02 |
@@ -161,6 +163,7 @@ A feature is done when: the spec row has one phase; the matrix maps its web and 
 
 | Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
 |---|---|---|---|
+| 2026-12-03 21:53 | Amit | Modified: app paths | Apps moved under the apps directory. |
 | 2026-11-23 15:22 | Sahil Soni | Modified: privileged sign-in note (Super Admin ID and password, `POST /v1/auth/admin/login`, `admin_credentials` table, migration 019) | Owner decision D-027. Same demo flag and no MFA yet; password stored only as a salted scrypt hash. |
 | 2026-11-16 16:05 | Sahil Soni | Modified: current-state summary (listing screens) | Web and mobile call the listing, publication-gate, availability and capacity APIs through `remote-listings.jsx`. |
 | 2026-11-16 15:10 | Sahil Soni | Modified: current-state summary (client methods without screens) | Added tested web and mobile client methods for listing management, availability, capacity, service areas, waitlist, geo lists, taxonomy detail and file download links; screens are not wired yet. |

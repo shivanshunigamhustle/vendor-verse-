@@ -12,8 +12,8 @@ When two things disagree, the higher one wins.
 | 2 | [01-feature-spec.md](01-feature-spec.md) | What each feature is and its phase. |
 | 3 | PRS v3.0 (`VendorVerse_Comprehensive_PRS_v3_Global_Marketplace.docx`) | Detailed rules, states, scenarios (SC-xxx), CFG items. Read-only; differences are listed in decisions section 3. |
 | 4 | [03-mockup-sync-matrix.md](03-mockup-sync-matrix.md) | Where each feature lives in each mockup. Describes the mockups; does not define scope. |
-| 5 | The mockup code (`web/`, `mobile/`) | An illustration of the spec. If it disagrees with ranks 1 to 3, the code is wrong. |
-| – | Older docs (`mobile/docs/deliverables/*`, `web/docs/*`, `docs/web-vs-mobile-gap-analysis.md`) | Background and detail. Each carries a pointer to this set. |
+| 5 | The mockup code (`apps/web/`, `apps/mobile/`) | An illustration of the spec. If it disagrees with ranks 1 to 3, the code is wrong. |
+| – | Older docs (`apps/mobile/docs/deliverables/*`, `apps/web/docs/*`, `docs/web-vs-mobile-gap-analysis.md`) | Background and detail. Each carries a pointer to this set. |
 
 [02-phase-scope.md](02-phase-scope.md) is a generated view, not a source.
 
@@ -67,10 +67,10 @@ When two things disagree, the higher one wins.
 
 ### 3.6 Add, rename or remove a screen in the code
 
-1. Update the registry (`web/src/registry.jsx` or `mobile/src/registry.jsx`).
+1. Update the registry (`apps/web/src/registry.jsx` or `apps/mobile/src/registry.jsx`).
 2. Update the matrix so the screen ID is mapped to a feature or marked retired. The checker fails until it is.
 3. If the screen changes behaviour, follow 3.2.
-4. Update `mobile/docs/screen-inventory.csv` for mobile screens while that file still exists.
+4. Update `apps/mobile/docs/screen-inventory.csv` for mobile screens while that file still exists.
 
 ### 3.7 Change the PRS itself
 
@@ -96,10 +96,10 @@ These still hold useful detail but are not the source of truth. Each starts with
 | Document | Status |
 |---|---|
 | `docs/web-vs-mobile-gap-analysis.md` | Snapshot of 2026-10-29 before the sync. Superseded by the sync matrix. |
-| `web/docs/GAP_REPORT.md`, `web/docs/requirements-coverage.md` | Web audit of 24 Oct 2026 against the PRS. Phase and scope superseded by the spec. |
-| `mobile/docs/deliverables/01-feature-coverage-gap-analysis.md`, `02-screen-wise-status.md`, `08-mvp-and-phase2-scope.md` | Superseded by the spec, sync matrix and phase scope. |
-| `mobile/docs/deliverables/03` to `07`, `09`, `10`, `mobile/docs/user-flows-and-roadmap.md` | Detail docs (taxonomy, flows, states, ERD, API, timeline, acceptance). Not yet reviewed against D-002 to D-013. Review is outstanding. |
-| `mobile/docs/screen-inventory.csv` | Mobile screen list with MVP / P2 tags. 156 rows against 162 registry screens; the matrix replaces it. |
+| `apps/web/docs/GAP_REPORT.md`, `apps/web/docs/requirements-coverage.md` | Web audit of 24 Oct 2026 against the PRS. Phase and scope superseded by the spec. |
+| `apps/mobile/docs/deliverables/01-feature-coverage-gap-analysis.md`, `02-screen-wise-status.md`, `08-mvp-and-phase2-scope.md` | Superseded by the spec, sync matrix and phase scope. |
+| `apps/mobile/docs/deliverables/03` to `07`, `09`, `10`, `apps/mobile/docs/user-flows-and-roadmap.md` | Detail docs (taxonomy, flows, states, ERD, API, timeline, acceptance). Not yet reviewed against D-002 to D-013. Review is outstanding. |
+| `apps/mobile/docs/screen-inventory.csv` | Mobile screen list with MVP / P2 tags. 156 rows against 162 registry screens; the matrix replaces it. |
 | `docs/VendorVerse_Mockup_Priority_Review.docx` | Stakeholder priorities. Its journeys and workflow states feed F-MCK-01 and the state tables. |
 
 ## 6. The checker
@@ -147,4 +147,5 @@ At the bottom of every doc:
 
 | Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
 |---|---|---|---|
+| 2026-12-03 21:53 | Amit | Modified: app paths | Apps moved under the apps directory. |
 | 2026-10-29 16:27 | Shil1517 | Added: maintenance runbook | The mockups drifted through frequent unlogged changes; a fixed procedure and a checker keep docs, web and mobile aligned. |

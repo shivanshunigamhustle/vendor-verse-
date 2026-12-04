@@ -9,7 +9,7 @@ services:
     envVars:
       - key: VITE_API_BASE_URL
         value: https://vendor-verse-api.onrender.com/v1
-    rootDir: web
+    rootDir: apps/web
     buildCommand: npm ci && npm run build
     staticPublishPath: dist
     routes:
@@ -22,6 +22,6 @@ services:
     envVars:
       - key: VITE_API_BASE_URL
         value: https://vendor-verse-api.onrender.com/v1
-    rootDir: mobile
+    rootDir: apps/mobile
     buildCommand: npm ci && npm run build
     staticPublishPath: dist

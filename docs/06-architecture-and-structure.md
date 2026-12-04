@@ -2,11 +2,11 @@
 
 The target structure for building VendorVerse as a real product: backend, shared contract, clients, infrastructure and tests. It does not define scope. Scope and phase come from [01-feature-spec.md](01-feature-spec.md); this file says where each feature's code lives.
 
-The backend language and framework are TypeScript with NestJS (D-016). Other technology choices carried over from the earlier detail docs (`mobile/docs/deliverables/06` and `07`) remain proposed and may not be reconciled with D-002 to D-013. O-13 remains open only for the mobile client technology.
+The backend language and framework are TypeScript with NestJS (D-016). Other technology choices carried over from the earlier detail docs (`apps/mobile/docs/deliverables/06` and `07`) remain proposed and may not be reconciled with D-002 to D-013. O-13 remains open only for the mobile client technology.
 
-The current product-wide logical model is [06-database-architecture-erd.md](../mobile/docs/deliverables/06-database-architecture-erd.md). It maps the existing feature scope and PRS data/integrity requirements; it is not a physical schema or evidence that a database has been implemented. Proposed technology choices and module boundaries above remain unchanged.
+The current product-wide logical model is [06-database-architecture-erd.md](../apps/mobile/docs/deliverables/06-database-architecture-erd.md). It maps the existing feature scope and PRS data/integrity requirements; it is not a physical schema or evidence that a database has been implemented. Proposed technology choices and module boundaries above remain unchanged.
 
-The PostgreSQL 16 schema for the whole Phase 1 scope (identity, geography and markets, taxonomy, vendors and verification, listings, bookings, RFQ and quotes, purchase orders, contracts, messaging, reviews, cases, notifications, subscriptions, agents, audit and admin configuration) is in `backend/db/migrations/` (001-013), with idempotent seeds in `backend/db/seeds/`. Phase 2, Phase 3 and OPEN features have no tables; the modelling choices are in section 10 of [the logical data model](../mobile/docs/deliverables/06-database-architecture-erd.md). The backend implementation is being established under `backend/`; the mobile client technology remains open under O-13.
+The PostgreSQL 16 schema for the whole Phase 1 scope (identity, geography and markets, taxonomy, vendors and verification, listings, bookings, RFQ and quotes, purchase orders, contracts, messaging, reviews, cases, notifications, subscriptions, agents, audit and admin configuration) is in `backend/db/migrations/` (001-013), with idempotent seeds in `backend/db/seeds/`. Phase 2, Phase 3 and OPEN features have no tables; the modelling choices are in section 10 of [the logical data model](../apps/mobile/docs/deliverables/06-database-architecture-erd.md). The backend implementation is being established under `backend/`; the mobile client technology remains open under O-13.
 
 ## 1. Shape of the system
 
@@ -44,8 +44,10 @@ Rules carried over from the detail docs:
 vendor-verse-/
 |-- CLAUDE.md, render.yaml
 |-- docs/                     scope, spec, matrix, decisions, runbook, this file
-|-- web/                      web client (exists; currently the mockup)
-|-- mobile/                   mobile client (exists; currently the mockup)
+|-- apps/
+|   |-- web/                  web mockup
+|   |-- mobile/               mobile web mockup
+|   `-- native/               Expo / React Native app
 |-- backend/
 |   |-- src/                  NestJS application bootstrap and implemented feature modules
 |   |-- modules/              Phase 1 modules (section 3)
@@ -63,7 +65,7 @@ vendor-verse-/
 `-- tests/                    e2e, contract, load, acceptance
 ```
 
-`web/` and `mobile/` stay where they are so the Render deploy and the sync matrix keep working. They move under `apps/` only when the mockups are replaced by real clients; that move needs a matrix and registry update.
+The web mockup, mobile web mockup and Expo app live under `apps/`. The mobile mockup and native app remain separate for now; they can be consolidated when the mobile mockup is converted to React Native.
 
 The NestJS bootstrap and active modules are in `backend/src/`. The implemented
 feature slices include auth/accounts, geography, taxonomy, vendor onboarding,
@@ -166,7 +168,7 @@ From the earlier estimate (planning only, not a commitment). Critical path: auth
 
 | Environment | Git branch | Runs | Data |
 |---|---|---|---|
-| Local | feature/*, fix/*, docs/* | Each developer's machine (`web/`, `mobile/`, later backend via `infra/docker`) | Seed or local database |
+| Local | feature/*, fix/*, docs/* | Each developer's machine (`apps/web/`, `apps/mobile/`, later backend via `infra/docker`) | Seed or local database |
 | QA | `qa` | Same build as production, separate services | Test data only; never production data |
 | Production | `main` | Live services (today: Render static sites from `render.yaml`) | Real data |
 
@@ -182,6 +184,7 @@ Rules:
 
 | Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
 |---|---|---|---|
+| 2026-12-03 21:53 | Amit | Modified: app paths | Apps moved under the apps directory. |
 | 2026-11-30 15:59 | Amit | Modified: active transaction module inventory | Correct stale booking implementation wording and link the implemented booking-flow guide. |
 | 2026-11-13 14:15 | Sahil Soni | Modified: active backend module status | Search module added under `backend/src/search/` (universal search, D-025); it reuses `discover/` for public results. |
 | 2026-11-13 13:36 | Sahil Soni | Modified: booking module location | Our booking module is now `backend/src/remote-bookings/`; `backend/src/bookings/` belongs to the RFQ handoff API. |

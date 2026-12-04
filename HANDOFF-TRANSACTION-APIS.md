@@ -129,7 +129,7 @@ Documentation updated:
 - `docs/01-feature-spec.md` — added the category fulfillment mapping to
   F-TAX-03 and F-RFQ-04; phase assignments are unchanged.
 - `docs/03-mockup-sync-matrix.md` — records backend API coverage and explicitly
-  leaves web/mobile status based on client implementation, not API existence.
+  leaves apps/web/mobile status based on client implementation, not API existence.
 - `docs/04-decisions-log.md` — D-026 records the category-config decision.
 - `docs/06-architecture-and-structure.md` — reflects the transaction modules
   and excludes payment APIs from this slice.
@@ -216,4 +216,5 @@ Suggested resume sequence:
 
 | Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
 |---|---|---|---|
+| 2026-12-03 21:53 | Amit | Modified: app paths | Apps moved under the apps directory. |
 | 2026-11-13 13:04 | Amit | Added: transaction API work handoff | Preserve implementation details, validation, decisions, remaining work, and safe resume instructions across account switching. |

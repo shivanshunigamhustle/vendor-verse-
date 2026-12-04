@@ -19,8 +19,8 @@ ROOT = Path(__file__).resolve().parents[2]
 SPEC = ROOT / "docs" / "01-feature-spec.md"
 MATRIX = ROOT / "docs" / "03-mockup-sync-matrix.md"
 PHASE = ROOT / "docs" / "02-phase-scope.md"
-WEB_REG = ROOT / "web" / "src" / "registry.jsx"
-MOB_REG = ROOT / "mobile" / "src" / "registry.jsx"
+WEB_REG = ROOT / "apps" / "web" / "src" / "registry.jsx"
+MOB_REG = ROOT / "apps" / "mobile" / "src" / "registry.jsx"
 
 PHASES = ["P1", "P2", "P3", "OPEN"]
 STATUSES = {"Done", "Partial", "Missing", "Hold", "Unverified", "N/A"}
