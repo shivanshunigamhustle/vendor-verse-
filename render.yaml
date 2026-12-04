@@ -1,4 +1,4 @@
-# Render Blueprint: one static site per app, each built from its own folder.
+# Render Blueprint: both static sites build from the repository root to access packages/.
 # VITE_API_BASE_URL is read at BUILD time (Vite bakes it in) and .env.local is not committed, so it is set here for both
 # apps. It is a public URL, not a secret. Unset, an app silently runs on the in-memory mock.
 # The backend is not part of this Blueprint; its required variables are listed in backend/README.md.
@@ -9,9 +9,8 @@ services:
     envVars:
       - key: VITE_API_BASE_URL
         value: https://vendor-verse-api.onrender.com/v1
-    rootDir: apps/web
-    buildCommand: npm ci && npm run build
-    staticPublishPath: dist
+    buildCommand: npm ci --prefix apps/web && npm run build --prefix apps/web
+    staticPublishPath: apps/web/dist
     routes:
       - type: rewrite
         source: /*
@@ -22,6 +21,5 @@ services:
     envVars:
       - key: VITE_API_BASE_URL
         value: https://vendor-verse-api.onrender.com/v1
-    rootDir: apps/mobile
-    buildCommand: npm ci && npm run build
-    staticPublishPath: dist
+    buildCommand: npm ci --prefix apps/mobile && npm run build --prefix apps/mobile
+    staticPublishPath: apps/mobile/dist
