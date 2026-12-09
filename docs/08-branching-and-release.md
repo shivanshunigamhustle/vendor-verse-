@@ -49,7 +49,7 @@ Split work by **area**, not by file type, so people rarely edit the same files. 
 |---|---|---|
 | (to be filled by the team) | | |
 
-Shared files that cause most conflicts: `web/src/registry.jsx`, `mobile/src/registry.jsx`, `docs/01-feature-spec.md`, `docs/03-mockup-sync-matrix.md`, `docs/04-decisions-log.md`, `packages/api-contract`. Edit them in small PRs and merge quickly. Never hand-edit the generated block in `docs/02-phase-scope.md`; if it conflicts, take either side and rerun `python docs/tools/check_docs.py --write`.
+Shared files that cause most conflicts: `apps/web/src/registry.jsx`, `apps/mobile/src/registry.jsx`, `docs/01-feature-spec.md`, `docs/03-mockup-sync-matrix.md`, `docs/04-decisions-log.md`, `packages/api-contract`. Edit them in small PRs and merge quickly. Never hand-edit the generated block in `docs/02-phase-scope.md`; if it conflicts, take either side and rerun `python docs/tools/check_docs.py --write`.
 
 ## 4. QA gate (`qa` to `main`)
 
@@ -57,7 +57,7 @@ All must be true before the PR into `main`:
 
 - [ ] Every feature in the batch has its spec row, matrix row and Change Log rows.
 - [ ] `python docs/tools/check_docs.py --write` passes on `qa`.
-- [ ] Web and mobile build (`npm ci && npm run build` in `web/` and `mobile/`).
+- [ ] Web and mobile build (`npm ci && npm run build` in `apps/web/` and `apps/mobile/`).
 - [ ] Each feature in the batch was tested on `qa` on both web and mobile (D-013) against its acceptance scenarios (SC-xxx in the PRS).
 - [ ] No open blocking bugs against the batch.
 - [ ] A named tester signed off in the PR description (name and date).
@@ -99,4 +99,5 @@ These are settings on GitHub, not files, so they must be set by hand under Setti
 
 | Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
 |---|---|---|---|
+| 2026-12-03 21:53 | Amit | Modified: app paths | Apps moved under the apps directory. |
 | 2026-11-04 11:10 | Shil1517 | Added: branching and release process | Team of 3 to 4 needs a main / qa / feature branch model with a QA gate before production. |

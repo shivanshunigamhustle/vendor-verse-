@@ -219,10 +219,11 @@ Where this file and the PRS disagree, this file wins and the difference is recor
 
 | Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
 |---|---|---|---|
+| 2026-12-03 21:53 | Amit | Modified: app paths | Apps moved under the apps directory. |
 | 2026-11-13 11:27 | Amit | Modified: generated phase lists for F-DSC-02 | Refresh the generated scope label after recording the universal-search feature scope. |
 | 2026-11-11 16:51 | Abhishek Samadhiya | Modified: generated phase lists for D-017 and D-018 | Regenerate the launch scope with the industry and workspace-theme decisions recorded under separate IDs. |
 | 2026-11-11 12:49 | Amit | Modified: Industry phase boundary | D-017 moves all 30 documented industries into Phase 1 browsing; generated feature lists refreshed from the spec. |
 | 2026-11-11 12:34 | Amit | Modified: Industry phase boundary | D-017 moves all 30 documented industries into Phase 1 browsing; generated feature lists refreshed from the spec. |
 | 2026-11-11 11:33 | Abhishek Samadhiya | Modified: generated phase lists for F-VND-13 | Regenerate the Phase 1 and OPEN counts after owner decision D-018. |
-| 2026-10-30 11:34 | Shil1517 | Modified: restored docs, web/src and mobile/src to commit 06ab837 | Owner did not want web and mobile UIs matched; reverted the sync work and its doc changes. |
+| 2026-10-30 11:34 | Shil1517 | Modified: restored docs, apps/web/src and apps/mobile/src to commit 06ab837 | Owner did not want web and mobile UIs matched; reverted the sync work and its doc changes. |
 | 2026-10-29 16:27 | Shil1517 | Added: phase definitions, split-capability table, generated phase lists | The old docs gave the phase split in three places that disagreed; one view per phase now comes from the spec. |

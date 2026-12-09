@@ -175,7 +175,7 @@ use explicit test configuration and do not require a live database.
 ## Database
 
 PostgreSQL 16. The schema covers the whole Phase 1 scope; the table-by-domain map and the
-modelling decisions are in `mobile/docs/deliverables/06-database-architecture-erd.md` (section 10).
+modelling decisions are in `apps/mobile/docs/deliverables/06-database-architecture-erd.md` (section 10).
 
 | Command | Does |
 |---|---|
@@ -219,6 +219,7 @@ For demos only, never production (the seed refuses `NODE_ENV=production`):
 
 | Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
 |---|---|---|---|
+| 2026-12-03 21:53 | Amit | Modified: app paths | Apps moved under the apps directory. |
 | 2026-11-23 15:22 | Sahil Soni | Added: `POST /v1/auth/admin/login`, `admin_credentials` table (migration 019) and `npm run db:seed:admin` | Owner decision D-027: Super Admin signs in with an admin ID and password. |
 | 2026-11-22 23:06 | Amit | Added Phase 1 review, case, admin, agent, subscription, invoice and sponsored routes | Record the new backend API slices and the decisions that still block activation, issuance and checkout. |
 | 2026-11-16 15:17 | tanya sen | Added: F-VND-07 listing review, media and duplicate APIs | Document the new reasoned review queues, conservative duplicate matching and profile-image moderation routes. |

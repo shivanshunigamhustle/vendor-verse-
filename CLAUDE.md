@@ -12,7 +12,7 @@ Web and mobile are **one product**. Every Phase 1 feature exists on both with th
 2. [docs/01-feature-spec.md](docs/01-feature-spec.md): every feature and its single phase (P1 / P2 / P3 / OPEN)
 3. The PRS `docs/VendorVerse_Comprehensive_PRS_v3_Global_Marketplace.docx` (read-only)
 4. [docs/03-mockup-sync-matrix.md](docs/03-mockup-sync-matrix.md): which screens implement each feature on web and mobile
-5. The mockup code in `web/` and `mobile/`
+5. The mockup code in `apps/web/` and `apps/mobile/`
 
 [docs/02-phase-scope.md](docs/02-phase-scope.md) is generated; do not edit its phase lists by hand.
 
@@ -22,7 +22,7 @@ Web and mobile are **one product**. Every Phase 1 feature exists on both with th
 - **One phase per feature**, set only in the feature spec. Split a feature across phases into two IDs.
 - **IDs are permanent** (`F-`, `D-`, `O-`, `RET-`). Never reuse or renumber. Removed or deferred features keep their row.
 - **No invented values** (prices, limits, deadlines, rates). They stay open CFG items until decided.
-- **Screens:** adding, renaming or removing a screen in `web/src/registry.jsx` or `mobile/src/registry.jsx` requires updating the sync matrix. Phase 2 screens carry a visible "Phase 2" badge.
+- **Screens:** adding, renaming or removing a screen in `apps/web/src/registry.jsx` or `apps/mobile/src/registry.jsx` requires updating the sync matrix. Phase 2 screens carry a visible "Phase 2" badge.
 - **Run the checker** before committing anything that touches `docs/` or a registry: `python docs/tools/check_docs.py --write`. It must pass.
 
 ### Branches
@@ -31,7 +31,7 @@ Web and mobile are **one product**. Every Phase 1 feature exists on both with th
 
 ### Older docs
 
-`docs/web-vs-mobile-gap-analysis.md`, `web/docs/*`, `mobile/docs/deliverables/*`, `mobile/docs/user-flows-and-roadmap.md` and `mobile/docs/screen-inventory.csv` are background. Update the one that mentions your change, but the docs above win on any conflict. `README.md` files: update where they describe a changed feature.
+`docs/web-vs-mobile-gap-analysis.md`, `apps/web/docs/*`, `apps/mobile/docs/deliverables/*`, `apps/mobile/docs/user-flows-and-roadmap.md` and `apps/mobile/docs/screen-inventory.csv` are background. Update the one that mentions your change, but the docs above win on any conflict. `README.md` files: update where they describe a changed feature.
 
 ### Required change-log entry (timestamp + author + reason)
 
@@ -59,4 +59,5 @@ Every doc edit must add a line to a `## Change Log` section at the bottom of tha
 
 | Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
 |---|---|---|---|
+| 2026-12-03 21:53 | Amit | Modified: app paths | Apps moved under the apps directory. |
 | 2026-11-04 11:16 | Shil1517 | Added: Branches rule | Team of 3 to 4 works through qa before main. |

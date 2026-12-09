@@ -118,7 +118,7 @@ function decodeCursor(cursor: string | undefined): number {
 
 /**
  * F-DSC-02 / F-DSC-04 / F-DSC-05 public discovery. Only eligible listings are
- * returned (see LISTING_ELIGIBLE_SQL) and only in a live market (F-GEO-03).
+ * returned (see LISTING_ELIGIBLE_SQL). Indian locations are searchable by default.
  * Ranking is organic: plan tier and sponsorship are not signals (GM-21, GM-22).
  * Missing data stays missing: a price that was not provided is `not_provided`,
  * never zero (F-DSC-05).
@@ -166,6 +166,7 @@ export class DiscoverService {
       WHERE sa.vendor_id = l.vendor_id
         AND (sa.listing_id = l.id OR sa.listing_id IS NULL)
         AND (
+          (${postal}::text IS NULL AND (
           sa.coverage_type = 'remote'
           OR (sa.coverage_type = 'city'
               AND (
@@ -173,13 +174,18 @@ export class DiscoverService {
                  AND COALESCE(sc.country_id, sa.country_id) = ${country}::uuid
                  AND (${region}::uuid IS NULL OR sc.region_id = ${region}::uuid))
                 OR sa.city_id = ${city}::uuid))
-          OR (sa.coverage_type = 'pincode'
-              AND sa.country_id = ${country}::uuid
-              AND (${postal}::text IS NULL OR sa.postal_code = ${postal}::text))
+          OR (sa.coverage_type = 'pincode' AND sa.country_id = ${country}::uuid)
           OR (sa.coverage_type = 'region'
               AND COALESCE(sr.country_id, sa.country_id) = ${country}::uuid
               AND (${region}::uuid IS NULL OR sa.region_id = ${region}::uuid))
-          OR (sa.coverage_type = 'country' AND sa.country_id = ${country}::uuid)
+          OR (sa.coverage_type = 'country' AND sa.country_id = ${country}::uuid)))
+          OR (${postal}::text IS NOT NULL AND (
+            (sa.coverage_type = 'city' AND sa.city_id = ${city}::uuid)
+            OR (sa.coverage_type = 'pincode' AND sa.country_id = ${country}::uuid
+                AND (sa.postal_code = ${postal}::text OR sa.city_id = ${city}::uuid
+                  OR EXISTS (SELECT 1 FROM localities AS loc
+                    WHERE loc.city_id = ${city}::uuid AND loc.postal_code = sa.postal_code)))
+          ))
         )
     )`;
 
@@ -425,7 +431,7 @@ export class DiscoverService {
       countryId,
       cityId: query.cityId ?? null,
       regionId,
-      live: status.rows[0]?.status === "live",
+      live: query.countryCode === "IN" || status.rows[0]?.status === "live",
     };
   }
 
@@ -446,7 +452,7 @@ export class DiscoverService {
     );
     return categories.rows
       .filter((row) =>
-        isEnabledInMarket(row.rules, {
+        query.countryCode === "IN" || isEnabledInMarket(row.rules, {
           countryCode: query.countryCode,
           regionId: regionId ?? undefined,
           cityId: query.cityId,

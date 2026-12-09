@@ -91,17 +91,15 @@ describe("DiscoverService.search", () => {
       .mockResolvedValueOnce(result([{ status: "live" }]))
       .mockResolvedValueOnce(result([{ id: "cat1", rules }]));
 
-  it("returns nothing, flagged, when the market is not live (F-GEO-03)", async () => {
+  it("allows discovery in India even when a city is not activated", async () => {
     const h = harness();
     h.query
       .mockResolvedValueOnce(result([{ id: "country1" }]))
-      .mockResolvedValueOnce(result([{ status: "not_live" }]));
+      .mockResolvedValueOnce(result([{ status: "not_live" }]))
+      .mockResolvedValueOnce(result([]));
     await expect(h.service.search(query())).resolves.toEqual({
-      items: [],
-      nextCursor: null,
-      marketLive: false,
+      items: [], nextCursor: null, marketLive: true,
     });
-    expect(h.query).toHaveBeenCalledTimes(2);
   });
 
   it("treats an unknown country as not live", async () => {
@@ -134,12 +132,25 @@ describe("DiscoverService.search", () => {
 
   it("returns no items when no category is enabled in the market", async () => {
     const h = harness();
-    live(h, [{ countryCode: "IN", enabled: false }]);
+    live(h, []);
+    h.query.mockResolvedValueOnce(result([]));
     await expect(h.service.search(query())).resolves.toEqual({
       items: [],
       nextCursor: null,
       marketLive: true,
     });
+  });
+
+  it("matches a selected pincode and city without broadening to other cities", async () => {
+    const h = harness();
+    live(h, [{ countryCode: "IN", enabled: true }]);
+    h.query.mockResolvedValueOnce(result([]));
+    await h.service.search(query({ postalCode: "482002" }));
+    const [sql, values] = h.query.mock.calls[3];
+    expect(values).toContain("482002");
+    expect(sql).toContain("sa.coverage_type = 'city' AND sa.city_id =");
+    expect(sql).toContain("loc.city_id =");
+    expect(sql).toContain("loc.postal_code = sa.postal_code");
   });
 
   it("maps rows, labels coverage and pages with a cursor", async () => {

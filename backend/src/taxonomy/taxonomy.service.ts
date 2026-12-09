@@ -139,9 +139,8 @@ export class TaxonomyService {
   }
 
   /**
-   * Active categories enabled in the market. A category must also have eligible
-   * listings there unless a Super Admin set always-show; the listings module does
-   * not exist yet, so for now only always-show categories qualify.
+   * Active categories are browseable throughout India, even without listings.
+   * Other markets retain their configured visibility rules.
    */
   private async visibleCategories(
     market: Market,
@@ -165,8 +164,8 @@ export class TaxonomyService {
     );
     return result.rows.filter(
       (row) =>
-        row.always_show &&
-        isEnabledInMarket(row.configuration?.marketRules, market),
+        market.countryCode === "IN" ||
+        (row.always_show && isEnabledInMarket(row.configuration?.marketRules, market)),
     );
   }
 
