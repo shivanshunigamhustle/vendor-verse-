@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Banner, Button, Card, Input, Section } from '../ui.jsx'
 import { authService } from '../services/authService.js'
+import { parsePaymentAmount } from '../../../../packages/shared/payment-amount.js'
 
 const eligible = {
   purchase_order: ['accepted', 'processing', 'shipped', 'delivered', 'completed'],
@@ -27,8 +28,8 @@ export function RemotePaymentRecords({ parentType, parentId, state, vendorSide }
     return () => { live = false }
   }, [parentType, parentId, version])
   const canAdd = eligible[parentType]?.includes(state)
-  const minor = Math.round(Number(amount) * 100)
-  const valid = /^\\d+(?:\\.\\d{1,2})?$/.test(amount.trim()) && Number.isSafeInteger(minor) && /^[A-Za-z]{3}$/.test(currency.trim()) && status.trim()
+  const minor = parsePaymentAmount(amount)
+  const valid = minor !== null && /^[A-Za-z]{3}$/.test(currency.trim()) && status.trim().length > 0 && status.trim().length <= 100 && reference.trim().length <= 200
   const save = async () => {
     if (!valid || busy) return
     setBusy(true); setFailure('')

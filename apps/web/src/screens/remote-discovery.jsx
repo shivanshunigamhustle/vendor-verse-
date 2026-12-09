@@ -24,19 +24,6 @@ const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 /* Public taxonomy is data from the active market, not the static demo catalogue.
    These routes are deliberately lightweight because listing and RFQ forms read the
    same category configuration from the API. */
-export function RemoteCategories() {
-  const nav = useNav()
-  const [query, setQuery] = useState('')
-  const categories = useLoad(() => authService.listCategories({ countryCode: 'IN' }), [])
-  const rows = (categories.data?.categories || []).filter((item) => `${item.name || ''} ${(item.subcategories || []).map((sub) => sub.name).join(' ')}`.toLowerCase().includes(query.trim().toLowerCase()))
-  return <Screen title="Categories" subtitle="Browse categories available in your market" back={false} scrollClass="vv-verification-scroll">
-    <Input label="Search categories" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search categories" />
-    {categories.loading && <Loading variant="rows" />}
-    {categories.error && <ErrorBox message={categories.error} onRetry={categories.reload} />}
-    {categories.data && <div className="space-y-3">{rows.map((item) => <Card key={item.categoryId} onClick={() => nav.go('c_category', { id: item.categoryId })}><b>{item.name}</b><p className="text-xs text-ink-500">{item.subcategories?.length || 0} subcategories · {item.lifecycle || 'Active'}</p>{item.subcategories?.length > 0 && <p className="mt-2 text-sm text-ink-600">{item.subcategories.map((sub) => sub.name).join(' · ')}</p>}</Card>)}{rows.length === 0 && <EmptyState icon={Search} title="No categories found" body="Try a different search term or change your location." />}</div>}
-  </Screen>
-}
-
 export function RemoteCategory({ params = {} }) {
   const nav = useNav()
   const valid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(params.id || '')
@@ -186,7 +173,7 @@ const PRIVATE_MATCH = { listing: 'Matches the listing', vendor: 'Matches the ven
 const privateTarget = (type, hit) => (type === 'rfq' ? [hit.role === 'vendor' ? 'v_rfq' : 'c_rfq', { id: hit.id }] : type === 'booking' ? [hit.role === 'vendor' ? 'v_booking' : 'c_booking', { id: hit.id }] : null)
 
 /** One search over vendors, categories and (signed in) the caller's own RFQs, bookings, contracts and purchase orders. Products and services are the listing results below. */
-function UniversalPanel({ q, country, cityId, signedIn, onCategory, suppressLoading = false }) {
+function UniversalPanel({ q, country, cityId, postalCode, signedIn, onCategory, suppressLoading = false }) {
   const nav = useNav()
   const text = q.trim()
   const [state, setState] = useState({ loading: false, error: '', data: null })
@@ -195,11 +182,11 @@ function UniversalPanel({ q, country, cityId, signedIn, onCategory, suppressLoad
     let live = true
     const t = setTimeout(async () => {
       setState((s) => ({ ...s, loading: true, error: '' }))
-      const r = await authService.universalSearch({ q: text, countryCode: country, cityId, types: ['vendor', 'category', ...(signedIn ? PRIVATE_TYPES : [])] })
+      const r = await authService.universalSearch({ q: text, countryCode: country, cityId, postalCode, types: ['vendor', 'category', ...(signedIn ? PRIVATE_TYPES : [])] })
       if (live) setState(r.ok ? { loading: false, error: '', data: r } : { loading: false, error: r.message || 'Search failed.', data: null })
     }, 350)
     return () => { live = false; clearTimeout(t) }
-  }, [text, country, cityId, signedIn])
+  }, [text, country, cityId, postalCode, signedIn])
 
   if (text.length < 2) return null
   if (state.error) return signedIn ? <ErrorBox message={state.error} /> : null // signed-out visitors just see the listings below
@@ -420,12 +407,13 @@ export function RemoteExplore({ params = {}, supplierOnly = false }) {
   const locale = app.locale ?? app.loc ?? {} // web keeps the place in `locale`, mobile in `loc`
   const [q, setQ] = useState(params.q || '')
   const [group, setGroup] = useState(params.group || '') // top-level category picked in the marketplace header
-  const [categoryId, setCategoryId] = useState('all')
-  const [categoryName, setCategoryName] = useState('')
+  const [categoryId, setCategoryId] = useState(params.categoryId || 'all')
+  const [categoryName, setCategoryName] = useState(params.categoryName || '')
   const [selectedSub, setSelectedSub] = useState('')
   const [mode, setMode] = useState(() => (['vendors', 'all', 'products', 'services'].includes(params.mode) ? params.mode : 'vendors'))
   const [state, setState] = useState({ loading: true, error: '', items: [], nextCursor: null, marketLive: true })
   const [visibleVendorLimit, setVisibleVendorLimit] = useState(24)
+  const searchSequence = useRef(0)
   const country = locale.country || 'IN'
   const type = mode === 'vendors' ? 'vendor' : mode === 'products' ? 'product' : mode === 'services' ? 'service' : 'all'
 
@@ -451,41 +439,47 @@ export function RemoteExplore({ params = {}, supplierOnly = false }) {
       : ''
     setGroup(nextGroup)
     setQ(matchedSub ? '' : nextQ)
-    setCategoryId('all')
-    setCategoryName('')
+    setCategoryId(params.categoryId || 'all')
+    setCategoryName(params.categoryName || '')
     setSelectedSub(matchedSub)
     setMode(['vendors', 'all', 'products', 'services'].includes(params.mode) ? params.mode : 'vendors')
     setVisibleVendorLimit(24)
-  }, [params.group, params.q, params.mode])
+  }, [params.group, params.q, params.mode, params.categoryId, params.categoryName])
 
   // Resolve the saved city name to a geography id once.
   const cities = useLoad(() => authService.listCities(country), [country])
-  const cityId = useMemo(() => cities.data?.cities?.find((c) => c.name === locale.city)?.id, [cities.data, locale.city])
+  const cityId = useMemo(() => cities.data?.cities?.find((c) => c.name.trim().toLowerCase() === String(locale.city || '').trim().toLowerCase())?.id, [cities.data, locale.city])
 
   const filters = useMemo(() => ({
-    countryCode: country, cityId, q: q.trim() || undefined, categoryId: categoryId === 'all' ? undefined : categoryId,
+    countryCode: country, cityId, postalCode: locale.pincode || undefined, q: q.trim() || undefined, categoryId: categoryId === 'all' ? undefined : categoryId,
     vendorRole: supplierOnly ? 'SUPPLIER' : undefined,
-  }), [country, cityId, q, categoryId, supplierOnly])
+  }), [country, cityId, locale.pincode, q, categoryId, supplierOnly])
 
   const search = useCallback(async (cursor) => {
-    setState((s) => ({ ...s, loading: true, error: '', ...(cursor ? {} : { items: [] }) }))
+    const sequence = ++searchSequence.current
+    setState((s) => ({ ...s, loading: true, error: '', ...(cursor ? {} : { items: [], nextCursor: null }) }))
+    if (locale.city && !cityId && !locale.pincode) {
+      setState({ loading: false, error: cities.error || '', items: [], nextCursor: null, marketLive: true })
+      return
+    }
     const r = await authService.searchListings({ ...filters, cursor })
+    if (sequence !== searchSequence.current) return
     if (!r.ok) return setState((s) => ({ ...s, loading: false, error: r.message || 'Search failed. Check your connection and try again.' }))
     setState((s) => ({ loading: false, error: '', items: cursor ? [...s.items, ...r.items] : r.items, nextCursor: r.nextCursor, marketLive: r.marketLive }))
-  }, [filters])
+  }, [filters, locale.city, locale.pincode, cityId, cities.error])
 
   // Debounce typing; wait for the city lookup so the first search is already local.
   useEffect(() => {
     if (cities.loading) return undefined
     const t = setTimeout(() => search(), 300)
-    return () => clearTimeout(t)
+    return () => { clearTimeout(t); searchSequence.current += 1 }
   }, [search, cities.loading])
 
-  // Sample data fills the screen until real listings exist (see data/exploreSamples.js).
-  const groupSubs = group && group !== 'New vendors' ? SAMPLE_GROUPS[group] || [] : null
+  // Keep category navigation visible even when no public listings are available.
+  const groupSubs = categoryId === 'all' && group && group !== 'New vendors' ? SAMPLE_GROUPS[group] || null : null
   // The API has flat categories; the header groups them by name, so apply the group here.
   const visibleItems = useMemo(() => (groupSubs ? state.items.filter((l) => groupSubs.includes(l.categoryName)) : state.items), [state.items, groupSubs])
-  const useSamples = !supplierOnly && !state.loading && visibleItems.length === 0 && (Boolean(state.error) || state.marketLive)
+  const useSamples = false
   const sampleItems = useMemo(() => {
     const text = q.trim().toLowerCase()
     return SAMPLE_LISTINGS.filter((l) => {
@@ -533,7 +527,7 @@ export function RemoteExplore({ params = {}, supplierOnly = false }) {
     }).map((v) => ({ ...v, sample: true }))
   }, [group, q, selectedSub])
   const vendorItems = useMemo(() => {
-    if (type !== 'vendor' || supplierOnly || state.loading || !state.marketLive) return listingVendors
+    if (!useSamples || type !== 'vendor' || supplierOnly || locale.pincode || state.loading || !state.marketLive) return listingVendors
     const seen = new Set(listingVendors.map((v) => v.name.toLowerCase()))
     const merged = [...listingVendors, ...sampleDirectoryVendors.filter((v) => !seen.has(v.name.toLowerCase()))]
     return merged.sort((a, b) => {
@@ -544,13 +538,13 @@ export function RemoteExplore({ params = {}, supplierOnly = false }) {
       if (ratingDiff !== 0) return ratingDiff
       return (Number(b.reviewCount ?? b.reviews) || 0) - (Number(a.reviewCount ?? a.reviews) || 0)
     })
-  }, [type, supplierOnly, state.loading, state.marketLive, listingVendors, sampleDirectoryVendors])
+  }, [type, supplierOnly, locale.pincode, state.loading, state.marketLive, listingVendors, sampleDirectoryVendors])
   const shownVendors = useMemo(() => vendorItems.slice(0, visibleVendorLimit), [vendorItems, visibleVendorLimit])
   const showListings = type !== 'vendor'
   const showVendors = type === 'vendor'
   const resultCount = showVendors ? vendorItems.length : resultListings.length
   const modeTitle = type === 'vendor'
-    ? (group ? `${group} vendors` : 'Vendors')
+    ? (selectedSub || categoryName || group ? `${selectedSub || categoryName || group} vendors` : 'Vendors')
     : type === 'product'
       ? 'Products'
       : type === 'service'
@@ -567,6 +561,7 @@ export function RemoteExplore({ params = {}, supplierOnly = false }) {
     nav.go('c_explore', { mode })
   }
   const hierarchy = [
+    { label: 'Browse', onClick: clearAllFilters },
     group && { label: group, onClick: selectedSub ? () => { setSelectedSub(''); setVisibleVendorLimit(24) } : undefined },
     categoryName && { label: categoryName, onClick: selectedSub ? () => { setSelectedSub(''); setVisibleVendorLimit(24) } : undefined },
     selectedSub && { label: selectedSub },
@@ -579,66 +574,11 @@ export function RemoteExplore({ params = {}, supplierOnly = false }) {
       <div className={cx('vv-remote-explore mx-auto space-y-5 pb-6 pt-3 md:pb-8 md:pt-4', supplierOnly && 'vv-supplier-shop-content')}>
       <div className="vv-remote-explore-grid grid items-start gap-5">
       <div className="vv-explore-listings space-y-3.5">
-        {(hierarchy.length > 0 || popularSubcategories.length > 0) && (
-          <div className="vv-discovery-taxonomy-bar">
-            {hierarchy.length > 0 && (
-              <nav className="vv-discovery-hierarchy" aria-label="Product and service category path">
-                <ol>
-                  {hierarchy.map((item, index) => {
-                    const current = index === hierarchy.length - 1
-                    return (
-                      <li key={item.label}>
-                        {index > 0 && <ChevronRight size={15} aria-hidden="true" />}
-                        {item.onClick && !current ? (
-                          <button type="button" onClick={item.onClick}>{item.label}</button>
-                        ) : (
-                          <span aria-current={current ? 'page' : undefined}>{item.label}</span>
-                        )}
-                      </li>
-                    )
-                  })}
-                </ol>
-              </nav>
-            )}
-            {popularSubcategories.length > 0 && (
-              <div className="vv-discovery-subchips" role="group" aria-label={`Popular subcategories in ${group || categoryName}`}>
-                <span className="vv-discovery-subchips-label">Popular:</span>
-                {popularSubcategories.map((sub) => {
-                  const active = selectedSub === sub
-                  return (
-                    <button
-                      key={sub}
-                      type="button"
-                      aria-pressed={active}
-                      className={cx('vv-discovery-subchip', active && 'is-active')}
-                      onClick={() => {
-                        setSelectedSub((prev) => (prev === sub ? '' : sub))
-                        setVisibleVendorLimit(24)
-                      }}
-                    >
-                      {sub}
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-          </div>
-        )}
-        <UniversalPanel q={q} country={country} cityId={cityId} signedIn={Boolean(app.me?.loggedIn)} suppressLoading={isInitialLoading} onCategory={(category) => { setCategoryId(category.id); setCategoryName(category.name) }} />
         <div className="vv-explore-results-head">
           <div className="vv-explore-results-title">
-            <p className="vv-explore-results-kicker">
-              {locale.city ? `${locale.city}${locale.pincode ? ` ${locale.pincode}` : ''}` : 'Marketplace directory'}
-              {q.trim() ? ` · Matching “${q.trim()}”` : ''}
-            </p>
             <div className="vv-explore-results-title-row">
               <h1>{supplierOnly ? 'Supplier shop' : modeTitle}</h1>
               {resultCount > 0 && <span className="vv-explore-results-count">{resultCount}</span>}
-              {hasActiveFilter && (
-                <button type="button" className="vv-explore-clear-btn" onClick={clearAllFilters}>
-                  Clear filters
-                </button>
-              )}
             </div>
           </div>
           {!supplierOnly && (
@@ -664,10 +604,55 @@ export function RemoteExplore({ params = {}, supplierOnly = false }) {
             </div>
           )}
         </div>
-        {!useSamples && state.error && <ErrorBox message={state.error} onRetry={() => search()} />}
-        {!state.error && !state.loading && !state.marketLive && (
-          <Banner tone="amber" title="Not live in this area yet">VendorVerse is not open for search in {locale.city || 'this area'} yet, so nothing is shown. Nothing here is hidden from you.</Banner>
+        {(hierarchy.length > 0 || popularSubcategories.length > 0) && (
+          <div className="vv-discovery-taxonomy-bar">
+            {hierarchy.length > 0 && (
+              <nav className="vv-discovery-hierarchy" aria-label="Product and service category path">
+                <ol>
+                  {hierarchy.map((item, index) => {
+                    const current = index === hierarchy.length - 1
+                    return (
+                      <li key={item.label}>
+                        {index > 0 && <ChevronRight size={15} aria-hidden="true" />}
+                        {item.onClick && !current ? (
+                          <button type="button" onClick={item.onClick}>{item.label}</button>
+                        ) : (
+                          <span aria-current={current ? 'page' : undefined}>{item.label}</span>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ol>
+              </nav>
+            )}
+            {(popularSubcategories.length > 0 || hasActiveFilter) && (
+              <div className="vv-discovery-subchips" role="group" aria-label={`Popular subcategories in ${group || categoryName || 'browse'}`}>
+                {popularSubcategories.length > 0 && <span className="vv-discovery-subchips-label">Popular:</span>}
+                {popularSubcategories.map((sub) => {
+                  const active = selectedSub === sub
+                  return (
+                    <button
+                      key={sub}
+                      type="button"
+                      aria-pressed={active}
+                      className={cx('vv-discovery-subchip', active && 'is-active')}
+                      onClick={() => {
+                        setSelectedSub((prev) => (prev === sub ? '' : sub))
+                        setVisibleVendorLimit(24)
+                      }}
+                    >
+                      {sub}
+                    </button>
+                  )
+                })}
+                {hasActiveFilter && <button type="button" className="vv-explore-clear-btn" onClick={clearAllFilters}>Clear filters</button>}
+              </div>
+            )}
+          </div>
         )}
+        <UniversalPanel q={q} country={country} cityId={cityId} postalCode={locale.pincode || undefined} signedIn={Boolean(app.me?.loggedIn)} suppressLoading={isInitialLoading} onCategory={(category) => { setCategoryId(category.id); setCategoryName(category.name) }} />
+        {!useSamples && state.error && <ErrorBox message={state.error} onRetry={() => search()} />}
+
         {isInitialLoading && <Loading />}
         {resultCount > 0 && <div className={cx('vv-result-list vv-result-grid', showVendors && !showListings && 'vv-vendor-result-grid')}>
           {showVendors && shownVendors.map((vendor) => <VendorCard key={vendor.id || vendor.name} vendor={vendor} sample={vendor.sample ?? useSamples} />)}
@@ -683,8 +668,13 @@ export function RemoteExplore({ params = {}, supplierOnly = false }) {
         {useSamples && resultCount === 0 && (
           <EmptyState icon={Search} title="No matches" body="Try different words or remove a filter." action={<Button size="sm" onClick={() => nav.go('c_rfq_new')}>Request a quote</Button>} />
         )}
-        {!useSamples && !state.loading && !state.error && state.marketLive && resultCount === 0 && (
-          <EmptyState icon={Search} title="No matches" body="Try different words or remove a filter. Results never include vendors that do not serve your area." action={<Button size="sm" onClick={() => nav.go('c_rfq_new')}>Request a quote</Button>} />
+        {!useSamples && !state.loading && !state.error && resultCount === 0 && (
+          <div className="vv-discovery-empty" role="status">
+            <div className="vv-discovery-empty-icon" aria-hidden="true"><Search size={24} strokeWidth={1.8} /></div>
+            <h2>{showVendors ? 'No vendors found' : 'No listings found'}</h2>
+            <p className="vv-discovery-empty-description">There are no {showVendors ? 'vendors' : 'listings'}{selectedSub || categoryName || group ? <> for <strong>{selectedSub || categoryName || group}</strong></> : null} in {locale.city || 'your location'} yet.</p>
+            <button type="button" className="vv-discovery-empty-action" onClick={() => nav.go('c_rfq_new')}>Request a quote</button>
+          </div>
         )}
         {state.nextCursor && !state.loading && <Button full variant="secondary" onClick={() => search(state.nextCursor)}>Show more</Button>}
         {state.nextCursor && state.loading && <Loading />}

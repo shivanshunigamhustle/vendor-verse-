@@ -38,7 +38,7 @@ export class DiscoverController {
   @ApiOperation({
     summary: "Search listings (F-DSC-02, F-DSC-04)",
     description:
-      "Public. Only eligible listings in a live market are returned, ranked organically (plan tier and sponsorship are not signals). matchedOn explains each match, including a coverage level so a broader-area match is labelled. marketLive false means nothing is publicly searchable there yet. Page with nextCursor.",
+      "Public. Eligible listings are returned in searchable markets, with India searchable by default, ranked organically (plan tier and sponsorship are not signals). matchedOn explains each match, including a coverage level so a broader-area match is labelled. marketLive false means the market is not searchable yet. Page with nextCursor.",
   })
   @ApiOkResponse({ description: "A page of matches." })
   @ApiBadRequestResponse({ description: "Invalid query or city not in the country." })

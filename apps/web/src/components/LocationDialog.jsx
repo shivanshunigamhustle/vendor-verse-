@@ -18,7 +18,7 @@ const cx = (...parts) => parts.filter(Boolean).join(' ')
 const IDLE = { busy: false, message: '', tone: 'muted' }
 
 export function LocationDialog({ open, onClose }) {
-  const { locale, setLocale, toast, me } = useApp()
+  const { locale, setLocale, toast } = useApp()
   const [country, setCountry] = useState(locale.country || 'IN')
   const [countries, setCountries] = useState([])
   const [regions, setRegions] = useState([])
@@ -33,8 +33,6 @@ export function LocationDialog({ open, onClose }) {
   const [locating, setLocating] = useState(false)
   const [manual, setManual] = useState(false)
   const [loadingGeo, setLoadingGeo] = useState(false)
-  const [waitlisting, setWaitlisting] = useState(false)
-  const [joined, setJoined] = useState([])
   const [error, setError] = useState('')
   const pinRef = useRef(null)
   const latestPin = useRef('')
@@ -124,11 +122,10 @@ export function LocationDialog({ open, onClose }) {
 
   const selectedApiCity = cities.find((c) => c.id === cityId) || null
   const visibleCities = useMemo(
-    () => cities.filter((c) => c.name.trim().toLowerCase() === 'jabalpur' && (!regionId || c.regionId === regionId) && (!q || c.name.toLowerCase().includes(q.toLowerCase()))),
+    () => cities.filter((c) => (!regionId || c.regionId === regionId) && (!q || c.name.toLowerCase().includes(q.toLowerCase()))),
     [cities, regionId, q],
   )
   const resolvedCityName = selectedApiCity?.name || place?.resolvedCity || customCity.trim()
-  const isNotLiveCity = Boolean(selectedApiCity && selectedApiCity.launchStatus !== 'live')
 
   const applyPlaceToWebsite = (patch, { closeAfter = false } = {}) => {
     const nextLocale = { ...locale, ...buildLocalePatch(patch, locale) }
@@ -217,17 +214,6 @@ export function LocationDialog({ open, onClose }) {
   }
   const onCountry = (code) => { setCountry(code); setRegionId(''); setCityId(''); setCustomCity(''); clearPin() }
 
-  const joinWaitlist = async () => {
-    if (!selectedApiCity) return
-    if (!me.loggedIn) { setError('Sign in to join the waitlist.'); return }
-    setWaitlisting(true); setError('')
-    const r = await authService.joinCityWaitlist(selectedApiCity.id)
-    setWaitlisting(false)
-    if (!r.ok) { setError(r.message || 'Could not join the waitlist.'); return }
-    setJoined((j) => [...j, selectedApiCity.id])
-    toast(`You joined the ${selectedApiCity.name} waitlist.`)
-  }
-
   const apply = () => {
     const countryName = countries.find((c) => c.code === country)?.name || locale.countryName
     const region = regions.find((r) => r.id === (selectedApiCity?.regionId || regionId))
@@ -251,7 +237,7 @@ export function LocationDialog({ open, onClose }) {
   if (!open) return null
   const detectedLabel = place ? [place.areas?.[0], place.resolvedCity].filter(Boolean).join(', ') : ''
   const detectedSub = place ? [place.state, countries.find((c) => c.code === place.countryCode)?.name || place.countryName || 'India'].filter(Boolean).join(', ') : ''
-  const customQueryMatch = false // Manual city selection is limited to Jabalpur for now.
+  const customQueryMatch = Boolean(q.trim() && !cities.some((c) => c.name.trim().toLowerCase() === q.trim().toLowerCase()))
 
   return createPortal(
     <div className="fixed inset-0 z-[80] grid place-items-center p-4" role="dialog" aria-modal="true" aria-labelledby="loc-title">
@@ -298,7 +284,6 @@ export function LocationDialog({ open, onClose }) {
                 <p className="truncate text-xs font-bold text-emerald-900">{detectedLabel || place.resolvedCity}</p>
                 <p className="truncate text-[11px] text-emerald-800">{detectedSub} · {place.postalCode}</p>
               </div>
-              <span className={cx('shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold', place.launchStatus === 'live' ? 'bg-emerald-600 text-white' : 'bg-white text-emerald-800 ring-1 ring-emerald-200')}>{place.launchStatus === 'live' ? 'Live' : 'Set'}</span>
             </div>
           )}
 
@@ -340,7 +325,6 @@ export function LocationDialog({ open, onClose }) {
                     {visibleCities.map((c) => (
                       <button type="button" key={c.id} onClick={() => pickCity(c)} aria-pressed={c.id === cityId} className={cx('flex items-center justify-between gap-1.5 rounded-lg border px-2.5 py-1.5 text-left text-xs font-semibold transition', c.id === cityId ? 'border-[#315f82] bg-[#edf4f8] text-[#234b6a]' : 'border-ink-200 bg-white text-ink-800 hover:bg-ink-50')}>
                         <span className="truncate">{c.name}</span>
-                        <span className={cx('shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold', c.launchStatus === 'live' ? 'bg-emerald-50 text-emerald-700' : 'bg-ink-100 text-ink-500')}>{c.launchStatus === 'live' ? 'Live' : 'Nationwide'}</span>
                       </button>
                     ))}
                   </div>
@@ -349,15 +333,7 @@ export function LocationDialog({ open, onClose }) {
             )}
           </div>
 
-          {isNotLiveCity && (
-            <div className="rounded-xl bg-amber-50 p-3 ring-1 ring-amber-200">
-              <p className="text-xs font-bold text-amber-900">{selectedApiCity.name} local services are coming soon</p>
-              <p className="mt-0.5 text-xs text-amber-800">You can still set {selectedApiCity.name} to browse nationwide and remote vendors, or join the waitlist.</p>
-              {authService.isRemote && (joined.includes(selectedApiCity.id)
-                ? <p className="mt-2 text-xs font-semibold text-emerald-700"><Check size={12} className="mr-1 inline" />You are on the waitlist.</p>
-                : <button type="button" onClick={joinWaitlist} disabled={waitlisting} className="mt-2 h-8 rounded-lg bg-amber-600 px-3 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-60">{waitlisting ? 'Joining…' : 'Join the waitlist'}</button>)}
-            </div>
-          )}
+
         </div>
 
         <div className="flex gap-2 border-t border-ink-100 bg-ink-50/70 px-4 py-2.5 sm:px-5">

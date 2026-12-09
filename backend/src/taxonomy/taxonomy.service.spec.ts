@@ -65,10 +65,10 @@ describe("TaxonomyService", () => {
       ]);
     });
 
-    it("hides categories without always-show until listings exist", async () => {
+    it("shows active Indian categories even without listings or always-show", async () => {
       query.mockResolvedValueOnce(result([category({ always_show: false })]));
-      expect((await service.listCategories(india)).items).toEqual([]);
-      expect(query).toHaveBeenCalledTimes(1);
+      query.mockResolvedValueOnce(result([]));
+      expect((await service.listCategories(india)).items).toHaveLength(1);
     });
 
     it("hides categories not enabled in the requested market", async () => {
@@ -134,7 +134,7 @@ describe("TaxonomyService", () => {
           ]),
         );
       const { items } = await service.listIndustries(india);
-      expect(query.mock.calls[1][1]).toEqual([["i1"]]);
+      expect(query.mock.calls[1][1]).toEqual([["i1", "i2"]]);
       expect(items).toEqual([
         {
           industryId: "i1",

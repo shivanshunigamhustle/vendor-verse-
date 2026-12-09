@@ -336,8 +336,8 @@ export function RemoteRfqNew({ params = {} }) {
   return (
     <Screen title="Request quotation" subtitle="Structured request for eligible vendors" headerClass="bg-[#f8fbff]" bg="bg-[#f6f8f9]" scrollClass="vv-rfq-form" footer={<Button className="!border !border-[#315f82] !bg-[#315f82] !text-white hover:!border-[#254b69] hover:!bg-[#254b69]" full size="lg" icon={Send} disabled={busy} onClick={submit}>{busy ? 'Sending…' : draftId ? 'Send draft RFQ' : 'Send RFQ'}</Button>}>
       {failure && <Banner tone="red" title="Could not send">{failure}</Banner>}
-      <div className="vv-rfq-intro"><span className="vv-rfq-intro-icon" aria-hidden="true"><Send size={20} /></span><div><h2>Tell us what you need</h2><p>Share a few details so vendors can prepare a relevant quote.</p></div></div>
-      <section className="vv-rfq-section"><div className="vv-rfq-section-heading"><span>01</span><div><h3>Request details</h3><p>Describe the product or service you are looking for.</p></div></div>
+      <div className="vv-rfq-intro"><div><h2>Tell us what you need</h2><p>Share a few details so vendors can prepare a relevant quote.</p></div></div>
+      <section className="vv-rfq-section"><div className="vv-rfq-section-heading"><div><h3>Request details</h3><p>Describe the product or service you are looking for.</p></div></div>
       <CategorySelect
         label="Category"
         required
@@ -354,14 +354,14 @@ export function RemoteRfqNew({ params = {} }) {
       <Input label="What do you need?" required placeholder="e.g. Repair kitchen pipe leak" value={f.title} onChange={set('title')} error={errs.title} />
       <Input label="Scope" required textarea placeholder="Describe the work or the items" value={f.scope} onChange={set('scope')} error={errs.scope} />
       </section>
-      <section className="vv-rfq-section"><div className="vv-rfq-section-heading"><span>02</span><div><h3>Quantity and timing</h3><p>Add the details vendors need to plan their response.</p></div></div>
+      <section className="vv-rfq-section"><div className="vv-rfq-section-heading"><div><h3>Quantity and timing</h3><p>Add the details vendors need to plan their response.</p></div></div>
       <div className="flex gap-3"><Input label="Quantity" value={f.quantity} onChange={set('quantity')} /><Input label="Budget (optional)" value={f.budget} onChange={set('budget')} /></div>
       <div className="flex gap-3"><Input label="Timeline (optional)" value={f.timeline} onChange={set('timeline')} /><Input label="Quotes needed by" required type="date" min={new Date().toISOString().slice(0, 10)} value={f.deadline} onChange={set('deadline')} error={errs.deadline} /></div>
       {f.categoryId && usingRemoteVendors && vendors.length > 0 && (
         <Select label={f.kind === 'service' ? 'Book a specific listing' : 'For a specific listing (optional)'} hint="Picking a listing is what makes the accepted quote a booking on that listing (the vendor offers one of its time slots). It then goes only to that listing's vendor. Leave it empty to ask several vendors for a quote; what is created on acceptance then depends on the category." value={f.listingId} onChange={set('listingId')} options={[{ value: '', label: 'No specific listing' }, ...categoryListings.map((l) => ({ value: l.id, label: `${l.title} · ${l.vendor.name}` }))]} />
       )}
       </section>
-      <Card>
+      <Card className="vv-rfq-recipients">
         <p className="text-sm font-bold">Who receives it</p>
         {!f.categoryId && <p className="mt-1 text-xs text-ink-500">Choose a category to see eligible vendors in {locale.city || 'your area'}.</p>}
         {f.categoryId && vendors.length === 0 && <p className="mt-1 text-xs font-semibold text-amber-700">No verified vendor serves this category here yet, so there is nobody to send it to.</p>}

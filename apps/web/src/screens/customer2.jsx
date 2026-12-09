@@ -105,14 +105,14 @@ export function RfqNew({ params = {} }) {
   }
   return (
     <Screen title="Request quotation" subtitle={targetVendor ? `Direct to ${targetVendor.name}` : 'Structured request for eligible vendors'} headerClass="bg-[#f8fbff]" bg="bg-[#f6f8f9]" scrollClass="vv-rfq-form" footer={<Button className="!border !border-[#315f82] !bg-[#315f82] !text-white hover:!border-[#254b69] hover:!bg-[#254b69]" full size="lg" icon={Send} onClick={submit}>Send RFQ</Button>}>
-      <div className="vv-rfq-intro"><span className="vv-rfq-intro-icon" aria-hidden="true"><Send size={20} /></span><div><h2>Tell us what you need</h2><p>Share a few details so vendors can prepare a relevant quote.</p></div></div>
-      <section className="vv-rfq-section"><div className="vv-rfq-section-heading"><span>01</span><div><h3>Request details</h3><p>Describe the product or service you are looking for.</p></div></div>
+      <div className="vv-rfq-intro"><div><h2>Tell us what you need</h2><p>Share a few details so vendors can prepare a relevant quote.</p></div></div>
+      <section className="vv-rfq-section"><div className="vv-rfq-section-heading"><div><h3>Request details</h3><p>Describe the product or service you are looking for.</p></div></div>
       <CategorySelect label="Category" required value={f.cat} error={errs.cat} onChange={(e) => { setF({ ...f, cat: e.target.value, answers: {} }); setErrs({ ...errs, cat: '' }) }} options={[{ value: '', label: 'Choose a category' }, ...INDUSTRIES.map((x) => ({ value: x.id, label: x.name }))]} />
       <Segmented className="vv-rfq-kind" value={f.kind} onChange={(kind) => setF({ ...f, kind })} options={[{ id: 'service', label: 'Service' }, { id: 'goods', label: 'Goods' }]} />
       <Input label="What do you need?" required placeholder="e.g. Repair kitchen pipe leak" value={f.title} onChange={set('title')} error={errs.title} />
       <Input label="Scope" required textarea placeholder="Describe the work or the items" value={f.scope} onChange={set('scope')} error={errs.scope} />
       </section>
-      <section className="vv-rfq-section"><div className="vv-rfq-section-heading"><span>02</span><div><h3>Quantity and timing</h3><p>Add the details vendors need to plan their response.</p></div></div>
+      <section className="vv-rfq-section"><div className="vv-rfq-section-heading"><div><h3>Quantity and timing</h3><p>Add the details vendors need to plan their response.</p></div></div>
       <Input label="Quantity" value={f.quantity} onChange={set('quantity')} />
       {qs.length > 0 && <div>
         <p className="mb-2 text-[13px] font-semibold text-ink-700">{selectedIndustry?.name || c.name}: specific questions</p>
@@ -137,7 +137,7 @@ export function RfqNew({ params = {} }) {
         </div>
       </div>
       </section>
-      <Card>
+      <Card className="vv-rfq-recipients">
         <p className="text-sm font-bold">Who receives it</p>
         <p className="mt-1 text-xs text-ink-500">{targetVendor ? 'Only the supplier you chose receives this RFQ.' : `Only eligible vendors (right category, serving ${f.city}, verified) receive or can discover this RFQ.`}</p>
         <div className="mt-2.5 flex flex-wrap gap-1.5">{eligible.length ? eligible.map((v) => <Pill key={v.id}>{v.name}</Pill>) : <span className="text-xs text-ink-500">No eligible vendors serve {f.city} yet</span>}</div>

@@ -1,3 +1,4 @@
+import { matchesPincode } from '../services/pincodeMatch.js'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { ArrowRight, Layers, Loader2, Search, Store, X } from 'lucide-react'
 import { useApp } from '../store.jsx'
@@ -242,10 +243,10 @@ export function NavbarProductSearch({
   const localVendors = useMemo(() => {
     const source = (!isRemote && vendors?.length) ? vendors : VENDORS0
     return source
-      .filter((v) => v.status === 'approved')
+      .filter((v) => v.status === 'approved' && matchesPincode(v, locale?.pincode, locale?.city))
       .map((v) => normalizeVendorSuggestion(v, { sample: isRemote }))
       .filter(Boolean)
-  }, [isRemote, vendors])
+  }, [isRemote, vendors, locale?.pincode, locale?.city])
 
   useEffect(() => {
     if (!open || !isRemote) return undefined
@@ -255,11 +256,17 @@ export function NavbarProductSearch({
     const timer = window.setTimeout(async () => {
       try {
         const countryCode = locale?.country || 'IN'
-        const cityId = locale?.cityId || undefined
+        let cityId = locale?.cityId || undefined
+        if (!cityId && locale?.city) {
+          const cities = await authService.listCities(countryCode)
+          cityId = cities.ok ? cities.cities.find((city) => city.name.toLowerCase() === locale.city.toLowerCase())?.id : undefined
+        }
+        if (!active) return
+        const postalCode = locale?.pincode || undefined
         if (trimmed.length >= 2) {
           const [uniRes, listRes] = await Promise.all([
-            authService.universalSearch({ q: trimmed, countryCode, cityId, types: ['vendor', 'category'], limit: 8 }),
-            authService.searchListings({ q: trimmed, countryCode, cityId, limit: 8 }),
+            authService.universalSearch({ q: trimmed, countryCode, cityId, postalCode, types: ['vendor', 'category'], limit: 8 }),
+            authService.searchListings({ q: trimmed, countryCode, cityId, postalCode, limit: 8 }),
           ])
           if (!active) return
           const byId = new Map()
@@ -287,7 +294,7 @@ export function NavbarProductSearch({
           })
           setRemoteState({ loading: false, items: [...byId.values()], categories: uniCategories })
         } else {
-          const listRes = await authService.searchListings({ countryCode, cityId, limit: 12 })
+          const listRes = await authService.searchListings({ countryCode, cityId, postalCode, limit: 12 })
           if (!active) return
           const byId = new Map()
           if (listRes.ok && Array.isArray(listRes.items)) {
@@ -317,7 +324,7 @@ export function NavbarProductSearch({
       active = false
       window.clearTimeout(timer)
     }
-  }, [open, isRemote, trimmed, locale?.country, locale?.cityId])
+  }, [open, isRemote, trimmed, locale?.country, locale?.cityId, locale?.city, locale?.pincode])
 
   useEffect(() => {
     if (!open) return undefined
@@ -353,11 +360,11 @@ export function NavbarProductSearch({
   const suggestions = useMemo(() => {
     const limit = trimmed ? SEARCH_SUGGESTION_LIMIT : DEFAULT_SUGGESTION_LIMIT
     const opts = { city: locale?.city, country: locale?.countryName, limit }
-    if (isRemote && Array.isArray(remoteState.items) && remoteState.items.length > 0) {
-      return rankVendorSuggestions(remoteState.items, trimmed, opts)
+    if (isRemote && (locale?.pincode || (Array.isArray(remoteState.items) && remoteState.items.length > 0))) {
+      return rankVendorSuggestions(remoteState.items || [], trimmed, opts)
     }
     return rankVendorSuggestions(localVendors, trimmed, opts)
-  }, [isRemote, remoteState.items, localVendors, trimmed, locale?.city, locale?.countryName])
+  }, [isRemote, remoteState.items, localVendors, trimmed, locale?.city, locale?.countryName, locale?.pincode])
 
   const showCategoryShortcut = Boolean(trimmed && matchingCategory)
   const showSearchAllOption = Boolean(trimmed)

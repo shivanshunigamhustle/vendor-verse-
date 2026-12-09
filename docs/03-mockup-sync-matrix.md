@@ -160,11 +160,11 @@ Maps every feature in [01-feature-spec.md](01-feature-spec.md) to the screens th
 | F-ADM-11 | `ad_settings` | Done |  | Missing | Web 2026-10-31: feature-flag console card with a Phase 2 badge. Both: tag as Phase 2. |
 | F-ADM-12 | `ad_analytics` | Done |  | Missing | Web 2026-10-31: cohort, funnel and event-tracking card with a Phase 2 badge. Both: tag as Phase 2. |
 | F-ADM-13 | `ad_vendor_new` | Hold |  | Missing | None until O-01 is decided. |
-| F-XCT-01 |  | Partial |  | Partial | Web: repair damaged Hindi text; move hard-coded copy into the dictionary. |
+| F-XCT-01 |  | Partial |  | Partial | Web: marketplace home and announcement have partial Hindi copy; remaining home content, navigation, forms, and other screens need translation. Mobile: complete Hindi coverage. Vendor-provided content requires a separate localization approach. |
 | F-XCT-02 | `c_location` | Done |  | Missing | Web 2026-10-31: Arabic, Spanish, French, German and Chinese are listed with a Phase 2 badge. Both: show language list and RTL as Phase 2. |
 | F-XCT-03 | `ui_states` | Partial | `ui_states` | Done | Web 2026-10-30: six state previews added; not every screen uses them yet. Web: add the same loading, empty, error, offline, denied, expired states. |
 | F-XCT-04 |  | Partial |  | Partial | Both: audit against WCAG 2.2 AA. |
-| F-XCT-05 |  | Partial |  | Partial | Both: same terminology and status vocabulary; this matrix is the check. |
+| F-XCT-05 |  | Partial |  | Partial | Web and mobile mockups: same terminology and status vocabulary. Native: marketplace home uses a mobile-focused layout; authentication and bottom navigation are being aligned, and supplier filters are available; Explore groups listing results into vendor cards; booking and quotation entry from discovery is currently unavailable. Customer, vendor, agent and admin workflows remain incomplete. |
 | F-XCT-06 | `c_dash` | Done | `c_dash` | Done | Web 2026-11-21: customer dashboard cards and quick actions now use the existing warm marketplace palette, typography and responsive card patterns; data, routes and click actions are unchanged. Mobile remains unchanged. Web 2026-10-30: customer dashboard added. |
 | F-XCT-07 |  | N/A |  | N/A | Roadmap only. |
 | F-MCK-01 | `scope_review` `vision` `flows` `journeys` `journeys_pick` | Partial | `vision` `flows` `journeys` `journeys_pick` | Done | Web 2026-10-30: vision, flows and journeys J1 to J5 added; the phase view still shows the old SRS v1.0 content. Both: same five required demo journeys and a phase view generated from these docs. |
@@ -209,15 +209,27 @@ The matrix statuses above measure screen coverage. With `VITE_API_BASE_URL`, web
 |---|---|---|
 | Trust (F-TRU-01 to F-TRU-04) | Eligible review creation, own/public review reads, one-time vendor response, report intake, reporter cases and appeals, admin case triage | Review moderation, evidence, vendor-target cases/appeals and enforcement are not available. |
 | Revenue (F-SUB-01 to F-SUB-08) | Plan catalog, vendor subscription/lead-use reads, existing invoices, sponsored draft/submit/list, admin subscription/plan/sponsored monitoring | Checkout, invoice issuance and sponsored activation await commercial, tax and provider rules. |
-| Agents (F-AGT-01, F-AGT-05, F-AGT-07) | Assigned leads, activities, follow-ups, performance and admin oversight | Assisted onboarding, tasks and commissions remain unavailable on the live path. |
+| Agents (F-AGT-01, F-AGT-05, F-AGT-07) | Assigned leads, activities, follow-ups, performance and admin oversight; native agents can access their assigned leads, activities and performance through the API | Native admin oversight, assisted onboarding, tasks and commissions remain unavailable. Privileged sign-in depends on backend configuration and MFA. |
 | Admin (F-ADM-01, F-ADM-04 to F-ADM-08) | Queue counts, cases, audit, reports, settings, configuration decisions, role catalog and reason-audited staff-role assignments by user ID | Detailed analytics, user directory, account-state management and runtime maintenance behavior remain. Privileged sign-in is blocked until MFA is defined. |
 | Messaging (F-MSG-01 and F-MSG-02) | Public vendor profile starts a conversation; list/detail/send on both apps, contact-share consent grant/revoke, server-masked contact details | Real-time delivery and richer linked-transaction chat remain. |
-| Payment records (F-PAY-01 and F-PAY-02) | Purchase-order and contract detail screens show history and allow eligible parties to add informational Mode A / B records | Booking and accepted-terms records need client entry points. Phase 2 checkout, wallet, refunds and payout demos must not represent live Phase 1 payment processing. |
+| Payment records (F-PAY-01 and F-PAY-02) | Purchase-order and contract detail screens show history and allow eligible parties to add informational Mode A / B records; both clients validate amounts using the same exact minor-unit conversion. Native customer activity shows history and supports Mode B entry for eligible orders and contracts. | Native vendor-side Mode A, booking and accepted-terms records need client entry points. Phase 2 checkout, wallet, refunds and payout demos must not represent live Phase 1 payment processing. |
 
 ## Change Log
 
 | Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
 |---|---|---|---|
+| 2026-12-09 15:24 | Amit | Modified: native Explore parity | Record vendor-focused results and temporarily unavailable listing actions. |
+| 2026-12-09 15:14 | Amit | Modified: native marketplace home | Record the app-focused home layout and remaining parity work. |
+| 2026-12-09 15:04 | Amit | Modified: native authentication and navigation parity | Record native sign-in and sign-up dialog and bottom navigation updates. |
+| 2026-12-09 14:55 | Amit | Modified: native marketplace home parity | Record the web-inspired native header and hero layout. |
+| 2026-12-09 14:48 | Amit | Modified: native web parity status | Record the native marketplace update and outstanding role workflows. |
+| 2026-12-09 13:18 | Amit | Modified: English and Hindi translation status | Record partial marketplace homepage translation and remaining web and mobile gaps. |
+| 2026-12-05 16:57 | Amit | Added: native sales-agent workflow | Track agent lead, activity and performance screens and their remaining gaps. |
+| 2026-12-05 16:53 | Amit | Added: native public vendor profile | Track native verified-role, review and messaging entry support. |
+| 2026-12-05 16:51 | Amit | Added: native single-listing quotation requests | Track native RFQ creation while multi-vendor selection remains outstanding. |
+| 2026-12-05 16:47 | Amit | Added: native service booking request | Record the native one-off booking entry point and its incomplete parity. |
+| 2026-12-05 15:54 | Amit | Added: native customer payment-record entry points | Track native order and contract support and remaining parity gaps. |
+| 2026-12-05 12:05 | Amit | Modified: payment-record amount validation | Allow valid amounts on both clients and prevent rounding errors. |
 | 2026-12-03 21:53 | Amit | Modified: app paths | Apps moved under the apps directory. |
 | 2026-12-04 10:57 | Amit | Added: native customer activity, messages and basic profile | Connect the Expo tabs to existing account and customer APIs; transaction actions and starting conversations remain outstanding. |
 | 2026-11-30 15:50 | Amit | Modified: F-AGT-01, F-AGT-05 and F-AGT-07 web API wiring | Sales-agent lead, activity, performance and admin-overview screens use the live agent APIs when configured. |

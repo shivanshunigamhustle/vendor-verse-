@@ -886,7 +886,7 @@ function WebHeader({ onMenu, hideTabs, workspaceHeader = false, workspaceTheme =
   const renderMarketplaceLanguage = () => (
     <label className="vv-mock-header-select vv-mock-language">
       <Globe size={15} aria-hidden="true" />
-      <select aria-label="Language" value={headerLanguage} onChange={(e) => { const value = e.target.value; setHeaderLanguage(value); setLang(value); document.documentElement.dir = 'ltr' }}>
+      <select aria-label={t('language')} value={headerLanguage} onChange={(e) => { const value = e.target.value; setHeaderLanguage(value); setLang(value); document.documentElement.dir = 'ltr' }}>
         <option value="en">English</option>
         <option value="hi">हिन्दी</option>
       </select>
@@ -894,7 +894,7 @@ function WebHeader({ onMenu, hideTabs, workspaceHeader = false, workspaceTheme =
   )
   return (
     <header className={cx('sticky top-0 z-40 shrink-0 border-b border-ink-200 bg-white/95 shadow-[0_2px_10px_rgba(20,40,75,.04)] backdrop-blur', workspaceHeader && 'vv-workspace-global-header', mockMarketplaceHeader && 'vv-mock-global-header', mockMarketplaceHeader && marketplaceCategories && 'vv-has-category-nav')}>
-      {mockMarketplaceHeader && marketplaceAnnouncement && <div className="vv-mock-announcement">Discover and work with verified vendors worldwide.</div>}
+      {mockMarketplaceHeader && marketplaceAnnouncement && <div className="vv-mock-announcement">{lang === 'hi' ? '???????? ?? ???????? ????? ????? ?? ???? ??? ??? ?????' : 'Discover and work with verified vendors worldwide.'}</div>}
       <div className="mx-auto flex h-[72px] max-w-[1600px] items-center gap-3 px-4 sm:px-7 lg:px-10">
         {mockMarketplaceHeader ? <>
           <button onClick={() => nav.reset('c_home')} className="vv-mock-brand" aria-label="VendorVerse home"><img src="/vendorverse-logo.png" alt="VendorVerse" className="vv-mock-brand-logo" /></button>

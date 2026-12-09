@@ -1,3 +1,5 @@
+import { authService } from '../services/authService.js'
+import { matchesPincode } from '../services/pincodeMatch.js'
 ﻿import { publicRoleLabels } from '../vendorRoles.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -154,6 +156,14 @@ export function Categories() {
   const nav = useNav()
   const [query, setQuery] = useState('')
   const [scope, setScope] = useState('all')
+  const [apiCategories, setApiCategories] = useState([])
+  useEffect(() => {
+    if (!authService.isRemote) return undefined
+    let active = true
+    authService.listCategories({ countryCode: 'IN' }).then((result) => { if (active && result.ok) setApiCategories(result.categories || []) })
+    return () => { active = false }
+  }, [])
+  const openIndustry = (industry, subcategory) => nav.go('c_explore', { group: FIELD_CATEGORY_MAP[industry.name]?.group || industry.name, ...(subcategory ? { q: subcategory } : {}), mode: 'vendors' })
   const total = SORTED_INDUSTRIES.reduce((sum, i) => sum + i.cats, 0)
   const configuredIds = useMemo(() => new Set(CATS.map((c) => c.id)), [])
   const configuredCount = useMemo(() => SORTED_INDUSTRIES.filter((i) => configuredIds.has(i.cat)).length, [configuredIds])
@@ -205,7 +215,7 @@ export function Categories() {
               )}
             </label>
 
-            <div className="vv-cat-filters" role="tablist" aria-label="Filter industries by workflow availability">
+            {!authService.isRemote && <div className="vv-cat-filters" role="tablist" aria-label="Filter industries by workflow availability">
               {[
                 ['all', `All industries (${searchResults.length})`],
                 ['configured', `Workflow-ready (${configuredCount})`],
@@ -222,16 +232,16 @@ export function Categories() {
                   {label}
                 </button>
               ))}
-            </div>
+            </div>}
           </div>
 
-          <div className="vv-cat-notice">
+          {!authService.isRemote && <div className="vv-cat-notice">
             <span className="vv-cat-notice-ico" aria-hidden="true"><Info size={16} /></span>
             <div>
               <strong>All {INDUSTRIES.length} industries are live to browse</strong>
               <p>Subcategory names and counts are representative examples. Listing and RFQ workflows remain configured for the existing {configuredCount} industry groups; supply-building focuses on the 5 priority groups.</p>
             </div>
-          </div>
+          </div>}
         </div>
       </section>
 
@@ -240,7 +250,7 @@ export function Categories() {
           {list.length > 0 ? (
             <div className="vv-cat-grid">
               {list.map(({ industry: i, matchedSubcategories }) => {
-                const configured = configuredIds.has(i.cat)
+                const configured = authService.isRemote || configuredIds.has(i.cat)
                 const Icon = i.icon
                 return (
                   <article key={i.id} className={cx('vv-cat-card', configured && 'is-clickable')}>
@@ -248,11 +258,12 @@ export function Categories() {
                       className="vv-cat-card-head"
                       role={configured ? 'button' : undefined}
                       tabIndex={configured ? 0 : undefined}
-                      onClick={configured ? () => nav.go('c_category', { id: i.cat }) : undefined}
+                      onClick={configured ? () => authService.isRemote ? openIndustry(i) : nav.go('c_category', { id: i.cat }) : undefined}
                       onKeyDown={configured ? (event) => {
                         if (event.key === 'Enter' || event.key === ' ') {
                           event.preventDefault()
-                          nav.go('c_category', { id: i.cat })
+                          if (authService.isRemote) openIndustry(i)
+                          else nav.go('c_category', { id: i.cat })
                         }
                       } : undefined}
                     >
@@ -264,7 +275,7 @@ export function Categories() {
                         <p>{i.cats} sample categories · {i.subs.length} examples</p>
                       </div>
                       <span className={cx('vv-cat-badge', configured ? 'is-live' : 'is-preview')}>
-                        {configured ? 'Live' : 'Browseable'}
+                        {authService.isRemote ? 'Browse' : configured ? 'Live' : 'Browseable'}
                       </span>
                     </div>
 
@@ -282,7 +293,7 @@ export function Categories() {
                             key={sub}
                             type="button"
                             className="vv-cat-sub-pill"
-                            onClick={() => nav.go('c_explore', { group: i.name, q: sub })}
+                            onClick={() => authService.isRemote ? openIndustry(i, sub) : nav.go('c_explore', { group: i.name, q: sub })}
                           >
                             {sub}
                           </button>
@@ -292,7 +303,7 @@ export function Categories() {
 
                     <div className="vv-cat-card-foot">
                       {configured ? (
-                        <button type="button" className="vv-cat-card-cta" onClick={() => nav.go('c_category', { id: i.cat })}>
+                        <button type="button" className="vv-cat-card-cta" onClick={() => authService.isRemote ? openIndustry(i) : nav.go('c_category', { id: i.cat })}>
                           <span>Open industry directory</span>
                           <ArrowRight size={15} aria-hidden="true" />
                         </button>
@@ -331,6 +342,12 @@ export function Categories() {
             </div>
           )}
 
+          {authService.isRemote && apiCategories.filter((item) => !query.trim() || item.name.toLowerCase().includes(query.trim().toLowerCase())).length > 0 && (
+            <section className="vv-marketplace-category-section" aria-label="Categories from the directory">
+              <div className="vv-marketplace-category-heading"><h2>Categories from the directory</h2></div>
+              <div className="vv-marketplace-category-grid">{apiCategories.filter((item) => !query.trim() || item.name.toLowerCase().includes(query.trim().toLowerCase())).map((item) => <button type="button" key={item.categoryId} className="vv-marketplace-category-api" onClick={() => nav.go('c_explore', { categoryId: item.categoryId, categoryName: item.name, mode: 'vendors' })}><span>{item.name}</span><ChevronRight size={17} aria-hidden="true" /></button>)}</div>
+            </section>
+          )}
           <section className="vv-cat-callout" aria-label="Suggest a category or request quotes">
             <div>
               <span className="vv-cat-callout-eyebrow">Need a specific supplier or category?</span>
@@ -476,7 +493,7 @@ export function Explore({ params = {}, supplierOnlyOverride, hideVendorMode = fa
   }
 
   const items = useMemo(() => {
-    let r = listings.filter((l) => l.status === 'approved' && (!supplierOnly || isBusinessSupplier(l.vendorId)))
+    let r = listings.filter((l) => l.status === 'approved' && (!supplierOnly || isBusinessSupplier(l.vendorId)) && (matchesPincode(l, locale.pincode, locale.city) || matchesPincode(vendors.find((v) => v.id === l.vendorId), locale.pincode, locale.city)))
     r = r.filter((l) => coverageMatch(vendors.find((v) => v.id === l.vendorId) || {}))
     if (mode === 'products') r = r.filter((l) => l.type === 'product')
     if (mode === 'services') r = r.filter((l) => l.type === 'service')
@@ -493,10 +510,10 @@ export function Explore({ params = {}, supplierOnlyOverride, hideVendorMode = fa
     if (f.sort === 'high') r = [...r].sort((a, b) => b.price - a.price)
     if (f.sort === 'rating') r = [...r].sort((a, b) => b.rating - a.rating)
     return r
-  }, [listings, vendors, mode, c, subcategory, q, f, supplierOnly, coverage, locale.city, locale.countryName])
+  }, [listings, vendors, mode, c, subcategory, q, f, supplierOnly, coverage, locale.city, locale.countryName, locale.pincode])
 
   const vs = useMemo(() => {
-    let r = visibleVendors(vendors).filter((v) => !supplierOnly || isBusinessSupplier(v.id)).filter(coverageMatch)
+    let r = visibleVendors(vendors).filter((v) => !supplierOnly || isBusinessSupplier(v.id)).filter(coverageMatch).filter((v) => matchesPincode(v, locale.pincode, locale.city))
     if (groupFilter === 'Manufacturing and supply') {
       r = r.filter((v) => v.group === 'Manufacturing and supply')
     } else if (groupFilter === 'Wholesale and industrial') {
@@ -526,7 +543,7 @@ export function Explore({ params = {}, supplierOnlyOverride, hideVendorMode = fa
       if (aCountry !== bCountry) return bCountry - aCountry
       return (b.rating || 0) - (a.rating || 0) || (b.reviews || 0) - (a.reviews || 0)
     })
-  }, [vendors, c, groupFilter, subcategory, q, f, supplierOnly, coverage, locale.city, locale.countryName])
+  }, [vendors, c, groupFilter, subcategory, q, f, supplierOnly, coverage, locale.city, locale.countryName, locale.pincode])
 
   const shownVendors = useMemo(() => vs.slice(0, visibleVendorLimit), [vs, visibleVendorLimit])
   const showVendors = mode === 'all' || mode === 'vendors'

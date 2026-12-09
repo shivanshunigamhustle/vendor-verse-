@@ -2,6 +2,7 @@
 
 - `api-contract/` contains the draft OpenAPI contracts for backend capabilities.
 - `shared/taxonomy-search.js` provides industry search used by both web and mobile.
+- `shared/payment-amount.js` converts payment-record form amounts to safe integer minor units for both apps.
 - `design-tokens/` provides the shared body font and separate web and mobile brand and ink palettes. Both apps import these Tailwind theme definitions; their existing palettes remain distinct.
 - `shared/i18n/` and `shared/status-vocabulary/` are placeholders; they are not yet shared implementations.
 
@@ -14,6 +15,7 @@ Both frontend Dockerfiles require the repository root as their build context so 
 
 | Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
 |---|---|---|---|
+| 2026-12-05 12:05 | Amit | Added: shared payment amount conversion | Keep payment-record validation consistent across clients. |
 | 2026-12-05 11:42 | Amit | Added: frontend Docker build context | Ensure container builds can access the shared packages. |
 | 2026-12-04 22:41 | Amit | Added: design token inventory | Document the shared font and existing platform palettes. |
 | 2026-12-04 22:35 | Amit | Added: OpenAPI validation command | Make the contract checks discoverable. |

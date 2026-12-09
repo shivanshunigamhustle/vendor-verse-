@@ -45,7 +45,7 @@ export const SCREENS = Object.fromEntries([
 
   // ---- customer ----
   R('c_home', WebsiteHome, 'customer', 'Marketplace', ['FR-05', 'FR-10'], { tab: true, bar: 'brand' }),
-  R('c_categories', live(RD.RemoteCategories, C1.Categories), 'shared', 'All categories', ['FR-04', 'FR-05']),
+  R('c_categories', C1.Categories, 'shared', 'All categories', ['FR-04', 'FR-05']),
   R('c_category', live(RD.RemoteCategory, C1.Category), 'shared', 'Category detail', ['FR-04', 'FR-05'], { defaultParams: { id: 'elec' } }),
   R('c_explore', live(RD.RemoteExplore, C1.Explore), 'shared', 'Search, filters & results', ['FR-05'], { tab: true }),
   R('c_listing', live(RD.RemoteListingDetail, C1.ListingDetail), 'shared', 'Product / service detail', ['FR-04', 'FR-05', 'FR-10'], { defaultParams: { id: 'l1' } }),

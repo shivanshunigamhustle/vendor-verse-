@@ -1505,3 +1505,70 @@
   .vv-supplier-route .vv-explore-tools { padding: 14px; border-radius: 16px; }
   .vv-supplier-route .vv-explore-categories > div { flex-wrap: nowrap; overflow-x: auto; }
 }
+
+
+/* Location-specific empty results */
+.vv-discovery-empty {
+  display: flex;
+  min-height: 250px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 36px 20px;
+  text-align: center;
+}
+.vv-discovery-empty-icon {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border-radius: 50%;
+  background: #edf4f8;
+  color: #5b7c94;
+}
+.vv-discovery-empty h2 {
+  margin: 15px 0 0;
+  color: #1e3548;
+  font-size: 16px;
+  font-weight: 700;
+}
+.vv-discovery-empty-description {
+  max-width: 440px;
+  margin: 6px 0 0;
+  color: #687f91;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.vv-discovery-empty-description strong { font-weight: 600; }
+.vv-discovery-empty-action {
+  min-height: 38px;
+  margin-top: 18px;
+  padding: 0 15px;
+  border: 1px solid #315f82;
+  border-radius: 9px;
+  background: #315f82;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.vv-discovery-empty-action:hover { background: #254b69; }
+.vv-discovery-empty-action:focus-visible { outline: 3px solid #97bdd8; outline-offset: 3px; }
+
+.vv-discovery-subchips > .vv-explore-clear-btn { margin-left: auto; }
+.vv-remote-explore .vv-discovery-subchips { flex: 1 1 100%; }
+
+/* A lighter category header for marketplace browsing. */
+.vv-remote-explore .vv-explore-results-head { align-items: center; padding-bottom: 16px; }
+.vv-remote-explore .vv-discovery-taxonomy-bar { row-gap: 14px; padding: 2px 0 16px; border-bottom: 1px solid #edf2f5; }
+.vv-remote-explore .vv-discovery-hierarchy { border: 0; border-radius: 0; background: transparent; }
+.vv-remote-explore .vv-discovery-hierarchy ol { padding: 0; }
+.vv-remote-explore .vv-discovery-hierarchy :is(button, span) { font-size: 13px; }
+.vv-remote-explore .vv-discovery-subchip.is-active { box-shadow: none; }
+.vv-remote-explore .vv-explore-clear-btn { color: #315f82; white-space: nowrap; }
+.vv-remote-explore .vv-discovery-empty { min-height: 290px; padding-top: 42px; }
+.vv-remote-explore .vv-discovery-empty-description { max-width: 470px; }
+@media (max-width: 640px) {
+  .vv-remote-explore .vv-explore-results-head { align-items: stretch; }
+  .vv-remote-explore .vv-discovery-empty { min-height: 250px; padding: 32px 16px; }
+}
