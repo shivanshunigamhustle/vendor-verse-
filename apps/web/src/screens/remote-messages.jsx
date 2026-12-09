@@ -560,6 +560,10 @@ export function RemoteChat({ params = {}, initialConversations }) {
           </div>)}
           <div ref={endRef} />
         </div>
+        {!isVendor && c && <div className="vv-conversation-prompts" aria-label="Suggested messages">
+          <button type="button" className="vv-conversation-requirements" aria-expanded={quoteOpen} onClick={() => setQuoteOpen((open) => !open)}><FileText size={15} aria-hidden="true" />Share requirements</button>
+          {['Is this date available?', "What's your starting price?", 'Can you share a package?', 'Where are you located?', 'Do you offer custom quotes?'].map((prompt) => <button type="button" key={prompt} onClick={() => setMessage(prompt)}>{prompt}</button>)}
+        </div>}
         <div className="vv-conversation-compose"><input aria-label="Message" placeholder="Type a message" value={message} onChange={(event) => setMessage(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') send() }} /><button type="button" className="vv-conversation-send" aria-label="Send message" disabled={!c || busy || !message.trim()} onClick={send}><Send size={18} /><span>Send</span></button></div>
       </section>
     </div>
