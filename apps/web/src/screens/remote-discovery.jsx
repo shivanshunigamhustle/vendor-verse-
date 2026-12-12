@@ -233,6 +233,7 @@ const RESULT_IMAGES = {
   'Paints and finishing': '/category-images/paints-finishing.jpg',
   'Hardware and building materials': '/category-images/hardware-building-materials.jpg',
   'Event catering': '/category-images/event-catering.jpg',
+  'Accounting and tax': '/category-images/accounting-and-tax.jpg',
 }
 
 function VendorActions({ vendorId, listingId, compact = false }) {
@@ -1164,7 +1165,7 @@ export function BookingRows({ state, empty, detail }) {
       <div className="space-y-3 p-4">
         {loading && !data && <Loading variant="rows" />}
         {error && <ErrorBox message={error} onRetry={reload} />}
-        {!loading && !error && rows.length === 0 && <EmptyState icon={CalendarClock} title="No bookings" body={empty} />}
+        {!loading && !error && rows.length === 0 && <EmptyState icon={CalendarClock} title={filter === 'all' ? 'No bookings yet' : 'No bookings match this filter'} body={filter === 'all' ? empty : 'Choose another status to see more bookings.'} />}
         {rows.map((b) => (
           <Card key={b.id} onClick={() => nav.go(detail, { id: b.id })}>
             <div className="flex items-start justify-between gap-3">

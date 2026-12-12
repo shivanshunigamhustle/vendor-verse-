@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+﻿import { useEffect, useRef, useState } from 'react'
 import {
   Package, CalendarCheck, FileText, Truck, Phone, MessageCircle, Send, Paperclip, Plus, X, Star, Download, Receipt, RotateCcw, ShieldAlert,
   User, Heart, Globe, Bell, Lock, LogOut, ChevronRight, Check, GitCompare, CreditCard, HelpCircle, Smartphone, Trash2, CircleDollarSign,
   Clock, Wallet, Store, BadgeCheck, TrendingDown, Zap, ImagePlus, Pencil, Settings, ShieldCheck,
 } from 'lucide-react'
 import { Info, CheckCheck, UserRound } from 'lucide-react'
+import ProfilePicturePicker from './profile-picture-picker.jsx'
 import { P2Badge } from './blocks.jsx'
 import { useApp } from '../store.jsx'
 import { useNav } from '../nav.jsx'
@@ -663,6 +664,7 @@ export function ProfileEdit({ params = {} }) {
         </section>
         <section className="vv-profile-edit-form">
           <div className="vv-profile-edit-section-heading"><p className="vv-profile-eyebrow">PERSONAL DETAILS</p><h2>Your contact information</h2></div>
+          <ProfilePicturePicker name={f.name} />
           {errs.form && <p role="alert" className="vv-profile-edit-error">{errs.form}</p>}
           <div className="vv-profile-edit-grid">
             <Input label="Full name" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} error={errs.name} />
@@ -730,7 +732,7 @@ export function Quotes() {
   const list = mine.filter((r) => (flt === 'active') === !['accepted', 'closed'].includes(r.status))
   const myBookings = bookings.filter((b) => b.customer === (me.name || ME_NAME))
   return (
-    <Screen title="My quote requests" back={false} scrollClass="vv-customer-activity-scroll" right={<IconBtn label="New RFQ" onClick={() => nav.go('c_rfq_new')}><Plus size={21} /></IconBtn>}>
+    <Screen title="Activity" back={false} headerless pad={false} scrollClass="vv-activity-scroll"><div className="vv-activity-page"><div className="vv-activity-heading"><div><p className="vv-activity-eyebrow">YOUR ACCOUNT</p><h1>Activity</h1><p>Keep track of your requests and ongoing work.</p></div><Button size="sm" onClick={() => nav.go('c_rfq_new')}>New quote request</Button></div><div className="vv-activity-mock-panel">
       <Segmented value={kind} onChange={(v) => { setKind(v); }} options={[{ id: 'quotes', label: 'Quotes' }, { id: 'bookings', label: `Bookings (${myBookings.length})` }]} />
       {kind === 'quotes' ? <>
       <Banner tone="blue">Post what you need and vendors reply with a quotation. Agree on the deal directly with the vendor in Messages.</Banner>
@@ -749,7 +751,7 @@ export function Quotes() {
         <Banner tone="blue">Track service requests, confirm proposed times, and report a problem from the booking record. Payments are arranged directly with the vendor.</Banner>
         <div className="space-y-2.5">{myBookings.map((b) => { const l = listings.find((x) => x.id === b.listingId); return <Card key={b.id} onClick={() => nav.go('c_booking', { id: b.id })} className="!p-3.5"><div className="flex items-center justify-between gap-2"><span className="text-xs font-bold text-ink-500">{b.id}</span><StatusBadge s={b.status} /></div><p className="mt-1 text-sm font-bold">{l?.title || 'Service booking'}</p><p className="mt-1 text-xs text-ink-500">{vendor(b.vendorId)?.name} · {b.date} at {b.slot}</p></Card> })}{!myBookings.length && <EmptyState icon={CalendarCheck} title="No service bookings yet" body="Choose a service listing and request a preferred date and time." action={<Button size="sm" onClick={() => nav.go('c_explore')}>Explore services</Button>} />}</div>
       </>}
-    </Screen>
+    </div></div></Screen>
   )
 }
 
@@ -883,6 +885,7 @@ export function Chat({ params }) {
       right={<>{role === 'customer' && <Button size="sm" variant={quoteOpen ? 'primary' : 'secondary'} onClick={() => setQuoteOpen((o) => !o)}>{quoteOpen ? 'Close' : 'Send quote req'}</Button>}<IconBtn label="Call" onClick={() => toast(`Calling ${th.name}…`)}><Phone size={19} /></IconBtn><IconBtn label="More" onClick={() => setMenu(true)}><Info size={19} /></IconBtn></>}
       pad={false}
       bg="bg-ink-100"
+      scrollClass="vv-chat-page-scroll"
       overlay={
         <Sheet open={menu} onClose={() => setMenu(false)} title={th.name}>
           <div className="space-y-1 pb-2">
@@ -894,7 +897,7 @@ export function Chat({ params }) {
         </Sheet>
       }
       footer={
-        <div className="space-y-2">
+        <div className="vv-chat-page-composer space-y-2">
           <div className="no-scrollbar -mx-3 flex gap-2 overflow-x-auto px-3">{quick.map((q) => <button key={q} onClick={() => send(q)} className="shrink-0 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700">{q}</button>)}</div>
           <div className="flex items-center gap-2">
             <IconBtn label="Attach file" onClick={attach} className="!size-10"><Paperclip size={20} className="text-ink-500" /></IconBtn>

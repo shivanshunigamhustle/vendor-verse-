@@ -38,10 +38,12 @@ const text = (v) => (typeof v === 'string' && v.trim() ? v : null)
 /** Price as the listing states it: a range, "on request" or "not provided" (F-DSC-05). */
 const listingPrice = (l) => priceLabel(l.priceOnRequest ? { state: 'on_request' } : l.priceMinMinor === null && l.priceMaxMinor === null ? { state: 'not_provided' } : { state: 'stated', minMinor: l.priceMinMinor, maxMinor: l.priceMaxMinor, currency: l.priceCurrency, unit: l.priceUnit })
 
-/** The signed-in vendor owner's first vendor profile. */
+/** Prefer the active business when the owner has more than one. */
 function useMyVendor() {
+  const { me } = useApp()
   const mine = useLoad(() => authService.listMyVendors(), [])
-  return { loading: mine.loading, error: mine.error, reload: mine.reload, vendor: mine.data?.vendors?.[0] || null }
+  const vendors = mine.data?.vendors || []
+  return { loading: mine.loading, error: mine.error, reload: mine.reload, vendor: vendors.find(v => v.id === me.vendorId) || vendors[0] || null }
 }
 
 /* ================= MY LISTINGS (F-VND-06) ================= */

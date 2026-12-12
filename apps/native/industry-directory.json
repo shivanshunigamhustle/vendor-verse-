@@ -1,0 +1,268 @@
+[
+  {
+    "name": "Home & household services",
+    "examples": [
+      "Electrician",
+      "Plumbing",
+      "Cleaning & pest control",
+      "Carpentry",
+      "Painting",
+      "Appliance repair"
+    ]
+  },
+  {
+    "name": "Construction & infrastructure",
+    "examples": [
+      "Civil contractors",
+      "Interior fit-out",
+      "Electrical projects",
+      "Waterproofing",
+      "Roads & bridges"
+    ]
+  },
+  {
+    "name": "Events & entertainment",
+    "examples": [
+      "Catering",
+      "Decoration",
+      "Photography",
+      "Venues",
+      "Artists & DJs"
+    ]
+  },
+  {
+    "name": "Professional & business services",
+    "examples": [
+      "CA & tax",
+      "Legal",
+      "Architects",
+      "Consultants",
+      "Translation"
+    ]
+  },
+  {
+    "name": "IT, software & digital",
+    "examples": [
+      "Web & app development",
+      "IT support",
+      "Digital marketing",
+      "Cybersecurity",
+      "Cloud & DevOps"
+    ]
+  },
+  {
+    "name": "Wholesale, suppliers & distribution",
+    "examples": [
+      "Electrical supplies",
+      "Building materials",
+      "Packaging",
+      "Industrial machinery",
+      "Office supplies"
+    ]
+  },
+  {
+    "name": "Manufacturing & OEM",
+    "examples": [
+      "Electronics & PCB",
+      "CNC & machining",
+      "Plastics & moulding",
+      "Metal fabrication",
+      "Auto components"
+    ]
+  },
+  {
+    "name": "Logistics, freight & shipping",
+    "examples": [
+      "Packers & movers",
+      "Freight forwarding",
+      "Courier",
+      "Customs clearance",
+      "Warehousing"
+    ]
+  },
+  {
+    "name": "Automotive & mobility",
+    "examples": [
+      "Car service",
+      "Towing",
+      "Driver hire",
+      "Vehicle rental",
+      "Fleet maintenance"
+    ]
+  },
+  {
+    "name": "Healthcare, education & wellness",
+    "examples": [
+      "Physiotherapy",
+      "Tutors",
+      "Yoga & fitness",
+      "Home nursing",
+      "Diagnostics"
+    ]
+  },
+  {
+    "name": "Agriculture, energy & environment",
+    "examples": [
+      "Solar installation",
+      "Agri equipment",
+      "Soil testing",
+      "Waste & recycling",
+      "Water treatment"
+    ]
+  },
+  {
+    "name": "Textiles, apparel & fashion",
+    "examples": [
+      "Garment manufacturing",
+      "Fabrics & yarn",
+      "Embroidery",
+      "Uniforms"
+    ]
+  },
+  {
+    "name": "Chemicals, plastics & materials",
+    "examples": [
+      "Industrial chemicals",
+      "Polymers",
+      "Adhesives",
+      "Paints & coatings"
+    ]
+  },
+  {
+    "name": "Food, beverage & agri-processing",
+    "examples": [
+      "Packaged food",
+      "Spices",
+      "Beverages",
+      "Cold storage"
+    ]
+  },
+  {
+    "name": "Education & training providers",
+    "examples": [
+      "Corporate training",
+      "Test prep",
+      "Vocational skills"
+    ]
+  },
+  {
+    "name": "Finance, insurance & real estate",
+    "examples": [
+      "Accounting",
+      "Insurance brokers",
+      "Property consultants",
+      "Valuation"
+    ]
+  },
+  {
+    "name": "Marketing, media & printing",
+    "examples": [
+      "Branding",
+      "Video production",
+      "Printing & packaging",
+      "Signage"
+    ]
+  },
+  {
+    "name": "Power, utilities & electrical",
+    "examples": [
+      "Transformers",
+      "Switchgear",
+      "Generators",
+      "EV charging"
+    ]
+  },
+  {
+    "name": "Mining, metals & minerals",
+    "examples": [
+      "Steel & alloys",
+      "Aggregates",
+      "Industrial minerals"
+    ]
+  },
+  {
+    "name": "Hospitality, travel & tourism",
+    "examples": [
+      "Hotels",
+      "Tour operators",
+      "Travel desks"
+    ]
+  },
+  {
+    "name": "Real estate & property services",
+    "examples": [
+      "Facility management",
+      "Interior design",
+      "Property inspection"
+    ]
+  },
+  {
+    "name": "Beauty, salon & personal care",
+    "examples": [
+      "Salon at home",
+      "Spa",
+      "Makeup artists"
+    ]
+  },
+  {
+    "name": "Sports, fitness & recreation",
+    "examples": [
+      "Coaches",
+      "Equipment",
+      "Turf & courts"
+    ]
+  },
+  {
+    "name": "Security & safety services",
+    "examples": [
+      "Guards",
+      "CCTV",
+      "Fire safety"
+    ]
+  },
+  {
+    "name": "Telecom & networking",
+    "examples": [
+      "Network cabling",
+      "Telecom towers",
+      "ISP services"
+    ]
+  },
+  {
+    "name": "Aerospace & defence suppliers",
+    "examples": [
+      "Aero components",
+      "MRO"
+    ]
+  },
+  {
+    "name": "Marine & shipbuilding",
+    "examples": [
+      "Ship repair",
+      "Marine equipment"
+    ]
+  },
+  {
+    "name": "Recycling & circular economy",
+    "examples": [
+      "E-waste",
+      "Scrap trading",
+      "Upcycling"
+    ]
+  },
+  {
+    "name": "Jewellery, gifts & luxury",
+    "examples": [
+      "Jewellery makers",
+      "Corporate gifting"
+    ]
+  },
+  {
+    "name": "Packaging & printing",
+    "examples": [
+      "Corrugated boxes",
+      "Labels",
+      "Custom packaging"
+    ]
+  }
+]

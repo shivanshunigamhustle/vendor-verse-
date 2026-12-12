@@ -1,4 +1,5 @@
 ﻿import { UsageMeter } from './p1-depth.jsx'
+import ProfilePicturePicker from './profile-picture-picker.jsx'
 import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   Package, CalendarCheck, FileText, IndianRupee, Plus, AlertTriangle, ChevronRight, Store, ShieldCheck, Clock, MessageCircle, Truck, Check, X, Briefcase, Building2,
@@ -1631,6 +1632,7 @@ export function VendorProfile() {
       <Dialog open={businessOpen} onClose={() => setBusinessOpen(false)} title="Create business workspace" actions={<><Button variant="secondary" className="flex-1" onClick={() => setBusinessOpen(false)}>Cancel</Button><Button className="flex-1" onClick={createBusinessWorkspace}>Create & open</Button></>}><p className="text-sm leading-relaxed text-ink-600">This workspace uses your verified vendor account as the supplier identity. Vendors will be able to send bulk RFQs, compare terms and place purchase orders with you.</p><div className="mt-4"><Input label="Business / company name" required value={businessName} onChange={(e) => setBusinessName(e.target.value)} /></div></Dialog>
       <div className="vx-prof-col">
       <section className="vx-prof-card"><div className="vx-prof-card-heading"><div><h2 className="vx-prof-h">Profile information</h2></div><span><Building2 size={20} /></span></div>
+      <ProfilePicturePicker name={f.name} />
       <div className="vx-prof-fields">
       <Input label="Business name" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} error={errs.name} />
       <Input label="GSTIN" value={v.gstin} readOnly hint="Verified by admin — contact support to change" />
@@ -1802,7 +1804,7 @@ export function VendorQuotes() {
   const bookingList = myBookings.filter((b) => fl === 'todo' ? ['requested', 'change_requested'].includes(b.status) : fl === 'active' ? ['accepted', 'in_progress'].includes(b.status) : ['completed', 'closed', 'declined', 'cancelled'].includes(b.status))
   return (
     <VendorWorkspace>
-    <Screen title="Quote requests" back={false}>
+    <Screen title="Work" back={false} headerless pad={false} scrollClass="vv-activity-scroll"><div className="vv-activity-page"><div className="vv-activity-heading"><div><p className="vv-activity-eyebrow">BUSINESS WORKSPACE</p><h1>Work</h1><p>Manage requests and work in one place.</p></div></div><div className="vv-activity-mock-panel">
       <Segmented value={kind} onChange={(v) => { setKind(v); setFl('todo') }} options={[{ id: 'rfqs', label: 'Quote requests' }, { id: 'bookings', label: `Service bookings (${myBookings.length})` }]} />
       <Banner tone="blue">{kind === 'rfqs' ? (me.role === 'business' ? 'Vendors submit bulk requirements here. Respond with your supplier quotation, MOQ, lead time and terms.' : 'Customers post requirements here. Send your quotation, then continue the conversation in Messages.') : 'Review customer booking requests, confirm availability, and track service progress. Payment stays directly between you and the customer.'}</Banner>
       <Chips scroll={false} value={fl} onChange={setFl} options={kind === 'rfqs' ? [{ id: 'todo', label: `To quote (${mr.filter((x) => !mine(x) && x.status !== 'accepted').length})` }, { id: 'active', label: 'Quoted' }, { id: 'done', label: 'Closed' }] : [{ id: 'todo', label: `Needs reply (${myBookings.filter((b) => ['requested', 'change_requested'].includes(b.status)).length})` }, { id: 'active', label: 'Upcoming' }, { id: 'done', label: 'Past' }]} />
@@ -1821,7 +1823,7 @@ export function VendorQuotes() {
         {!list.length && <EmptyState icon={FileText} title="Nothing here" body="New quote requests matching your category will appear here." />}
       </div>
       </> : <div className="vv-vendor-quote-grid space-y-2.5">{bookingList.map((b) => { const l = listings.find((x) => x.id === b.listingId); return <Card key={b.id} onClick={() => nav.go('c_booking', { id: b.id })} className="!p-3.5"><div className="flex items-center justify-between gap-2"><span className="text-xs font-bold text-ink-500">{b.id} · {b.customer}</span><StatusBadge s={b.status} /></div><p className="mt-1 text-sm font-bold">{l?.title || 'Service booking'}</p><p className="mt-1 text-xs text-ink-500">{b.date} at {b.slot} · {b.address}</p><p className="mt-1 text-xs text-ink-500">Indicative amount {fmt(b.total || 0)} · payment agreed directly</p></Card> })}{!bookingList.length && <EmptyState icon={CalendarCheck} title="No service bookings here" body="Customer requests for your service listings will appear here." />}</div>}
-    </Screen>
+    </div></div></Screen>
     </VendorWorkspace>
   )
 }

@@ -310,6 +310,17 @@
 .vv-market-auth-compact .vv-market-auth-links { padding-top:9px; }
 @media(max-width:520px) { .vv-market-auth-card { padding:32px 22px 20px; }.vv-market-auth-card h2 { font-size:24px; } }
 @media(max-width:520px) { .vv-market-auth-otp-shell { padding:32px 22px 22px; }.vv-otp-embedded-stage .vv-otp-card { gap:13px; }.vv-otp-embedded-stage .vv-otp-entry>div>div { height:46px; font-size:18px; } }
+@media(max-width: 767px) {
+  .vv-market-auth-dialog, .vv-market-auth-compact {
+    top: calc(var(--auth-viewport-top, 0px) + 12px);
+    bottom: auto;
+    margin: 0 auto;
+    max-height: calc(var(--auth-viewport-height, 100dvh) - 24px);
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .vv-market-auth-field > input, .vv-market-auth-phone input, .vv-market-auth-compact .vv-market-auth-phone input { font-size: 16px; }
+}
 @media(max-width:900px) {
   header.sticky.vv-mock-global-header > div[class*="h-[72px]"] { flex-wrap:wrap; gap:10px 12px; padding:10px 16px; }
   .vv-mock-header-search { order:3; flex:1 0 100%; max-width:none; margin:0; }
@@ -579,3 +590,5 @@
 .vv-marketplace-category-links button:hover { border-color: #b5cddd; color: #315f82; background: #f5f9fb; }
 @media (max-width: 800px) { .vv-marketplace-category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 540px) { .vv-marketplace-category-grid { grid-template-columns: 1fr; } .vv-marketplace-categories > div { padding: 20px 16px 32px; } }
+.vv-market-auth-phone select { flex-basis: 120px; min-width: 0; cursor: pointer; }
+.vv-market-auth-compact .vv-market-auth-phone select { flex-basis: 110px; }

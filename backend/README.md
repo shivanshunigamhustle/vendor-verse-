@@ -215,10 +215,14 @@ For demos only, never production (the seed refuses `NODE_ENV=production`):
 - `npm run demo:activity` (backend running) adds sample bookings (pending, confirmed, completed, declined) and RFQs (one with a quote waiting, a goods RFQ with two quotes to compare, one with none) through the API for the demo accounts. Re-running skips what exists. The seed now has 7 categories, 8 vendors (`+919000000021` to `+919000000028`), 16 listings and a third customer `+919000000012`.
 - `npm run demo:smoke` drives sign-in, universal search, a booking and the RFQ, quote and accept flow against a running backend (default `http://127.0.0.1:3001/v1`). It creates real rows in that database.
 
+Contract details include each milestone's stored terms, amount and currency. Contract acceptance accepts an optional `expectedVersion`. When supplied, the backend checks it under the contract lock and returns a conflict if the current version changed. Clients that omit it retain legacy behavior and are not protected by this check.
+
 ## Change Log
 
 | Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
 |---|---|---|---|
+| 2026-12-10 16:33 | Amit | Modified: contract milestone details | Return stored milestone terms and amounts to contract parties. |
+| 2026-12-10 16:28 | Amit | Modified: contract acceptance version check | Prevent a participating client from accepting a version other than the one reviewed. |
 | 2026-12-03 21:53 | Amit | Modified: app paths | Apps moved under the apps directory. |
 | 2026-11-23 15:22 | Sahil Soni | Added: `POST /v1/auth/admin/login`, `admin_credentials` table (migration 019) and `npm run db:seed:admin` | Owner decision D-027: Super Admin signs in with an admin ID and password. |
 | 2026-11-22 23:06 | Amit | Added Phase 1 review, case, admin, agent, subscription, invoice and sponsored routes | Record the new backend API slices and the decisions that still block activation, issuance and checkout. |

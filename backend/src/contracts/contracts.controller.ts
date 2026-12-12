@@ -21,6 +21,7 @@ import {
   CurrentUser,
 } from "../auth/authenticated-user.decorator";
 import {
+  AcceptContractDto,
   ContractVersionDto,
   CreateContractDto,
   CreateMilestoneDto,
@@ -84,8 +85,9 @@ export class ContractsController {
   accept(
     @CurrentUser() user: AuthenticatedUser,
     @Param("contractId", ParseUUIDPipe) contractId: string,
+    @Body() request?: AcceptContractDto,
   ) {
-    return this.contracts.accept(user, contractId);
+    return this.contracts.accept(user, contractId, request?.expectedVersion);
   }
 
   @Post("contracts/:contractId/decline")

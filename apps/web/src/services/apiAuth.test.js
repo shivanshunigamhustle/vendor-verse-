@@ -393,7 +393,8 @@ describe('account settings and vendor onboarding calls', () => {
       'POST /vendors/v1/roles': [reply(201, { roles: [{ roleCode: 'WHOLESALER' }] }), reply(409, {})],
       'DELETE /vendors/v1/roles/WHOLESALER': [reply(200, { roles: [] })],
     })
-    await service.createVendor({ registrationCountry: 'IN', businessType: 'SUPPLIER', roleCodes: ['WHOLESALER'], legalName: 'Sharma' })
+    await service.createVendor({ registrationCountry: 'IN', businessType: 'SUPPLIER', roleCodes: ['WHOLESALER'], legalName: 'Sharma' }, 'vendor-retry-key')
+    expect(calls[0].key).toBe('vendor-retry-key')
     expect(calls[0].body).toEqual({ registrationCountry: 'IN', businessType: 'SUPPLIER', roleCodes: ['WHOLESALER'], legalName: 'Sharma' })
     expect((await service.listVendorRoleCatalogue()).roles).toEqual([{ code: 'SUPPLIER' }])
     expect((await service.listVendorRoles('v1')).roles[0].isPublic).toBe(false)
@@ -610,11 +611,12 @@ describe('createApiAuthService: work orders, contracts, purchase orders and loca
     expect((await service.listVendorContracts('v1')).contracts).toHaveLength(1)
     expect((await service.getContract('k1')).contract.id).toBe('k1')
     expect((await service.reviseContract('k1', { scope: { title: 'AMC v2' } })).ok).toBe(true)
-    expect((await service.acceptContract('k1')).contract.state).toBe('active')
+    expect((await service.acceptContract('k1', 2)).contract.state).toBe('active')
     expect((await service.declineContract('k1', 'Too costly')).contract.state).toBe('declined')
     expect((await service.addContractMilestone('k1', { title: 'Phase 1' })).ok).toBe(true)
     expect((await service.milestoneAction('m1', 'start')).ok).toBe(true)
     expect((await service.completeContract('k1')).contract.state).toBe('completed')
+    expect(calls[5].body).toEqual({ expectedVersion: 2 })
     expect(calls[6].body).toEqual({ reason: 'Too costly' })
     expect(calls[8].body).toEqual({ action: 'start' })
   })

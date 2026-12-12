@@ -18,10 +18,12 @@ const targetQueries: Record<ReportTarget, string> = {
     WHERE p.id = $1 AND (p.buyer_user_id = $2 OR v.owner_user_id = $2)`,
   contract: `SELECT 1 FROM contracts c JOIN vendors v ON v.id = c.vendor_id
     WHERE c.id = $1 AND (c.customer_user_id = $2 OR v.owner_user_id = $2)`,
+  contract_milestone: `SELECT 1 FROM milestones m JOIN contracts c ON c.id = m.contract_id
+    WHERE m.id = $1 AND c.customer_user_id = $2`,
   conversation: `SELECT 1 FROM conversation_participants
     WHERE conversation_id = $1 AND user_id = $2 AND left_at IS NULL`,
 };
-const transactionTargets = new Set(["booking", "work_order", "purchase_order", "contract"]);
+const transactionTargets = new Set(["booking", "work_order", "purchase_order", "contract", "contract_milestone"]);
 interface ReportRow {
   id: string; reporter_user_id: string; target_type: string; target_id: string;
   reason: string; details: string | null; created_at: Date; case_id?: string | null;

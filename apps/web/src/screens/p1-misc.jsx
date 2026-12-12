@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Store, Factory, Wrench, Star, Trophy, ShieldCheck, FileText, Wallet, ClipboardList, Target, Clock, Receipt, RefreshCw, Landmark, CreditCard, Globe, WifiOff, SearchX, ChevronRight, UserRound, ArrowRight, CheckCircle2, HardHat, Package, Truck } from 'lucide-react'
 import { Badge, Banner, Button, Card, Checkbox, Chips, EmptyState, Group, HBar, Input, ListRow, Section, Select, Stars, StatusBadge, Toggle, fmt, cx } from '../ui.jsx'
 import { useApp } from '../store.jsx'
@@ -18,15 +18,24 @@ export function RegisterType({ params = {} }) {
   const nav = useNav()
   const [country, setCountry] = useState('India')
   const [roles, setRoles] = useState([])
+  const [catalogue, setCatalogue] = useState({ loading: authService.isRemote, items: [], error: '' })
+  const [catalogueVersion, setCatalogueVersion] = useState(0)
+  useEffect(() => {
+    if (!authService.isRemote) return
+    let active = true
+    setCatalogue({ loading: true, items: [], error: '' })
+    authService.listVendorRoleCatalogue().then(result => { if (active) setCatalogue(result.ok ? { loading: false, items: result.roles || [], error: '' } : { loading: false, items: [], error: result.message || 'Could not load vendor roles.' }) }).catch(() => { if (active) setCatalogue({ loading: false, items: [], error: 'Could not load vendor roles.' }) })
+    return () => { active = false }
+  }, [catalogueVersion])
   const roleIcons = { SERVICE_PROVIDER: Wrench, CONTRACTOR: HardHat, MANUFACTURER: Factory, SUPPLIER: Package, WHOLESALER: Store, DISTRIBUTOR: Truck }
-  const paths = Object.entries(VENDOR_ROLES).map(([id, role]) => ({ id, icon: roleIcons[id] || Store, title: role.label, description: role.hint, offer: role.offer }))
+  const paths = authService.isRemote ? catalogue.items.map(role => ({ id: role.code, icon: roleIcons[role.code] || Store, title: role.label, description: role.description || '', offer: role.offerType })) : Object.entries(VENDOR_ROLES).map(([id, role]) => ({ id, icon: roleIcons[id] || Store, title: role.label, description: role.hint, offer: role.offer }))
   const continueRegistration = () => {
     if (!roles.length) return
-    const hasProducts = roles.some((role) => VENDOR_ROLES[role]?.offer === 'products')
-    nav.go(hasProducts ? 'v_register_mfr' : 'v_register_svc', { name: params.biz, country: COUNTRY_CODE[country], roles })
+    const hasProducts = roles.some((role) => ['products', 'both'].includes(paths.find(path => path.id === role)?.offer))
+    nav.go(hasProducts ? 'v_register_mfr' : 'v_register_svc', { name: params.biz, country: COUNTRY_CODE[country], roles, roleDefinitions: authService.isRemote ? catalogue.items : undefined })
   }
   const toggleRole = (id) => setRoles((current) => current.includes(id) ? current.filter((role) => role !== id) : [...current, id])
-  return <Page title="Become a vendor" subtitle="Tell us who you are" headerless footer={<div className="vv-vendor-type-footer"><p aria-live="polite">{roles.length ? `${roles.length} vendor role${roles.length === 1 ? '' : 's'} selected` : 'Select one or more vendor roles'}</p><Button disabled={!roles.length} onClick={continueRegistration}>Continue <ArrowRight size={17} /></Button></div>}>
+  return <Page title="Become a vendor" subtitle="Tell us who you are" headerless footer={<div className="vv-vendor-type-footer"><p aria-live="polite">{roles.length ? `${roles.length} vendor role${roles.length === 1 ? '' : 's'} selected` : 'Select one or more vendor roles'}</p><Button disabled={!roles.length || catalogue.loading || !!catalogue.error} onClick={continueRegistration}>Continue <ArrowRight size={17} /></Button></div>}>
     <div className="vv-vendor-type">
       <div className="vv-vendor-type-intro">
         <h1>Become a vendor</h1>
@@ -35,6 +44,9 @@ export function RegisterType({ params = {} }) {
       <section className="vv-vendor-type-panel">
         <div className="vv-vendor-type-panel-head"><h2>Vendor profile setup</h2><p>Select every role that applies to your business.</p></div>
         <Select label="Which country is your business in?" value={country} onChange={(e) => setCountry(e.target.value)} options={['India']} hint="Verification requirements vary by country. India is available now; other countries are coming in Phase 2." />
+        {catalogue.loading && <p>Loading vendor roles?</p>}
+        {catalogue.error && <Banner tone="red">{catalogue.error} <Button size="sm" onClick={() => setCatalogueVersion(n => n + 1)}>Retry</Button></Banner>}
+        {!catalogue.loading && !catalogue.error && authService.isRemote && !paths.length && <Banner tone="amber">No vendor roles are currently available.</Banner>}
         <fieldset className="vv-vendor-type-options">
           <legend>What does your business offer?</legend>
           <p className="vv-vendor-type-option-hint">You can select more than one role. Each role is reviewed during verification.</p>
@@ -66,16 +78,16 @@ function TypedRegister({ kind, params = {} }) {
   const next = () => {
     if (!f.name.trim()) return toast('Enter your business name', 'warn')
     if (!f.roles.length) return toast('Choose at least one vendor role', 'warn')
-    const goods = f.roles.some((r) => VENDOR_ROLES[r]?.offer === 'products')
-    nav.go('v_register', { name: f.name, cat: IND_CAT[f.cat], vendorType: goods ? 'manufacturer_supplier' : 'service_provider', country: params.country || 'IN', businessType: f.roles[0], roleCodes: f.roles.slice(1) })
+    const goods = f.roles.some((r) => ['products', 'both'].includes(params.roleDefinitions?.find(role => role.code === r)?.offerType || VENDOR_ROLES[r]?.offer))
+    nav.go('v_register', { name: f.name, cat: IND_CAT[f.cat], vendorType: goods ? 'manufacturer_supplier' : 'service_provider', country: params.country || 'IN', businessType: f.roles[0], roleCodes: f.roles.slice(1), roleDefinitions: params.roleDefinitions })
   }
-  return <Page title="Vendor details" subtitle="Business details" footer={<Button full onClick={next}>Continue to verification</Button>}>
+  return <Page title="Vendor details" subtitle="Business details" footer={<Button full onClick={next}>{authService.isRemote ? 'Review business details' : 'Continue to verification'}</Button>}>
     <Input label="Business name" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-    <div><p className="mb-2 text-[13px] font-semibold text-ink-700">Your vendor roles</p><Chips multi value={f.roles} onChange={(roles) => setF({ ...f, roles })} options={Object.entries(VENDOR_ROLES).map(([id, r]) => ({ id, label: r.label }))} /><p className="mt-1.5 text-xs text-ink-500">Pick every role that applies. A role is shown publicly only after it is verified.</p></div>
+    {authService.isRemote ? <Banner tone="blue">Your selected roles will be saved with your business. Coverage, profile details, listings and verification are completed after profile creation.</Banner> : <><div><p className="mb-2 text-[13px] font-semibold text-ink-700">Your vendor roles</p><Chips multi value={f.roles} onChange={(roles) => setF({ ...f, roles })} options={Object.entries(VENDOR_ROLES).map(([id, r]) => ({ id, label: r.label }))} /><p className="mt-1.5 text-xs text-ink-500">Pick every role that applies. A role is shown publicly only after it is verified.</p></div>
     <Select label="Industry" value={f.cat} onChange={(e) => setF({ ...f, cat: e.target.value })} options={['Home & facilities', 'Construction', 'Events', 'Professional services', 'Wholesale and distribution']} />
     <Input label={svc ? 'Service areas' : 'Delivery regions'} value={f.area} onChange={(e) => setF({ ...f, area: e.target.value })} hint={svc ? 'Cities and radius you serve' : 'Where you can ship'} />
     {!svc && <Input label="Minimum order quantity" value={f.moq} onChange={(e) => setF({ ...f, moq: e.target.value })} />}
-    {svc && <Banner tone="blue">Bookings need an availability calendar. You set it after verification.</Banner>}
+    {svc && <Banner tone="blue">Bookings need an availability calendar. You set it after verification.</Banner>}</>}
   </Page>
 }
 export const RegisterSvc = (p) => <TypedRegister kind="svc" {...p} />

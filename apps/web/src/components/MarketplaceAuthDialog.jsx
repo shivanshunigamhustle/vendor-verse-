@@ -9,6 +9,12 @@ const CALLING_CODES = [
   ['+91', 'India'], ['+971', 'UAE'], ['+44', 'UK'], ['+1', 'USA'], ['+81', 'Japan'], ['+46', 'Sweden'],
 ]
 
+const nationalDigits = (value) => String(value).replace(/\D/g, '').slice(0, 10)
+
+function PhoneField({ countryCode, onCountryChange, value, onChange, autoFocus }) {
+  return <div className="vv-market-auth-field"><label htmlFor="vv-auth-phone"><b>Mobile phone</b></label><div className="vv-market-auth-phone"><select aria-label="Country calling code" value={countryCode} onChange={(event) => onCountryChange(event.target.value)}>{CALLING_CODES.map(([code, country]) => <option key={code} value={code}>{code} ? {country}</option>)}</select><input id="vv-auth-phone" type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={10} autoFocus={autoFocus} value={value} onChange={(event) => onChange(nationalDigits(event.target.value))} placeholder="10-digit mobile number" /></div></div>
+}
+
 /* Lets any screen open the marketplace sign-in / sign-up popup (hosted in WebHeader). */
 export const OPEN_AUTH_EVENT = 'vv:open-auth'
 /** `after` = { next, nextParams }: the screen to open once the person has signed in. */
@@ -30,6 +36,46 @@ export function MarketplaceAuthDialog({ mode, initialRole = 'customer', next, ne
     const dialog = dialogRef.current
     if (dialog && !dialog.open) dialog.showModal()
     return () => { if (dialog?.open) dialog.close() }
+  }, [])
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    const viewport = window.visualViewport
+    if (!dialog) return undefined
+    let frame
+    let timer
+    const keepFocusedFieldVisible = () => {
+      const field = document.activeElement
+      if (!field || !dialog.contains(field) || !field.matches('input, select, textarea')) return
+      const bounds = field.getBoundingClientRect()
+      const container = dialog.getBoundingClientRect()
+      if (bounds.bottom > container.bottom - 20) dialog.scrollTop += bounds.bottom - container.bottom + 20
+      else if (bounds.top < container.top + 20) dialog.scrollTop -= container.top + 20 - bounds.top
+    }
+    const updateViewport = () => {
+      if (viewport) {
+        dialog.style.setProperty('--auth-viewport-top', `${viewport.offsetTop}px`)
+        dialog.style.setProperty('--auth-viewport-height', `${viewport.height}px`)
+      }
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(keepFocusedFieldVisible)
+    }
+    const onFocus = () => {
+      updateViewport()
+      clearTimeout(timer)
+      timer = window.setTimeout(updateViewport, 350)
+    }
+    dialog.addEventListener('focusin', onFocus)
+    viewport?.addEventListener('resize', updateViewport)
+    viewport?.addEventListener('scroll', updateViewport)
+    updateViewport()
+    return () => {
+      dialog.removeEventListener('focusin', onFocus)
+      viewport?.removeEventListener('resize', updateViewport)
+      viewport?.removeEventListener('scroll', updateViewport)
+      cancelAnimationFrame(frame)
+      clearTimeout(timer)
+    }
   }, [])
 
   const update = (key) => (event) => {
@@ -69,7 +115,7 @@ export function MarketplaceAuthDialog({ mode, initialRole = 'customer', next, ne
       {mode === 'signin' ? <form onSubmit={submitLogin}>
         <div className="vv-market-auth-roles" role="group" aria-label="Account type"><button type="button" aria-pressed={selectedRole === 'customer'} className={selectedRole === 'customer' ? 'is-active' : ''} onClick={() => { setSelectedRole('customer'); setError('') }}>Customer</button><button type="button" aria-pressed={selectedRole === 'vendor'} className={selectedRole === 'vendor' ? 'is-active' : ''} onClick={() => { setSelectedRole('vendor'); setError('') }}>Vendor</button></div>
         <div className="vv-market-auth-switch" role="group" aria-label="Sign in method"><button type="button" aria-pressed={loginMethod === 'email'} className={loginMethod === 'email' ? 'is-active' : ''} onClick={() => { setLoginMethod('email'); setLoginContact(''); setError('') }}>Email</button><button type="button" aria-pressed={loginMethod === 'phone'} className={loginMethod === 'phone' ? 'is-active' : ''} onClick={() => { setLoginMethod('phone'); setLoginContact(''); setError('') }}>Phone</button></div>
-        {loginMethod === 'email' ? <label className="vv-market-auth-field"><b>Email</b><input type="email" autoComplete="email" autoFocus value={loginContact} onChange={(event) => { setLoginContact(event.target.value); setError('') }} placeholder="you@company.com" /></label> : <label className="vv-market-auth-field"><b>Mobile phone</b><span className="vv-market-auth-phone"><select aria-label="Country calling code" value={countryCode} onChange={(event) => setCountryCode(event.target.value)}>{CALLING_CODES.map(([code, country]) => <option key={code} value={code}>{country} {code}</option>)}</select><input inputMode="numeric" autoComplete="tel-national" maxLength={10} autoFocus value={loginContact} onChange={(event) => { setLoginContact(normalizePhone(event.target.value)); setError('') }} placeholder="98290 00001" /></span></label>}
+        {loginMethod === 'email' ? <label className="vv-market-auth-field"><b>Email</b><input type="email" autoComplete="email" autoFocus value={loginContact} onChange={(event) => { setLoginContact(event.target.value); setError('') }} placeholder="you@company.com" /></label> : <PhoneField countryCode={countryCode} onCountryChange={(code) => { setCountryCode(code); setError('') }} value={loginContact} onChange={(value) => { setLoginContact(value); setError('') }} autoFocus />}
         {error && <p className="vv-market-auth-error" role="alert">{error}</p>}
         <button className="vv-market-auth-submit" type="submit">Continue with OTP</button>
         <p className="vv-market-auth-note">We’ll send a one-time code to verify your account.</p>
@@ -81,7 +127,7 @@ export function MarketplaceAuthDialog({ mode, initialRole = 'customer', next, ne
         <label className="vv-market-auth-field"><b>Full name</b><input autoComplete="name" autoFocus value={form.name} onChange={update('name')} placeholder="Your name" /></label>
         {selectedRole === 'vendor' && <label className="vv-market-auth-field"><b>Business name</b><input autoComplete="organization" value={form.biz} onChange={update('biz')} placeholder="Registered business name" /></label>}
         <label className="vv-market-auth-field"><b>Email</b><input type="email" autoComplete="email" value={form.email} onChange={update('email')} placeholder="you@company.com" /></label>
-        <label className="vv-market-auth-field"><b>Mobile phone</b><span className="vv-market-auth-phone"><select aria-label="Country calling code" value={countryCode} onChange={(event) => setCountryCode(event.target.value)}>{CALLING_CODES.map(([code, country]) => <option key={code} value={code}>{country} {code}</option>)}</select><input inputMode="numeric" autoComplete="tel-national" maxLength={10} value={form.phone} onChange={(event) => setForm((current) => ({ ...current, phone: normalizePhone(event.target.value) }))} placeholder="98290 00001" /></span></label>
+        <PhoneField countryCode={countryCode} onCountryChange={(code) => { setCountryCode(code); setError('') }} value={form.phone} onChange={(value) => { setForm((current) => ({ ...current, phone: value })); setError('') }} />
         <label className="vv-market-auth-consent"><input type="checkbox" checked={form.agree} onChange={update('agree')}/><span>By proceeding, you agree to our <b>Terms</b> and <b>Privacy Policy</b>.</span></label>
         {error && <p className="vv-market-auth-error" role="alert">{error}</p>}
         <button className="vv-market-auth-submit" type="submit">Create {selectedRole} account</button>

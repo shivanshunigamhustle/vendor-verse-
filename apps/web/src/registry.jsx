@@ -1,3 +1,4 @@
+import { RemoteVendorRegistration } from './screens/remote-vendor-registration.jsx'
 import * as Auth from './screens/auth.jsx'
 import * as C1 from './screens/customer1.jsx'
 import * as C2 from './screens/customer2.jsx'
@@ -74,7 +75,7 @@ export const SCREENS = Object.fromEntries([
   R('v_dash', live(RDB.RemoteVendorDashboard, V.VendorDashboard), 'vendor', 'Dashboard', ['FR-03', 'FR-08', 'FR-10'], { tab: true, bar: 'ink' }),
   R('v_explore', VendorExplore, 'vendor', 'Supplier marketplace', ['FR-05', 'FR-08']),
   R('v_business_onboard', V.BusinessOnboarding, 'vendor', 'Business supplier onboarding', ['FR-03', 'FR-04']),
-  R('v_register', V.VendorRegister, 'shared', 'Vendor account creation', ['FR-03']),
+  R('v_register', live(RemoteVendorRegistration, V.VendorRegister), 'shared', 'Vendor account creation', ['FR-03']),
   R('v_verify', V.VendorVerify, 'vendor', 'Verification status', ['FR-03', 'FR-15']),
   R('v_roles', VR.VendorRoles, 'vendor', 'Vendor roles', ['FR-03']),
   R('v_listings', live(RL.RemoteVendorListings, V.VendorListings), 'vendor', 'My listings', ['FR-04'], { tab: true }),

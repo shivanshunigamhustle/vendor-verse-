@@ -21,7 +21,7 @@ paths:
               type: object
               required: [targetType, targetId, reason]
               properties:
-                targetType: { type: string, enum: [vendor, listing, booking, work_order, purchase_order, contract, conversation] }
+                targetType: { type: string, enum: [vendor, listing, booking, work_order, purchase_order, contract, contract_milestone, conversation] }
                 targetId: { type: string, format: uuid }
                 reason: { type: string, minLength: 1, maxLength: 200 }
                 details: { type: string, minLength: 1, maxLength: 4000 }
