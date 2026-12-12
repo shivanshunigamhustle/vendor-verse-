@@ -9,7 +9,7 @@
  * always chosen by the user, and a missing value is labelled, never zero.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ClipboardList, FileSignature, FileText, Send } from 'lucide-react'
+import { CalendarDays, ClipboardList, FileSignature, FileText, Send } from 'lucide-react'
 import { Badge, Banner, Button, Card, CategorySelect, Checkbox, Dialog, EmptyState, Input, KV, Screen, Section, Segmented, Select } from '../ui.jsx'
 import { useApp } from '../store.jsx'
 import { useNav } from '../nav.jsx'
@@ -53,123 +53,68 @@ function RfqRows({ rfqs, detail, empty }) {
   ))
 }
 
-/** One tab of the Activity hub: a count badge makes empty and busy tabs obvious before opening them. */
-function ActivityTabs({ tabs, value, onChange }) {
-  return (
-    <div role="tablist" aria-label="Activity" className="flex flex-wrap gap-1 border-b border-ink-100 bg-white px-3 sm:flex-nowrap sm:overflow-x-auto sm:px-4 no-scrollbar">
-      {tabs.map((t) => (
-        <button key={t.id} type="button" role="tab" aria-selected={value === t.id} onClick={() => onChange(t.id)} className={`flex shrink-0 items-center gap-1.5 sm:gap-2 border-b-2 px-2.5 py-2.5 sm:px-3 sm:py-3 text-xs sm:text-sm font-semibold transition-colors ${value === t.id ? 'border-brand-600 text-ink-900' : 'border-transparent text-ink-500 hover:text-ink-800'}`}>
-          {t.label}
-          <span className={`min-w-5 rounded-full px-1.5 py-0.5 text-center text-[11px] font-bold ${value === t.id ? 'bg-brand-600 text-white' : 'bg-ink-100 text-ink-600'}`}>{t.count ?? '–'}</span>
-        </button>
-      ))}
-    </div>
-  )
+const ACTIVITY_META = {
+  bookings: { label: 'Bookings', icon: CalendarDays, customer: 'Track your service bookings and appointments.', vendor: 'Review and manage customer booking requests.' },
+  rfqs: { label: 'Quote requests', icon: FileText, customer: 'Follow the requests you have sent to vendors.', vendor: 'Review requests from customers and send quotes.' },
+  work: { label: 'Work orders', icon: ClipboardList, customer: 'Keep track of work agreed with vendors.', vendor: 'Keep track of work agreed with customers.' },
+  contracts: { label: 'Contracts', icon: FileSignature, customer: 'Review your proposed and active contracts.', vendor: 'Review contracts proposed to your business.' },
 }
 
-/** A short empty state with the one action that fills the tab, instead of a full-height block. */
+function ActivityHub({ side, tab, setTab, counts, children, action }) {
+  const meta = ACTIVITY_META[tab]
+  return <div className="vv-activity-page">
+    <div className="vv-activity-heading"><div><p className="vv-activity-eyebrow">{side === 'vendor' ? 'BUSINESS WORKSPACE' : 'YOUR ACCOUNT'}</p><h1>{side === 'vendor' ? 'Work' : 'Activity'}</h1><p>{side === 'vendor' ? 'Manage requests and work in one place.' : 'Keep track of your requests and ongoing work.'}</p></div>{action}</div>
+    <div className="vv-activity-tabs" role="tablist" aria-label="Activity categories">{Object.entries(ACTIVITY_META).map(([id, item]) => { const Icon = item.icon; return <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}><span className="vv-activity-tab-icon"><Icon size={19} aria-hidden="true" /></span><span className="vv-activity-tab-copy"><small>{item.label}</small><b>{counts[id] ?? '?'}</b></span><span className="vv-activity-tab-arrow" aria-hidden="true">?</span></button> })}</div>
+    <section className="vv-activity-panel" aria-label={meta.label}><div className="vv-activity-panel-heading"><div><h2>{meta.label}</h2><p>{meta[side]}</p></div><span>{counts[tab] == null ? 'Updating' : `${counts[tab]} ${counts[tab] === 1 ? 'record' : 'records'}`}</span></div>{children}</section>
+  </div>
+}
+
 function ActivityEmpty({ icon: Icon, title, body, action, onAction }) {
-  return (
-    <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-ink-200 bg-white px-6 py-8 text-center">
-      <span className="grid size-10 place-items-center rounded-full bg-ink-100 text-ink-500"><Icon size={20} /></span>
-      <p className="text-[15px] font-bold text-ink-900">{title}</p>
-      <p className="max-w-sm text-sm text-ink-500">{body}</p>
-      {action && <Button size="sm" onClick={onAction}>{action}</Button>}
-    </div>
-  )
+  return <div className="vv-activity-empty"><span><Icon size={22} /></span><h3>{title}</h3><p>{body}</p>{action && <Button size="sm" onClick={onAction}>{action}</Button>}</div>
 }
 
-/** Customer activity hub (F-BKG-10): bookings first, then RFQs, work orders and contracts, one tab each. */
+function ActivityResource({ resource, items, children, empty }) {
+  return <div className="vv-activity-list">{resource.loading && !resource.data && <Loading variant="rows" />}{resource.error && <ErrorBox message={resource.error} onRetry={resource.reload} />}{resource.data && (items.length ? children : empty)}</div>
+}
+
 export function RemoteActivity() {
   const nav = useNav()
   const { rfqs: localRfqs } = useApp()
-  const [tab, setTab] = useState(() => nav.params?.tab || 'bookings')
+  const [tab, setTab] = useState(() => ACTIVITY_META[nav.params?.tab] ? nav.params.tab : 'bookings')
   const load = useCallback(() => authService.listMyBookings(), [])
   const bookings = useLoad(load, [load])
   const rfqs = useLoad(() => authService.listMyRfqs(), [])
   const work = useLoad(() => authService.listMyWorkOrders(), [])
   const contracts = useLoad(() => authService.listMyContracts(), [])
-  const directoryRfqs = useMemo(() => (localRfqs || [])
-    .filter((r) => r.source === 'directory')
-    .map((r) => ({
-      id: r.id,
-      kind: r.kind || 'service',
-      state: r.status || 'submitted',
-      quoteDeadlineAt: null,
-      requirements: { title: r.title },
-    })), [localRfqs])
+  const directoryRfqs = useMemo(() => (localRfqs || []).filter((r) => r.source === 'directory').map((r) => ({ id: r.id, kind: r.kind || 'service', state: r.status || 'submitted', quoteDeadlineAt: null, requirements: { title: r.title } })), [localRfqs])
   const allRfqs = useMemo(() => [...directoryRfqs, ...(rfqs.data?.rfqs || [])], [directoryRfqs, rfqs.data])
-  // Counts are meaningful even while their panels are loading. A zero is less
-  // ambiguous than the generic "-" placeholder and keeps every tab stable.
-  const count = (r, key) => (key === 'rfqs'
-    ? (r.data ? allRfqs.length : directoryRfqs.length)
-    : (r.data ? (r.data[key] || []).length : 0))
-  const tabs = [
-    { id: 'bookings', label: 'Bookings', count: count(bookings, 'bookings') },
-    { id: 'rfqs', label: 'RFQs', count: count(rfqs, 'rfqs') },
-    { id: 'work', label: 'Work orders', count: count(work, 'workOrders') },
-    { id: 'contracts', label: 'Contracts', count: count(contracts, 'contracts') },
-  ]
-  const panel = (r, key, node, empty) => (
-    <div className="space-y-3 p-4">
-      {r.loading && !r.data && <Loading variant="rows" />}
-      {r.error && <ErrorBox message={r.error} onRetry={r.reload} />}
-      {r.data && ((r.data[key] || []).length ? node : empty)}
-    </div>
-  )
-  return (
-    <Screen title="Activity" back={false} pad={false} scrollClass="vv-customer-activity-scroll">
-      <ActivityTabs tabs={tabs} value={tab} onChange={setTab} />
-      {tab === 'bookings' && <BookingRows state={bookings} detail="c_booking" empty="When you book a service it shows up here." />}
-      {tab === 'rfqs' && (
-        <>
-          <div className="flex items-center justify-between px-4 pt-4"><p className="text-sm text-ink-600">Requests you sent to vendors for quotes.</p><Button size="sm" variant="secondary" onClick={() => nav.go('c_rfq_new')}>New RFQ</Button></div>
-          <div className="space-y-3 p-4">
-            {rfqs.loading && !rfqs.data && !directoryRfqs.length && <Loading variant="rows" />}
-            {rfqs.error && !directoryRfqs.length && <ErrorBox message={rfqs.error} onRetry={rfqs.reload} />}
-            {(rfqs.data || directoryRfqs.length > 0) && (allRfqs.length ? <RfqRows rfqs={allRfqs} detail="c_rfq" /> : <ActivityEmpty icon={FileText} title="No RFQs yet" body="Ask vendors for quotes and compare them here." />)}
-          </div>
-        </>
-      )}
-      {tab === 'work' && panel(work, 'workOrders', work.data && <WorkOrderRows items={work.data.workOrders} detail="c_work_order" />, <ActivityEmpty icon={ClipboardList} title="No work orders" body="Accepted quotes that become work orders appear here." />)}
-      {tab === 'contracts' && panel(contracts, 'contracts', contracts.data && <ContractRows items={contracts.data.contracts} detail="c_contract" />, <ActivityEmpty icon={FileSignature} title="No contracts" body="Contracts you propose or accept appear here." />)}
-    </Screen>
-  )
+  const counts = { bookings: bookings.data?.bookings?.length, rfqs: rfqs.data ? allRfqs.length : undefined, work: work.data?.workOrders?.length, contracts: contracts.data?.contracts?.length }
+  return <Screen title="Activity" back={false} headerless pad={false} scrollClass="vv-activity-scroll"><ActivityHub side="customer" tab={tab} setTab={setTab} counts={counts} action={<Button size="sm" onClick={() => nav.go('c_rfq_new')}>New quote request</Button>}>
+    {tab === 'bookings' && <BookingRows state={bookings} detail="c_booking" empty="When you book a service it shows up here." />}
+    {tab === 'rfqs' && <div className="vv-activity-list">{rfqs.loading && !rfqs.data && !directoryRfqs.length && <Loading variant="rows" />}{rfqs.error && <ErrorBox message={rfqs.error} onRetry={rfqs.reload} />}{(rfqs.data || directoryRfqs.length > 0) && (allRfqs.length ? <RfqRows rfqs={allRfqs} detail="c_rfq" /> : <ActivityEmpty icon={FileText} title="No quote requests yet" body="Ask vendors for quotes and compare their responses here." action="New quote request" onAction={() => nav.go('c_rfq_new')} />)}</div>}
+    {tab === 'work' && <ActivityResource resource={work} items={work.data?.workOrders || []} empty={<ActivityEmpty icon={ClipboardList} title="No work orders yet" body="Work orders created from accepted quotes will appear here." />}><WorkOrderRows items={work.data?.workOrders || []} detail="c_work_order" /></ActivityResource>}
+    {tab === 'contracts' && <ActivityResource resource={contracts} items={contracts.data?.contracts || []} empty={<ActivityEmpty icon={FileSignature} title="No contracts yet" body="Contracts you propose or accept will appear here." />}><ContractRows items={contracts.data?.contracts || []} detail="c_contract" /></ActivityResource>}
+  </ActivityHub></Screen>
 }
 
-/** Vendor work hub: RFQs addressed to this vendor above its bookings (F-BKG-09). */
 export function RemoteVendorWork() {
+  const [tab, setTab] = useState('bookings')
   const mine = useLoad(() => authService.listMyVendors(), [])
   const vendorId = mine.data?.vendors?.[0]?.id
-  const rfqs = useLoad(() => (vendorId ? authService.listVendorRfqs(vendorId) : Promise.resolve({ ok: true, rfqs: [] })), [vendorId])
-  const load = useCallback(() => (vendorId ? authService.listVendorBookings(vendorId) : Promise.resolve({ ok: true, bookings: [] })), [vendorId])
-  const work = useLoad(() => (vendorId ? authService.listVendorWorkOrders(vendorId) : Promise.resolve({ ok: true, workOrders: [] })), [vendorId])
-  const contracts = useLoad(() => (vendorId ? authService.listVendorContracts(vendorId) : Promise.resolve({ ok: true, contracts: [] })), [vendorId])
-  if (mine.loading) return <Screen title="Work" back={false}><Loading variant="rows" /></Screen>
-  if (mine.error) return <Screen title="Work" back={false}><ErrorBox message={mine.error} onRetry={mine.reload} /></Screen>
-  return (
-    <BookingList title="Work" back={false} load={load} detail="v_booking" empty={vendorId ? 'Booking requests for your listings appear here.' : 'Register your business to receive bookings.'}>
-      <div className="vv-work-hub space-y-3 px-4 pt-4">
-        <h1 className="vv-work-title">Work</h1>
-        <Section title="RFQs sent to you" className="vv-work-rfqs">
-          {rfqs.loading && !rfqs.data && <Loading variant="rows" />}
-          {rfqs.error && <ErrorBox message={rfqs.error} onRetry={rfqs.reload} />}
-          {rfqs.data && <div className="vv-work-rfq-list" tabIndex={rfqs.data.rfqs.length > 3 ? 0 : undefined} aria-label="Quote requests"><RfqRows rfqs={rfqs.data.rfqs} detail="v_rfq" empty={vendorId ? 'RFQs from customers that match your categories appear here.' : 'Register your business to receive RFQs.'} /></div>}
-        </Section>
-        <Section title="Work orders">
-          {work.loading && !work.data && <Loading variant="rows" />}
-          {work.error && <ErrorBox message={work.error} onRetry={work.reload} />}
-          {work.data && <WorkOrderRows items={work.data.workOrders} detail="v_work_order" empty="Accepted quotes that become work orders appear here." />}
-        </Section>
-        <Section title="Contracts">
-          {contracts.loading && !contracts.data && <Loading variant="rows" />}
-          {contracts.error && <ErrorBox message={contracts.error} onRetry={contracts.reload} />}
-          {contracts.data && <ContractRows items={contracts.data.contracts} detail="v_contract" empty="Contracts proposed to you appear here." />}
-        </Section>
-        <p className="text-xs font-bold uppercase tracking-wide text-ink-500">Bookings</p>
-      </div>
-    </BookingList>
-  )
+  const rfqs = useLoad(() => vendorId ? authService.listVendorRfqs(vendorId) : Promise.resolve({ ok: true, rfqs: [] }), [vendorId])
+  const load = useCallback(() => vendorId ? authService.listVendorBookings(vendorId) : Promise.resolve({ ok: true, bookings: [] }), [vendorId])
+  const bookings = useLoad(load, [load])
+  const work = useLoad(() => vendorId ? authService.listVendorWorkOrders(vendorId) : Promise.resolve({ ok: true, workOrders: [] }), [vendorId])
+  const contracts = useLoad(() => vendorId ? authService.listVendorContracts(vendorId) : Promise.resolve({ ok: true, contracts: [] }), [vendorId])
+  const counts = mine.loading ? {} : { bookings: bookings.data?.bookings?.length, rfqs: rfqs.data?.rfqs?.length, work: work.data?.workOrders?.length, contracts: contracts.data?.contracts?.length }
+  return <Screen title="Work" back={false} headerless pad={false} scrollClass="vv-activity-scroll"><ActivityHub side="vendor" tab={tab} setTab={setTab} counts={counts}>
+    {mine.loading ? <div className="vv-activity-list"><Loading variant="rows" /></div> : mine.error ? <div className="vv-activity-list"><ErrorBox message={mine.error} onRetry={mine.reload} /></div> : <>
+    {tab === 'bookings' && <BookingRows state={bookings} detail="v_booking" empty={vendorId ? 'Booking requests for your listings appear here.' : 'Register your business to receive bookings.'} />}
+    {tab === 'rfqs' && <ActivityResource resource={rfqs} items={rfqs.data?.rfqs || []} empty={<ActivityEmpty icon={FileText} title="No quote requests yet" body={vendorId ? 'Requests matching your categories will appear here.' : 'Register your business to receive quote requests.'} />}><RfqRows rfqs={rfqs.data?.rfqs || []} detail="v_rfq" /></ActivityResource>}
+    {tab === 'work' && <ActivityResource resource={work} items={work.data?.workOrders || []} empty={<ActivityEmpty icon={ClipboardList} title="No work orders yet" body="Work orders created from accepted quotes will appear here." />}><WorkOrderRows items={work.data?.workOrders || []} detail="v_work_order" /></ActivityResource>}
+    {tab === 'contracts' && <ActivityResource resource={contracts} items={contracts.data?.contracts || []} empty={<ActivityEmpty icon={FileSignature} title="No contracts yet" body="Contracts proposed to your business will appear here." />}><ContractRows items={contracts.data?.contracts || []} detail="v_contract" /></ActivityResource>}
+    </>}
+  </ActivityHub></Screen>
 }
 
 /* ================= CREATE RFQ (F-RFQ-01) ================= */

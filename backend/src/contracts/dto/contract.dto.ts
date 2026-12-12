@@ -47,6 +47,12 @@ export class CreateContractDto {
 }
 
 export class ContractVersionDto {
+  @ApiPropertyOptional({ minimum: 1, description: "Version reviewed before proposing changes. A mismatch is rejected." })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  expectedVersion?: number;
+
   @ApiProperty({ type: "object", additionalProperties: true })
   @IsObject()
   scope!: Record<string, unknown>;
@@ -65,6 +71,14 @@ export class ContractVersionDto {
   @IsOptional()
   @IsObject()
   term?: Record<string, unknown>;
+}
+
+export class AcceptContractDto {
+  @ApiPropertyOptional({ minimum: 1, description: "Version reviewed by the accepting party. A mismatch is rejected." })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  expectedVersion?: number;
 }
 
 export class DeclineContractDto {

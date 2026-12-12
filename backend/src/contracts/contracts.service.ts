@@ -209,7 +209,7 @@ export class ContractsService {
       [contractId, result.rows[0].current_version],
     );
     const milestones = await this.database.query(
-      `SELECT id, sequence_number, title, state, due_at, completed_at,
+      `SELECT id, sequence_number, title, terms, amount_minor, currency, state, due_at, completed_at,
          confirmation_due_at, closed_at, support_case_id
        FROM milestones WHERE contract_id = $1 ORDER BY sequence_number`,
       [contractId],
@@ -222,6 +222,9 @@ export class ContractsService {
       const contract = await this.lockContract(client, contractId, user.userId);
       if (!["proposed", "negotiating"].includes(contract.state)) {
         throw new ConflictException(`A ${contract.state} contract cannot be countered`);
+      }
+      if (request.expectedVersion !== undefined && request.expectedVersion !== contract.current_version) {
+        throw new ConflictException("The contract version has changed. Reload and review the current terms.");
       }
       const next = contract.current_version + 1;
       await client.query(
@@ -248,11 +251,14 @@ export class ContractsService {
     });
   }
 
-  async accept(user: AuthenticatedUser, contractId: string) {
+  async accept(user: AuthenticatedUser, contractId: string, expectedVersion?: number) {
     return this.database.transaction(async (client) => {
       const contract = await this.lockContract(client, contractId, user.userId);
       if (!["proposed", "negotiating"].includes(contract.state)) {
         throw new ConflictException(`A ${contract.state} contract cannot be accepted`);
+      }
+      if (expectedVersion !== undefined && expectedVersion !== contract.current_version) {
+        throw new ConflictException("The contract has changed. Review the current version before accepting.");
       }
       const partyRole = contract.party === "customer" ? "customer" : "vendor";
       const inserted = await client.query(

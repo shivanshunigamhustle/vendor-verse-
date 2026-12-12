@@ -18,6 +18,8 @@ One product, two mockups (web and mobile), one feature set. These files are the 
 
 Other files in `docs/`:
 
+- [Native screen migration inventory](native-screen-migration.md): track registered mobile mockup screens as they are assessed and migrated into the Android/iOS app.
+
 - `VendorVerse_Comprehensive_PRS_v3_Global_Marketplace.docx`: the stakeholder PRS, dated 24 Oct 2026. Read-only; differences are in decisions section 3.
 - `VendorVerse_Mockup_Priority_Review.docx`: what the mockup must demonstrate.
 - `web-vs-mobile-gap-analysis.md`: snapshot before the sync (superseded).
@@ -28,6 +30,7 @@ Repo rule (from [CLAUDE.md](../CLAUDE.md)): any change to a feature updates thes
 
 | Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
 |---|---|---|---|
+| 2026-12-10 15:03 | Amit | Added: native screen migration inventory link | Make the mobile-to-native screen tracking accessible. |
 | 2026-11-22 22:11 | Amit | Added: vendor roles guide to index | Make the consolidated role and feature reference easy to find. |
 | 2026-11-04 11:15 | Shil1517 | Modified: added links to files 08 and 09 | New branching process and phase completion tracker. |
 | 2026-11-03 14:45 | Shil1517 | Modified: added link to file 07 | New technical documentation. |

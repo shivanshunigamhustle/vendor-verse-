@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { IsDateString, IsIn, IsOptional, IsString, IsUUID, Length } from "class-validator";
 
-export const REPORT_TARGETS = ["vendor", "listing", "booking", "work_order", "purchase_order", "contract", "conversation"] as const;
+export const REPORT_TARGETS = ["vendor", "listing", "booking", "work_order", "purchase_order", "contract", "contract_milestone", "conversation"] as const;
 export type ReportTarget = typeof REPORT_TARGETS[number];
 
 export class CreateReportDto {

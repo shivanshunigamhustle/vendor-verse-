@@ -209,7 +209,7 @@ export function RemoteContractDetail({ params = {} }) {
       </Card>
       {open && (
         <div className="space-y-2">
-          <Button full disabled={busy} onClick={act(() => authService.acceptContract(c.id), 'You accepted this version')}>Accept this version</Button>
+          <Button full disabled={busy} onClick={act(() => authService.acceptContract(c.id, c.currentVersion), 'You accepted this version')}>Accept this version</Button>
           <Button full variant="secondary" disabled={busy} onClick={() => setCounter({ title: text(v.scope?.title) || '', description: text(v.scope?.description) || '' })}>Counter with changes</Button>
           <Button full variant="secondary" disabled={busy} onClick={() => setDecline('')}>Decline</Button>
         </div>

@@ -15,6 +15,24 @@ function harness() {
 }
 
 describe("CasesService", () => {
+  it("limits milestone reports to the contract customer", async () => {
+    const h = harness();
+    h.clientQuery.mockResolvedValueOnce(rows([]));
+    await expect(h.service.report(user, { targetType: "contract_milestone", targetId: "milestone", reason: "Problem" }))
+      .rejects.toBeInstanceOf(NotFoundException);
+    expect(h.clientQuery.mock.calls[0][0]).toContain("c.customer_user_id = $2");
+    expect(h.clientQuery.mock.calls[0][1]).toEqual(["milestone", "reporter"]);
+  });
+
+  it("links a case opened from a milestone report to that milestone", async () => {
+    const h = harness();
+    h.clientQuery.mockResolvedValueOnce(rows([{ id: "report", reporter_user_id: "reporter", target_type: "contract_milestone", target_id: "milestone", reason: "Problem" }]))
+      .mockResolvedValueOnce(rows([]))
+      .mockResolvedValueOnce(rows([{ id: "case", transaction_type: "contract_milestone", transaction_id: "milestone" }]))
+      .mockResolvedValueOnce(rows([]));
+    await expect(h.service.open(user, "report", { subject: "Problem", severity: "configured" })).resolves.toMatchObject({ transactionType: "contract_milestone", transactionId: "milestone" });
+    expect(h.clientQuery.mock.calls[2][1]).toEqual(["report", "reporter", "contract_milestone", "milestone", "Problem", "configured", null]);
+  });
   it("does not let a nonparticipant report a private booking", async () => {
     const h = harness();
     h.clientQuery.mockResolvedValueOnce(rows([]));

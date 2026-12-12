@@ -439,8 +439,8 @@ export function createApiAuthService({ baseUrl, fetchImpl = (...args) => globalT
 
   /* ---- F-VND-01 / F-VND-02 vendor onboarding ---- */
   /** POST /vendors. Country first; businessType is the primary vendor role code and roleCodes adds more (D-023). Role codes come from GET /vendor-roles. */
-  async function createVendor({ registrationCountry, businessType, roleCodes, legalName, tradingName }) {
-    const r = await authed('/vendors', { method: 'POST', body: { registrationCountry, businessType, ...(roleCodes?.length ? { roleCodes } : {}), legalName, ...(tradingName ? { tradingName } : {}) }, headers: { 'idempotency-key': newKey() } })
+  async function createVendor({ registrationCountry, businessType, roleCodes, legalName, tradingName }, idempotencyKey = newKey()) {
+    const r = await authed('/vendors', { method: 'POST', body: { registrationCountry, businessType, ...(roleCodes?.length ? { roleCodes } : {}), legalName, ...(tradingName ? { tradingName } : {}) }, headers: { 'idempotency-key': idempotencyKey } })
     return r.status === 201 ? { ok: true, vendor: r.data } : profileFail(r)
   }
 
@@ -833,8 +833,8 @@ export function createApiAuthService({ baseUrl, fetchImpl = (...args) => globalT
     const r = await authed(`/contracts/${enc(id)}/versions`, { method: 'POST', body })
     return created(r) ? { ok: true, contract: r.data } : bookingFail(r)
   }
-  async function acceptContract(id) {
-    const r = await authed(`/contracts/${enc(id)}/accept`, { method: 'POST' })
+  async function acceptContract(id, expectedVersion) {
+    const r = await authed(`/contracts/${enc(id)}/accept`, { method: 'POST', body: { expectedVersion } })
     return created(r) ? { ok: true, contract: r.data } : bookingFail(r)
   }
   async function declineContract(id, reason) {

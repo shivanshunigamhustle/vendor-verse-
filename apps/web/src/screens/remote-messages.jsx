@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, ArrowUpRight, ChevronDown, ChevronRight, FileText, Globe2, MessageCircle, Search, Send, ShieldCheck, Store, X } from 'lucide-react'
+﻿import { useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowLeft, ArrowUpRight, ChevronDown, ChevronRight, FileText, Globe2, MessageCircle, Search, Send, ShieldCheck, Store, UserRoundPlus, X } from 'lucide-react'
 import { Banner, Button, EmptyState, Input, Screen, Segmented } from '../ui.jsx'
 import { useApp } from '../store.jsx'
 import { useNav } from '../nav.jsx'
@@ -17,7 +17,7 @@ const displayName = (code, type) => {
 
 export function RemoteVendorProfile({ params = {} }) {
   const nav = useNav()
-  const { me, setThreads } = useApp()
+  const { me, setThreads, listings } = useApp()
   const seededVendor = VENDORS0.find((item) => item.id === params.id)
   const vendor = useLoad(() => (seededVendor && !params.listingId ? Promise.resolve({ ok: true, vendor: null, seeded: true }) : authService.getPublicVendor(params.id)), [params.id, params.listingId])
   const listing = useLoad(() => params.listingId ? authService.getPublicListing(params.listingId) : Promise.resolve({ ok: true, listing: null }), [params.listingId])
@@ -37,6 +37,7 @@ export function RemoteVendorProfile({ params = {} }) {
   if (!v) return <Screen title="Vendor profile"><ErrorBox message="Vendor not found." onRetry={vendor.reload} /></Screen>
   const l = listing.data?.listing
   const featuredListing = l?.vendor?.id === v.id ? l : null
+  const offerings = v.seeded ? (listings || []).filter((item) => item.vendorId === v.id && item.status === 'approved').map((item) => ({ ...item, listingType: item.type, categoryName: item.sub, displayPrice: `?${Number(item.price).toLocaleString('en-IN')}${item.unit ? ` / ${item.unit}` : ''}` })) : featuredListing ? [featuredListing] : []
   const country = v.registrationCountry ? displayName(v.registrationCountry, 'region') : null
   const languages = v.languages?.map((code) => displayName(code, 'language')).join(', ')
   const roles = v.roles?.map((role) => role.label).filter(Boolean) || []
@@ -49,9 +50,10 @@ export function RemoteVendorProfile({ params = {} }) {
     if (!r.ok) return setFailure(r.message || 'Could not open a conversation.')
     nav.go('chat', { id: r.conversation.id })
   }
-  return <Screen title="Vendor profile" subtitle={v.name} pad={false} scrollClass="vv-remote-vendor-scroll">
+  return <Screen headerless pad={false} scrollClass="vv-remote-vendor-scroll">
     <div className="vv-remote-vendor-page">
       <div className="vv-remote-vendor-inner">
+        <div className="vv-remote-vendor-page-heading"><button type="button" onClick={nav.back}><ArrowLeft size={18} aria-hidden="true" /> Back</button><span>Vendor profile</span></div>
         <section className="vv-remote-vendor-hero" aria-labelledby="vendor-name">
           <div className="vv-remote-vendor-identity">
           <div className="vv-remote-vendor-avatar" aria-hidden="true">{v.name?.trim().charAt(0).toUpperCase() || 'V'}</div>
@@ -102,16 +104,20 @@ export function RemoteVendorProfile({ params = {} }) {
           <section className="vv-remote-vendor-offerings" aria-labelledby="vendor-offerings-title">
             <div className="vv-remote-vendor-section-heading"><span>Explore</span><h2 id="vendor-offerings-title">What this vendor offers</h2></div>
             {listing.loading && params.listingId && <Loading variant="rows" />}
-            {featuredListing && <button type="button" className="vv-remote-vendor-listing" onClick={() => nav.go('c_listing', { id: featuredListing.id })}>
-              <span className="vv-remote-vendor-listing-icon"><Store size={25} aria-hidden="true" /></span>
-              <span className="vv-remote-vendor-listing-copy">
-                <span className="vv-remote-vendor-listing-type">{featuredListing.listingType === 'product' ? 'Product' : 'Service'}{featuredListing.categoryName ? ` · ${featuredListing.categoryName}` : ''}</span>
-                <strong>{featuredListing.title}</strong>
-                <span className="vv-remote-vendor-listing-price">{priceLabel(featuredListing.price)}</span>
-              </span>
-              <ArrowUpRight className="vv-remote-vendor-listing-arrow" size={20} aria-hidden="true" />
-            </button>}
-            {!params.listingId && <p className="vv-remote-vendor-empty">Browse this vendor's profile or send a message to ask about their products and services.</p>}
+            <p className="vv-remote-vendor-section-intro">Products and services from {v.name}</p>
+            <div className="vv-remote-vendor-listings">
+              {offerings.map((item) => <button key={item.id} type="button" className="vv-remote-vendor-listing" onClick={() => nav.go('c_listing', { id: item.id })}>
+                <span className="vv-remote-vendor-listing-icon"><Store size={25} aria-hidden="true" /></span>
+                <span className="vv-remote-vendor-listing-copy">
+                  <span className="vv-remote-vendor-listing-type">{item.listingType === 'product' ? 'Product' : 'Service'}{item.categoryName ? ` ? ${item.categoryName}` : ''}</span>
+                  <strong>{item.title}</strong>
+                  <span className="vv-remote-vendor-listing-price">{item.displayPrice || priceLabel(item.price)}</span>
+                </span>
+                <ArrowUpRight className="vv-remote-vendor-listing-arrow" size={20} aria-hidden="true" />
+              </button>)}
+            </div>
+            {!listing.loading && !listing.error && offerings.length === 0 && <p className="vv-remote-vendor-empty">No listings are shown here yet. Message the vendor to ask about their products and services.</p>}
+            {listing.error && params.listingId && <p className="vv-remote-vendor-empty">The listing could not be loaded. Please try again later.</p>}
           </section>
 
           <aside className="vv-remote-vendor-about" aria-labelledby="vendor-about-title">
@@ -163,7 +169,7 @@ export function RemoteMessages() {
   if (state.loading && !state.data && directoryThreads.length === 0) return <MessagesLoadingShell />
   if (state.error && directoryThreads.length === 0) return <Screen title="Messages" back={false} scrollClass="vv-customer-messages-scroll"><ErrorBox message={state.error} onRetry={state.reload} /></Screen>
   const firstId = remoteList[0]?.id || directoryThreads[0]?.id
-  if (!firstId) return <Screen title="Messages" back={false} scrollClass="vv-customer-messages-scroll"><EmptyState icon={MessageCircle} title="No conversations yet" body="Open a vendor profile to start one." /></Screen>
+  if (!firstId) return <Screen title="Messages" back={false} scrollClass="vv-customer-messages-scroll"><EmptyState icon={MessageCircle} title="No conversations yet" body={me.role === 'vendor' ? 'Customer conversations will appear here.' : 'Open a vendor profile to start one.'} />{me.role !== 'vendor' && <div className="vv-conversation-empty-action"><Button icon={UserRoundPlus} onClick={() => nav.go('c_explore', { mode: 'vendors' })}>Start a conversation</Button></div>}</Screen>
   return <RemoteChat params={{ id: firstId }} initialConversations={remoteList} />
 }
 
@@ -483,13 +489,21 @@ export function RemoteChat({ params = {}, initialConversations }) {
           <span className="vv-conversation-avatar" aria-hidden="true">{conversationName(thread).trim().charAt(0).toUpperCase()}</span>
           <span className="vv-conversation-item-copy"><strong>{conversationName(thread)}</strong><small>{thread.lastMessageAt ? `Last message ${fmtWhen(thread.lastMessageAt)}` : thread.isDirectory ? 'Direct quote DM' : 'Start the conversation'}</small></span>
           <ChevronRight size={17} className="vv-conversation-item-chev" aria-hidden="true" />
-        </button>)}</div>
+        </button>)}
+          {!normalizedThreadQuery && conversations.length <= 3 && <div className="vv-conversation-discover">
+            <span className="vv-conversation-discover-icon" aria-hidden="true">{isVendor ? <MessageCircle size={19} /> : <Store size={19} />}</span>
+            <strong>{isVendor ? 'Keep the conversation going' : 'Looking for more options?'}</strong>
+            <p>{isVendor ? 'Your customer conversations will appear here as you connect with more people.' : 'Explore vendors and start a conversation about what you need.'}</p>
+            {!isVendor && <button type="button" onClick={() => nav.go('c_explore', { mode: 'vendors' })}>Explore vendors <ArrowUpRight size={15} aria-hidden="true" /></button>}
+          </div>}
+        </div>
       </aside>
       <section className="vv-conversation-chat" aria-label="Conversation">
         <header className="vv-conversation-chat-heading">
           <button type="button" className={nav.id === 'chat' ? 'vv-conversation-back' : 'vv-conversation-back vv-conversation-back-mobile'} aria-label="Back to messages" onClick={backToList}><ArrowLeft size={20} /></button>
           {headName && <span className="vv-conversation-avatar vv-conversation-avatar-lg" aria-hidden="true">{headName.trim().charAt(0).toUpperCase()}</span>}
           <div className="vv-conversation-chat-title"><h1>{headName || (isVendor ? 'Customer' : 'Vendor')}</h1><p>{isVendor ? 'Customer conversation' : isDir ? 'Direct quote conversation' : 'Vendor conversation'}</p></div>
+          {!isVendor && <button type="button" className="vv-conversation-new" aria-label="Start a new conversation" title="Start a new conversation" onClick={() => nav.go('c_explore', { mode: 'vendors' })}><UserRoundPlus size={19} aria-hidden="true" /></button>}
           {!isVendor && c && (
             <button
               type="button"
@@ -570,3 +584,4 @@ export function RemoteChat({ params = {}, initialConversations }) {
     </div>
   </Screen>
 }
+

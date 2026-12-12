@@ -1,4 +1,4 @@
-/* Sales Agent screens use the blue & light blue dashboard theme matching Admin & Vendor workspaces. */
+﻿/* Sales Agent screens use the blue & light blue dashboard theme matching Admin & Vendor workspaces. */
 .vv-agent-shell { display: flex; flex-direction: row; overflow: hidden; }
 .vv-agent-main { display: flex; min-height: 0; flex-direction: column; }
 
@@ -474,3 +474,12 @@
 .vv-agent-permission-row:last-child { border-bottom: 0; }
 .vv-agent-permission-row > span:first-child { font-size: 13px; font-weight: 600; }
 .vv-agent-permission-row > span:last-child { flex-shrink: 0; }
+
+.vv-agent-photo-picker { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; padding: 0 0 20px; margin-bottom: 20px; border-bottom: 1px solid #e4edf3; }
+.vv-agent-photo-preview, .vv-agent-photo-preview img { width: 72px; height: 72px; border-radius: 22px; overflow: hidden; object-fit: cover; flex-shrink: 0; }
+.vv-agent-photo-picker h3 { margin: 0; color: #1d3a59; font-size: 14px; font-weight: 800; }
+.vv-agent-photo-picker p, .vv-agent-profile-edit-card .vv-agent-photo-picker p { margin: 4px 0 8px; color: #748a9c; font-size: 12px; }
+.vv-agent-photo-actions { display: flex; align-items: center; gap: 16px; }
+.vv-agent-photo-actions button, .vv-agent-photo-select { color: #315f83; font-size: 13px; font-weight: 800; cursor: pointer; }
+.vv-agent-photo-select input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.vv-agent-photo-select:focus-within { outline: 2px solid #315f83; outline-offset: 3px; }

@@ -11,6 +11,14 @@ info:
     Milestone confirmation uses the specified seven-calendar-day period.
   x-feature-ids: [F-CON-01, F-CON-02]
   x-change-log:
+    - date-time: "2026-12-10 16:33"
+      updated-by: Amit
+      change: "Modified: contract milestone detail response"
+      reason: "Expose stored milestone amount, currency and terms to contract parties."
+    - date-time: "2026-12-10 16:28"
+      updated-by: Amit
+      change: "Modified: contract acceptance version check"
+      reason: "Allow clients to bind acceptance to the version reviewed while older clients migrate."
     - date-time: "2026-11-13 12:44"
       updated-by: Amit
       change: "Modified: contract API contract"
@@ -83,7 +91,7 @@ paths:
         - $ref: "#/components/parameters/ContractId"
       responses:
         "200":
-          description: Current immutable version, current-version acceptances and milestones.
+          description: Current immutable version, current-version acceptances and milestones including stored terms, amount_minor and currency.
         "404":
           $ref: "#/components/responses/NotFound"
   /contracts/{contractId}/versions:
@@ -109,8 +117,19 @@ paths:
       operationId: acceptContract
       tags: [Contracts]
       summary: Accept the current version as one party
+      description: Clients should send the reviewed version. A mismatch returns 409. The field remains optional for older clients.
       parameters:
         - $ref: "#/components/parameters/ContractId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expectedVersion:
+                  type: integer
+                  minimum: 1
       responses:
         "200":
           description: Contract becomes active after both parties accept this version.
@@ -217,6 +236,10 @@ components:
       type: object
       required: [scope]
       properties:
+        expectedVersion:
+          type: integer
+          minimum: 1
+          description: Version reviewed before proposing changes; a mismatch is rejected.
         scope:
           type: object
         schedule:

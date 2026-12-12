@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import {
   Users, Phone, MessageSquare, MapPin, Plus, CalendarClock, ChevronRight, Check, Store, User, Wallet, ShieldCheck, Lock, FileText, Clock,
   TrendingUp, LogOut, Globe, Bell, Flag, Upload, Target, BadgeCheck, AlertTriangle, Search, ArrowDown, ArrowRight, List, Columns3, Trash2,
@@ -538,11 +538,19 @@ export function AgentProfile() {
   const [editOpen, setEditOpen] = useState(false)
   const [editName, setEditName] = useState(agentName)
   const [editEmail, setEditEmail] = useState(me.email || '')
+  const [photoFile, setPhotoFile] = useState(null)
+  const [photoPreview, setPhotoPreview] = useState('')
+  useEffect(() => {
+    if (!photoFile) { setPhotoPreview(''); return }
+    const url = URL.createObjectURL(photoFile)
+    setPhotoPreview(url)
+    return () => URL.revokeObjectURL(url)
+  }, [photoFile])
   const [profileLoading, setProfileLoading] = useState(false)
   const [editError, setEditError] = useState('')
   const [savingProfile, setSavingProfile] = useState(false)
   const openAgentProfile = async () => {
-    setEditName(agentName); setEditEmail(me.email || ''); setEditError(''); setEditOpen(true)
+    setEditName(agentName); setEditEmail(me.email || ''); setPhotoFile(null); setEditError(''); setEditOpen(true)
     if (authService.isRemote) {
       setProfileLoading(true)
       const result = await authService.getProfile()
@@ -562,7 +570,7 @@ export function AgentProfile() {
       if (!result.ok) { setSavingProfile(false); setEditError(result.message || 'Could not save your profile. Try again.'); return }
     }
     setMe((current) => ({ ...current, name, email }))
-    setSavingProfile(false); setEditOpen(false); setEditError(''); toast('Profile updated')
+    setSavingProfile(false); setPhotoFile(null); setEditOpen(false); setEditError(''); toast('Profile updated')
   }
   const deleteAccount = () => { setMe({ role: null, loggedIn: false, guest: false, vendorId: 'v-me', name: '', accountState: 'deleted' }); setDeleteOpen(false); toast('Sales-agent account deletion recorded'); nav.reset('welcome') }
   if (editOpen) return <Screen title="Edit profile" subtitle="Update your account details" onBack={() => setEditOpen(false)}>
@@ -570,6 +578,10 @@ export function AgentProfile() {
       <Card className="vv-agent-profile-edit-card">
         <h2>Personal details</h2>
         <p>Update your contact details for your sales workspace.</p>
+        <div className="vv-agent-photo-picker">
+          <div className="vv-agent-photo-preview">{photoPreview ? <img src={photoPreview} alt="Selected profile preview" /> : <Avatar name={editName || 'Sales Agent'} size={72} />}</div>
+          <div><h3>Profile picture</h3><p>Preview only. Your picture won?t be saved yet.</p><div className="vv-agent-photo-actions"><label className="vv-agent-photo-select">{photoFile ? 'Change photo' : 'Choose photo'}<input type="file" accept="image/*" onChange={(event) => { setPhotoFile(event.target.files?.[0] || null); event.target.value = '' }} /></label>{photoFile && <button type="button" onClick={() => setPhotoFile(null)}>Remove</button>}</div></div>
+        </div>
         <Input label="Name" value={editName} onChange={(e) => { setEditName(e.target.value); setEditError('') }} />
         <Input label="Email address" type="email" value={editEmail} onChange={(e) => { setEditEmail(e.target.value); setEditError('') }} placeholder="you@example.com" disabled={profileLoading} error={editError} />
         <p className="vv-agent-profile-edit-note">Your email address is optional.</p>
