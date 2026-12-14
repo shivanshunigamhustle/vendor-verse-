@@ -7,7 +7,17 @@
       "Cleaning & pest control",
       "Carpentry",
       "Painting",
-      "Appliance repair"
+      "Appliance repair",
+      "Roofing",
+      "Waterproofing",
+      "Home renovation",
+      "Deep cleaning",
+      "Pest control",
+      "Water purifier service",
+      "Locksmith",
+      "Movers and packing",
+      "Gardening",
+      "Bathroom repair"
     ]
   },
   {
@@ -17,7 +27,19 @@
       "Interior fit-out",
       "Electrical projects",
       "Waterproofing",
-      "Roads & bridges"
+      "Roads & bridges",
+      "Hardware & building materials",
+      "Cement",
+      "Steel & TMT",
+      "Bricks & blocks",
+      "Tiles and flooring",
+      "Plumbing materials",
+      "Paints & finishing",
+      "Doors and windows",
+      "Scaffolding",
+      "Demolition",
+      "Surveying",
+      "Heavy equipment rental"
     ]
   },
   {
@@ -27,7 +49,17 @@
       "Decoration",
       "Photography",
       "Venues",
-      "Artists & DJs"
+      "Artists & DJs",
+      "Wedding planning",
+      "Corporate events",
+      "Event rentals",
+      "Lighting and sound",
+      "Stage and production",
+      "Florists",
+      "Mehendi artists",
+      "Event security",
+      "Invitations",
+      "Tent houses"
     ]
   },
   {
@@ -37,7 +69,17 @@
       "Legal",
       "Architects",
       "Consultants",
-      "Translation"
+      "Translation",
+      "Company registration",
+      "GST and compliance",
+      "Payroll",
+      "Recruitment",
+      "Human resources",
+      "Business consulting",
+      "Project management",
+      "Market research",
+      "Secretarial services",
+      "IP and trademark"
     ]
   },
   {
@@ -47,7 +89,17 @@
       "IT support",
       "Digital marketing",
       "Cybersecurity",
-      "Cloud & DevOps"
+      "Cloud & DevOps",
+      "Mobile app development",
+      "Software development",
+      "Website design",
+      "Data analytics",
+      "AI and automation",
+      "Networking",
+      "IT hardware",
+      "Managed IT",
+      "Software testing",
+      "UI UX design"
     ]
   },
   {
@@ -57,7 +109,17 @@
       "Building materials",
       "Packaging",
       "Industrial machinery",
-      "Office supplies"
+      "Office supplies",
+      "Hardware supplies",
+      "Plumbing supplies",
+      "FMCG distribution",
+      "Food wholesale",
+      "Medical supplies",
+      "Safety equipment",
+      "Furniture wholesale",
+      "Textile wholesale",
+      "Machinery parts",
+      "Raw materials"
     ]
   },
   {
@@ -67,7 +129,17 @@
       "CNC & machining",
       "Plastics & moulding",
       "Metal fabrication",
-      "Auto components"
+      "Auto components",
+      "Precision engineering",
+      "Sheet metal",
+      "Injection moulding",
+      "Electronics assembly",
+      "Tool and die",
+      "Industrial equipment manufacturing",
+      "Contract manufacturing",
+      "Casting and forging",
+      "Assembly services",
+      "Quality inspection"
     ]
   },
   {
@@ -77,7 +149,17 @@
       "Freight forwarding",
       "Courier",
       "Customs clearance",
-      "Warehousing"
+      "Warehousing",
+      "Road freight",
+      "Air freight",
+      "Sea freight",
+      "Last mile delivery",
+      "Cold chain logistics",
+      "Vehicle transport",
+      "Third party logistics",
+      "Cargo handling",
+      "Inventory management",
+      "Packaging and moving"
     ]
   },
   {
@@ -87,7 +169,17 @@
       "Towing",
       "Driver hire",
       "Vehicle rental",
-      "Fleet maintenance"
+      "Fleet maintenance",
+      "Two wheeler service",
+      "Tyres and batteries",
+      "Car wash and detailing",
+      "Auto parts",
+      "EV service",
+      "Commercial vehicle repair",
+      "Vehicle inspection",
+      "Body repair",
+      "Spare parts",
+      "Roadside assistance"
     ]
   },
   {
@@ -97,7 +189,17 @@
       "Tutors",
       "Yoga & fitness",
       "Home nursing",
-      "Diagnostics"
+      "Diagnostics",
+      "Medical equipment",
+      "Dental care",
+      "Mental health",
+      "Nutrition",
+      "Elder care",
+      "Ambulance",
+      "Speech therapy",
+      "Child care",
+      "Medical supplies",
+      "Wellness services"
     ]
   },
   {
@@ -107,7 +209,17 @@
       "Agri equipment",
       "Soil testing",
       "Waste & recycling",
-      "Water treatment"
+      "Water treatment",
+      "Irrigation",
+      "Seeds and fertilizers",
+      "Farm machinery",
+      "Organic farming",
+      "Solar equipment",
+      "Water pumps",
+      "Environmental consulting",
+      "Rainwater harvesting",
+      "Effluent treatment",
+      "Renewable energy"
     ]
   },
   {
@@ -116,7 +228,17 @@
       "Garment manufacturing",
       "Fabrics & yarn",
       "Embroidery",
-      "Uniforms"
+      "Uniforms",
+      "Dyeing and printing",
+      "Tailoring",
+      "Technical textiles",
+      "Home textiles",
+      "Leather goods",
+      "Fashion accessories",
+      "Fabric processing",
+      "Apparel sourcing",
+      "Knitting",
+      "Clothing alterations"
     ]
   },
   {
@@ -125,7 +247,17 @@
       "Industrial chemicals",
       "Polymers",
       "Adhesives",
-      "Paints & coatings"
+      "Paints & coatings",
+      "Specialty chemicals",
+      "Cleaning chemicals",
+      "Packaging polymers",
+      "Rubber products",
+      "Industrial gases",
+      "Solvents",
+      "Composite materials",
+      "Resins",
+      "Chemical testing",
+      "Plastic recycling"
     ]
   },
   {
@@ -134,7 +266,17 @@
       "Packaged food",
       "Spices",
       "Beverages",
-      "Cold storage"
+      "Cold storage",
+      "Bakery",
+      "Dairy products",
+      "Grains and pulses",
+      "Frozen foods",
+      "Food ingredients",
+      "Food packaging",
+      "Fruit and vegetables",
+      "Food processing equipment",
+      "Meat and seafood",
+      "Food distribution"
     ]
   },
   {
@@ -142,7 +284,17 @@
     "examples": [
       "Corporate training",
       "Test prep",
-      "Vocational skills"
+      "Vocational skills",
+      "Language training",
+      "Online courses",
+      "Computer training",
+      "Safety training",
+      "School coaching",
+      "Teacher training",
+      "Professional certifications",
+      "Arts training",
+      "Special education",
+      "Driving schools"
     ]
   },
   {
@@ -151,7 +303,17 @@
       "Accounting",
       "Insurance brokers",
       "Property consultants",
-      "Valuation"
+      "Valuation",
+      "Financial advisory",
+      "Business loans",
+      "Tax planning",
+      "Investment services",
+      "Mortgage services",
+      "Real estate financing",
+      "Claims assistance",
+      "Risk management",
+      "Audit services",
+      "Property insurance"
     ]
   },
   {
@@ -160,7 +322,17 @@
       "Branding",
       "Video production",
       "Printing & packaging",
-      "Signage"
+      "Signage",
+      "Advertising",
+      "Public relations",
+      "Content writing",
+      "Social media",
+      "Photography",
+      "Animation",
+      "Outdoor advertising",
+      "Digital printing",
+      "Offset printing",
+      "Exhibition displays"
     ]
   },
   {
@@ -169,7 +341,17 @@
       "Transformers",
       "Switchgear",
       "Generators",
-      "EV charging"
+      "EV charging",
+      "Solar power systems",
+      "Electrical panels",
+      "Power distribution",
+      "UPS and inverters",
+      "Battery storage",
+      "Electrical installation",
+      "Substations",
+      "Energy audits",
+      "Industrial automation",
+      "Electrical maintenance"
     ]
   },
   {
@@ -177,7 +359,17 @@
     "examples": [
       "Steel & alloys",
       "Aggregates",
-      "Industrial minerals"
+      "Industrial minerals",
+      "Metal trading",
+      "Non ferrous metals",
+      "Ore processing",
+      "Stone and quarrying",
+      "Metal scrap",
+      "Foundries",
+      "Mining equipment",
+      "Mineral testing",
+      "Industrial minerals processing",
+      "Metals fabrication"
     ]
   },
   {
@@ -185,7 +377,17 @@
     "examples": [
       "Hotels",
       "Tour operators",
-      "Travel desks"
+      "Travel desks",
+      "Hotel supplies",
+      "Guest houses",
+      "Catering for hospitality",
+      "Corporate travel",
+      "Airport transfers",
+      "Tour guides",
+      "Travel insurance",
+      "Event venues",
+      "Resorts",
+      "Visa assistance"
     ]
   },
   {
@@ -193,7 +395,17 @@
     "examples": [
       "Facility management",
       "Interior design",
-      "Property inspection"
+      "Property inspection",
+      "Property management",
+      "Commercial leasing",
+      "Residential sales",
+      "Property maintenance",
+      "Landscaping",
+      "Building inspection",
+      "Pest management",
+      "Rental management",
+      "Architecture",
+      "Building security"
     ]
   },
   {
@@ -201,7 +413,17 @@
     "examples": [
       "Salon at home",
       "Spa",
-      "Makeup artists"
+      "Makeup artists",
+      "Hair care",
+      "Bridal makeup",
+      "Skincare",
+      "Nail services",
+      "Cosmetics suppliers",
+      "Barber services",
+      "Beauty training",
+      "Salon equipment",
+      "Personal grooming",
+      "Wellness products"
     ]
   },
   {
@@ -209,7 +431,17 @@
     "examples": [
       "Coaches",
       "Equipment",
-      "Turf & courts"
+      "Turf & courts",
+      "Gym equipment",
+      "Personal training",
+      "Sports facilities",
+      "Yoga studios",
+      "Sportswear",
+      "Outdoor recreation",
+      "Swimming instruction",
+      "Sports event management",
+      "Physiotherapy",
+      "Recreation equipment"
     ]
   },
   {
@@ -217,7 +449,17 @@
     "examples": [
       "Guards",
       "CCTV",
-      "Fire safety"
+      "Fire safety",
+      "Security equipment",
+      "Access control",
+      "Alarm systems",
+      "Fire extinguishers",
+      "Workplace safety",
+      "Personal protective equipment",
+      "Safety audits",
+      "Security system installation",
+      "Emergency response training",
+      "Surveillance monitoring"
     ]
   },
   {
@@ -225,21 +467,51 @@
     "examples": [
       "Network cabling",
       "Telecom towers",
-      "ISP services"
+      "ISP services",
+      "Wireless networks",
+      "Fiber optic installation",
+      "Internet equipment",
+      "Network security",
+      "Telecom equipment",
+      "VoIP",
+      "Data cabling",
+      "Network maintenance",
+      "Radio communication",
+      "Satellite communication"
     ]
   },
   {
     "name": "Aerospace & defence suppliers",
     "examples": [
       "Aero components",
-      "MRO"
+      "MRO",
+      "Precision aerospace machining",
+      "Aviation electronics",
+      "Aircraft maintenance",
+      "Composite components",
+      "Defence equipment",
+      "Quality testing",
+      "Aviation tooling",
+      "Parts supply",
+      "Engineering services",
+      "Ground support equipment"
     ]
   },
   {
     "name": "Marine & shipbuilding",
     "examples": [
       "Ship repair",
-      "Marine equipment"
+      "Marine equipment",
+      "Boat building",
+      "Marine engineering",
+      "Vessel maintenance",
+      "Ship equipment",
+      "Marine safety",
+      "Port services",
+      "Marine electrical",
+      "Marine logistics",
+      "Dockyard services",
+      "Marine fabrication"
     ]
   },
   {
@@ -247,14 +519,34 @@
     "examples": [
       "E-waste",
       "Scrap trading",
-      "Upcycling"
+      "Upcycling",
+      "Plastic scrap",
+      "Metal recycling",
+      "Paper recycling",
+      "Glass recycling",
+      "Waste collection",
+      "Composting",
+      "Industrial waste management",
+      "Battery recycling",
+      "Refurbishment",
+      "Recycled materials"
     ]
   },
   {
     "name": "Jewellery, gifts & luxury",
     "examples": [
       "Jewellery makers",
-      "Corporate gifting"
+      "Corporate gifting",
+      "Gold jewellery",
+      "Silver jewellery",
+      "Gemstones",
+      "Jewellery repair",
+      "Custom jewellery",
+      "Watches",
+      "Handicrafts",
+      "Promotional gifts",
+      "Gift packaging",
+      "Luxury accessories"
     ]
   },
   {
@@ -262,7 +554,17 @@
     "examples": [
       "Corrugated boxes",
       "Labels",
-      "Custom packaging"
+      "Custom packaging",
+      "Flexible packaging",
+      "Paper bags",
+      "Cartons",
+      "Protective packaging",
+      "Food packaging",
+      "Industrial packaging",
+      "Product labels",
+      "Digital printing",
+      "Offset printing",
+      "Packaging design"
     ]
   }
 ]

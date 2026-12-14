@@ -1,6 +1,6 @@
-﻿import React, { useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Alert, Image, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, UIManager, View } from 'react-native'
-import X from 'lucide-react-native/icons/x'
+import BottomSheet from './BottomSheet'
+import React, { useEffect, useRef, useState } from 'react'
+import { ActivityIndicator, Alert, Image, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, UIManager, View } from 'react-native'
 import Check from 'lucide-react-native/icons/check'
 import ShieldCheck from 'lucide-react-native/icons/shield-check'
 
@@ -46,7 +46,7 @@ export default function AuthModal({ visible, onClose, onSignedIn }) {
     const subscription = Keyboard.addListener('keyboardDidShow', scheduleReveal)
     return () => { subscription.remove(); clearTimeout(focusTimer.current) }
   }, [])
-  const close = () => { setStage('form'); setChallenge(''); setCode(''); setError(''); setSession(null); onClose() }
+  const close = (completed = false) => { setStage('form'); setChallenge(''); setCode(''); setError(''); setSession(null); onClose(completed) }
   const changeMode = next => { setMode(next); setStage('form'); setError(''); setCode('') }
   const run = async fn => { if (busy) return; setError(''); setBusy(true); try { await fn() } catch (e) { setError(e.message) } finally { setBusy(false) } }
   const start = () => run(async () => {
@@ -67,14 +67,14 @@ export default function AuthModal({ visible, onClose, onSignedIn }) {
     const requestedMode = role === 'vendor' ? 'VENDOR' : 'CUSTOMER'
     const context = await call('/me/mode', { mode: requestedMode }, credentials.accessToken)
     if (context.currentMode !== requestedMode) throw new Error('Could not activate the selected account mode. Please try again.')
-    close(); onSignedIn(credentials)
+    close(true); onSignedIn(credentials)
   }
   const verify = () => run(async () => {
     if (stage === 'mode') { await finishSignIn(session); return }
     if (!/^\d{6}$/.test(code.trim())) throw new Error('Enter the 6-digit verification code.')
     if (stage === 'email') {
       await call('/auth/email-link/verify', { challengeId: challenge, code: code.trim() }, session.accessToken)
-      const finished = session; const vendorName = role === 'vendor' ? business.trim() : ''; close(); onSignedIn(finished, vendorName); return
+      const finished = session; const vendorName = role === 'vendor' ? business.trim() : ''; close(true); onSignedIn(finished, vendorName); return
     }
     const result = await call('/auth/otp/verify', { challengeId: challenge, code: code.trim() })
     if (!result.accessToken) throw new Error('Sign in failed. Please try again.')
@@ -84,16 +84,11 @@ export default function AuthModal({ visible, onClose, onSignedIn }) {
       await saveProfile(result.accessToken, { displayName: name.trim(), email: email.trim() })
       const linked = await call('/auth/email-link/request', { channel: 'email', identifier: email.trim().toLowerCase() }, result.accessToken)
       setChallenge(linked.challengeId); setCode(''); setStage('email')
-    } catch (e) { close(); onSignedIn(result); Alert.alert('Account created', e.message) }
+    } catch (e) { close(true); onSignedIn(result); Alert.alert('Account created', e.message) }
   })
   const field = (label, value, setter, placeholder, options = {}) => <View style={s.field}><Text style={s.label}>{label}</Text><TextInput accessibilityLabel={label} value={value} onChangeText={value => { setter(value); setError('') }} placeholder={placeholder} placeholderTextColor="#9aa8b4" style={s.input} {...options} onFocus={onInputFocus}/></View>
   const destination = stage === 'email' ? email.trim() : mode === 'signup' ? `+91 ${phone}` : method === 'email' ? contact.trim() : `+91 ${contact}`
-  return <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.overlay}>
-      <Pressable accessibilityLabel="Close sign in" accessibilityRole="button" onPress={close} style={s.backdrop}/>
-      <View style={s.sheet}>
-        <View style={s.handle}/>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={close} hitSlop={10} style={s.close}><X color="#526474" size={20}/></Pressable>
+  return <BottomSheet visible={visible} onClose={() => close()} closeLabel="Close sign in">
         <ScrollView ref={scrollRef} onLayout={scheduleReveal} onScroll={event => { scrollOffset.current = event.nativeEvent.contentOffset.y }} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={s.content}>
           <View style={s.heading}>
             <View style={s.brand}><Image source={require('./assets/vendorverse-logo.png')} style={s.logo} resizeMode="contain"/><Text style={s.eyebrow}>VENDORVERSE</Text></View>
@@ -124,9 +119,7 @@ export default function AuthModal({ visible, onClose, onSignedIn }) {
             {stage === 'phone' && <Pressable accessibilityRole="button" onPress={() => { setStage('form'); setCode(''); setError('') }} style={s.back}><Text style={s.link}>Use a different contact</Text></Pressable>}
           </>}
         </ScrollView>
-      </View>
-    </KeyboardAvoidingView>
-  </Modal>
+  </BottomSheet>
 }
 const s = StyleSheet.create({
   overlay:{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(12,28,38,0.55)'},backdrop:{flex:1},sheet:{backgroundColor:'#fff',borderTopLeftRadius:28,borderTopRightRadius:28,maxHeight:'92%',overflow:'hidden'},handle:{width:38,height:4,borderRadius:4,backgroundColor:'#d4e0e8',alignSelf:'center',marginTop:10},close:{position:'absolute',right:20,top:18,zIndex:1,width:36,height:36,borderRadius:18,backgroundColor:'#f1f6fa',alignItems:'center',justifyContent:'center'},content:{paddingHorizontal:24,paddingTop:20,paddingBottom:Platform.OS === 'ios' ? 38 : 26,gap:14},heading:{paddingRight:32,marginBottom:4,gap:6},brand:{flexDirection:'row',alignItems:'center',gap:8,marginBottom:4},logo:{width:36,height:36},eyebrow:{color:'#315f83',fontSize:11,fontWeight:'800',letterSpacing:1.5},title:{fontSize:27,fontWeight:'800',letterSpacing:-.6,color:'#14284b'},subtitle:{fontSize:14,lineHeight:21,color:'#617b90'},label:{color:'#294b66',fontSize:13,fontWeight:'700'},roles:{flexDirection:'row',gap:10},role:{flex:1,borderWidth:1,borderColor:'#dce7ee',borderRadius:14,padding:13,minHeight:68,justifyContent:'center',gap:4},roleSelected:{borderColor:'#315f83',backgroundColor:'#eaf3f8'},roleText:{fontSize:14,fontWeight:'700',color:'#405e74'},roleSelectedText:{color:'#315f83'},roleHint:{fontSize:11,color:'#8195a5'},roleHintSelected:{color:'#617f94'},field:{gap:7},input:{height:50,borderRadius:12,backgroundColor:'#f5f8fb',borderWidth:1,borderColor:'#e1ebf2',paddingHorizontal:14,color:'#14284b',fontSize:15},phone:{height:50,borderRadius:12,backgroundColor:'#f5f8fb',borderWidth:1,borderColor:'#e1ebf2',flexDirection:'row',alignItems:'center'},country:{paddingHorizontal:14,color:'#405e74',fontSize:14,fontWeight:'700',borderRightWidth:1,borderRightColor:'#dce7ee'},phoneInput:{flex:1,height:50,paddingHorizontal:14,color:'#14284b',fontSize:15},consent:{flexDirection:'row',alignItems:'center',gap:10,minHeight:36},check:{width:21,height:21,borderWidth:1.5,borderColor:'#9db2c1',borderRadius:6,alignItems:'center',justifyContent:'center'},checked:{backgroundColor:'#315f83',borderColor:'#315f83'},checkText:{color:'#fff',fontSize:14,fontWeight:'800'},consentText:{flex:1,color:'#617b90',fontSize:13,lineHeight:19},primary:{height:52,backgroundColor:'#315f83',borderRadius:14,alignItems:'center',justifyContent:'center',marginTop:2},disabled:{opacity:.65},primaryText:{color:'#fff',fontWeight:'800',fontSize:15},security:{flexDirection:'row',justifyContent:'center',alignItems:'center',gap:7},securityText:{flexShrink:1,color:'#73899a',fontSize:12,lineHeight:17,textAlign:'center'},footer:{borderTopWidth:1,borderTopColor:'#edf2f6',paddingTop:18,flexDirection:'row',justifyContent:'center',alignItems:'center'},footerText:{color:'#73899a',fontSize:13},link:{color:'#315f83',fontWeight:'800',fontSize:13},methods:{flexDirection:'row',backgroundColor:'#eef4f8',borderRadius:12,padding:4},method:{flex:1,minHeight:40,alignItems:'center',justifyContent:'center',borderRadius:9},methodSelected:{backgroundColor:'#fff',elevation:1},methodText:{color:'#71899a',fontWeight:'700',fontSize:13},methodSelectedText:{color:'#315f83'},error:{color:'#ad3030',fontSize:13,lineHeight:18},back:{alignItems:'center',padding:10}

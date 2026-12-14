@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { parseLocalTime } from './booking-time.cjs'
 import Bell from 'lucide-react-native/icons/bell'
 import AccountBackButton from './AccountBackButton'
@@ -36,6 +36,11 @@ export default function AgentScreens({ session, onProfile, onNotifications, onSc
   const pending = useRef(false)
   const refresh = () => setVersion(v => v + 1)
   const go = (next, id) => { if (next === screen && id === undefined) return; setError(''); setData(null); if (next === 'detail' && ['home','leads','followups'].includes(screen)) setLeadOrigin(screen === 'home' ? 'leads' : screen); if (id !== undefined) setLeadId(id); setScreen(next); onScreenChange?.(next) }
+  useEffect(() => {
+    if (['home', 'leads', 'performance'].includes(screen)) return
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { if (fromProfile && screen === 'permissions') onProfile(); else go(screen === 'detail' ? leadOrigin : screen === 'activity' ? 'detail' : screen === 'new' ? 'leads' : 'home'); return true })
+    return () => sub.remove()
+  }, [screen, leadOrigin, fromProfile, onProfile])
   useEffect(() => {
     const paths = ['leads', 'followups'].includes(screen) ? ['/agent/leads'] : screen === 'performance' ? ['/agent/performance'] : screen === 'detail' && leadId ? [`/agent/leads/${encodeURIComponent(leadId)}`] : []
     if (!paths.length) { setLoading(false); return }

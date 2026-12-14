@@ -50,6 +50,7 @@ export function RemoteAgentHome() {
         <div className="vv-admin-reference-heading">
           <div>
             <h1>Sales Dashboard</h1>
+            <p>Track your prospects and keep your pipeline moving.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone="green">Live</Badge>

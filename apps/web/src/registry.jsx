@@ -86,7 +86,7 @@ export const SCREENS = Object.fromEntries([
   R('v_perf', live(RPF.RemoteVendorPerformance, V.Performance), 'vendor', 'Performance reports', ['FR-13']),
   R('v_reviews', V.VendorReviews, 'vendor', 'Customer reviews', ['FR-11']),
   R('v_more', V.VendorMore, 'vendor', 'More', ['FR-02'], { tab: true }),
-  R('v_profile', live(RVA.RemoteVendorProfile, V.VendorProfile), 'vendor', 'Business profile & plan', ['FR-03', 'FR-14']),
+  R('v_profile', live(RVA.RemoteVendorProfile, V.VendorProfile), 'vendor', 'Business profile', ['FR-03', 'FR-14']),
 
   // ---- sales agent ----
   R('a_home', live(RAG.RemoteAgentHome, A.AgentHome), 'agent', 'Home & pipeline', ['FR-12'], { tab: true, bar: 'brand-dark' }),

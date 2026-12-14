@@ -1,3 +1,4 @@
+﻿import './customer-vendor-profile.css'
 import { authService } from '../services/authService.js'
 import { matchesPincode } from '../services/pincodeMatch.js'
 ﻿import { publicRoleLabels } from '../vendorRoles.js'
@@ -781,47 +782,39 @@ export function ListingDetail({ params }) {
 }
 
 /* ================= VENDOR PROFILE ================= */
-export function VendorProfile({ params }) {
+export function VendorProfile({ params = {} }) {
   const nav = useNav()
   const gate = useGate()
   const { vendors, listings, reviews, toggleSaved, saved } = useApp()
   const start = useStartChat()
-  const v = vendors.find((x) => x.id === (params.id || 'v-me')) || vendors[0]
+  const v = vendors.find((x) => x.id === (params.id || 'v-me'))
+  if (!v) return <Screen title="Vendor profile"><EmptyState icon={Store} title="Vendor not found" body="This vendor profile is no longer available." action={<Button onClick={() => nav.go('c_explore', { mode: 'vendors' })}>Browse vendors</Button>} /></Screen>
   const c = cat(v.cat)
-  const [tab, setTab] = useState(params.tab || 'listings')
   const items = listings.filter((l) => l.vendorId === v.id && l.status === 'approved')
   const rv = reviews.filter((r) => r.target === v.id)
-  const msg = () => start(v.id)
-  return (
-    <Screen title="Vendor profile" pad={false} right={<IconBtn label="Save vendor" onClick={() => toggleSaved(v.id)}><Heart size={21} className={saved.includes(v.id) ? 'fill-rose-500 text-rose-500' : ''} /></IconBtn>}>
-      <div className={cx('relative h-28 bg-gradient-to-br', GRAD[v.tone])}><div className="absolute -right-8 -top-8 size-36 rounded-full bg-white/20" /></div>
-      <div className="-mt-10 space-y-4 px-4 pb-6">
-        <div className="flex items-end gap-3">
-          <div className="rounded-2xl bg-white p-1 shadow"><Thumb tone={v.tone} icon={c.icon} size={72} /></div>
-        </div>
-        <div>
-          <div className="flex flex-wrap items-center gap-2"><h1 className="text-xl font-extrabold tracking-tight">{v.name}</h1></div>
-          <div className="mt-1.5 flex flex-wrap items-center gap-2"><VerifiedBadge id={v.id} />{v.rating > 0 && <Rating value={v.rating} count={v.reviews} size={14} />}</div>
-          <p className="mt-2 flex items-center gap-1 text-sm text-ink-500"><MapPin size={14} />{v.city} · serves {(v.areas || []).join(', ')}</p>
-          <p className="mt-1 text-sm text-ink-600">{v.specialty || v.group || publicRoleLabels(v).join(' · ') || 'Verified marketplace vendor'}</p>
-        </div>
-        {v.status !== 'approved' && <Banner tone="amber" title="Verification pending">This vendor has not been verified by VendorVerse yet. Documents are under review.</Banner>}
-        <div className="grid grid-cols-3 gap-2">
-          {[['Since', v.since], ['Branches', v.branches], ['Listings', items.length]].map(([a, b]) => <Card key={a} className="!p-3 text-center"><p className="text-lg font-extrabold">{b}</p><p className="text-[11px] text-ink-500">{a}</p></Card>)}
-        </div>
-        <div className="flex gap-2.5"><Button className="flex-1" icon={MessageCircle} onClick={msg}>Message</Button><Button variant="secondary" className="flex-1" icon={FileText} onClick={() => gate('Log in to request a quote') && nav.go('c_rfq_new', { cat: v.cat })}>Request quote</Button></div>
-        <Segmented value={tab} onChange={setTab} options={[{ id: 'about', label: 'About' }, { id: 'listings', label: 'Listings', count: items.length }, { id: 'reviews', label: 'Reviews', count: rv.length }]} />
-        {tab === 'listings' && <div className="space-y-2.5">{items.map((l) => <ListingCard key={l.id} l={l} showVendor={false} />)}{items.length === 0 && <EmptyState icon={Package} title="Custom quotes & direct service" body={`Message ${v.name} or request a quote for ${v.specialty || c.name}.`} />}</div>}
-        {tab === 'reviews' && <div className="space-y-2.5">{rv.map((r) => <Card key={r.id}><div className="flex justify-between"><p className="text-sm font-bold">{r.by}</p><Rating value={r.rating} /></div><p className="mt-1 text-[13px] text-ink-600">{r.text}</p>{r.reply && <p className="mt-2 rounded-lg bg-ink-50 p-2.5 text-xs text-ink-600"><b>Vendor reply:</b> {r.reply}</p>}<p className="mt-1.5 text-[11px] text-ink-400">{r.at}</p></Card>)}{rv.length === 0 && <EmptyState icon={Star} title="No reviews yet" body="Reviews appear after completed transactions." />}</div>}
-        {tab === 'about' && (
-          <div className="space-y-3">
-            <Card><KV rows={[['Category', v.group || c.name], ...(v.specialty ? [['Specialty', v.specialty]] : []), ['Owner', v.owner], ['Established', v.since], ['Branches', v.branches], ['Service areas', (v.areas || []).join(', ')], ['GSTIN', v.status === 'approved' ? v.gstin : 'Pending verification']]} /></Card>
-            <Card><p className="mb-2 text-sm font-bold">Verification</p>{(v.docs || []).map((d) => <div key={d.name} className="flex items-center justify-between py-1.5 text-sm"><span className="text-ink-600">{d.name}</span><StatusBadge s={d.status} /></div>)}</Card>
-          </div>
-        )}
-      </div>
-    </Screen>
-  )
+  const details = [
+    ['Category', v.group || c.name], ['Specialty', v.specialty], ['Business type', v.vendorType || publicRoleLabels(v).join(', ')],
+    ['Business owner', v.owner], ['Established', v.since], ['Branches', v.branches],
+    ['GSTIN', v.status === 'approved' ? v.gstin : null],
+  ].filter(([, value]) => value !== undefined && value !== null && value !== '')
+  return <Screen headerless pad={false} scrollClass="cvp-scroll">
+    <div className="cvp-page"><div className="cvp-wrap">
+      <div className="cvp-top"><button type="button" onClick={nav.back}><ArrowLeft size={17} /> Back</button><span>Marketplace <ChevronRight size={14} /> Vendor profile</span></div>
+      <section className="cvp-hero" aria-labelledby="cvp-name">
+        <div className="cvp-identity"><div className="cvp-avatar"><Store size={34} /></div><div className="cvp-identity-copy"><span className="cvp-eyebrow">VENDOR PROFILE</span><h1 id="cvp-name">{v.name}</h1><p className="cvp-specialty">{v.specialty || v.group || c.name}</p><div className="cvp-meta">{v.city && <span><MapPin size={15} />{[v.city, v.state, v.country].filter(Boolean).join(', ')}</span>}{v.status === 'approved' && <VerifiedBadge id={v.id} />}{v.rating > 0 && <Rating value={v.rating} count={v.reviews} size={14} />}</div></div></div>
+        <button type="button" className="cvp-save" aria-label={saved.includes(v.id) ? 'Remove vendor from saved' : 'Save vendor'} aria-pressed={saved.includes(v.id)} onClick={() => toggleSaved(v.id)}><Heart size={18} fill={saved.includes(v.id) ? 'currentColor' : 'none'} /> {saved.includes(v.id) ? 'Saved' : 'Save vendor'}</button>
+      </section>
+      {v.status !== 'approved' && <Banner tone="amber" title="Verification pending">This vendor has not been verified by VendorVerse yet. Documents are under review.</Banner>}
+      <div className="cvp-layout"><main className="cvp-main">
+        <section className="cvp-card"><div className="cvp-section-top"><div><span className="cvp-eyebrow">THE BUSINESS</span><h2>About {v.name}</h2></div></div><p className="cvp-intro">{v.specialty ? `${v.specialty} in ${v.city || 'your area'}.` : `${v.name} offers ${c.name.toLowerCase()} products or services.`}{v.areas?.length ? ` Serving ${v.areas.join(', ')}.` : ''}</p><dl className="cvp-details">{details.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section>
+        <section className="cvp-card"><div className="cvp-section-top"><div><span className="cvp-eyebrow">EXPLORE</span><h2>Products & services</h2></div><span className="cvp-count">{items.length} {items.length === 1 ? 'listing' : 'listings'}</span></div><p className="cvp-section-note">Explore offerings from this vendor.</p>{items.length ? <div className="cvp-listings">{items.map((l) => <ListingCard key={l.id} l={l} showVendor={false} />)}</div> : <div className="cvp-empty"><Package size={24} /><div><strong>No listings to show yet</strong><p>Contact the vendor to ask about their products and services.</p></div></div>}</section>
+        <section className="cvp-card"><div className="cvp-section-top"><div><span className="cvp-eyebrow">CUSTOMER FEEDBACK</span><h2>Reviews</h2></div>{v.rating > 0 && <Rating value={v.rating} count={v.reviews} size={14} />}</div>{rv.length ? <div className="cvp-reviews">{rv.map((r) => <article className="cvp-review" key={r.id}><div><strong>{r.by}</strong><Rating value={r.rating} /></div><p>{r.text}</p>{r.reply && <p className="cvp-reply"><b>Vendor reply:</b> {r.reply}</p>}<small>{r.at}</small></article>)}</div> : <p className="cvp-section-note">No written reviews are available to display.</p>}</section>
+      </main><aside className="cvp-aside"><section className="cvp-contact"><span className="cvp-eyebrow">GET IN TOUCH</span><h2>Start a conversation</h2><p>Share your requirements or ask this vendor for more details.</p><Button full icon={MessageCircle} onClick={() => start(v.id)}>Message vendor</Button><Button full variant="secondary" icon={FileText} onClick={() => gate('Log in to request a quote') && nav.go('c_rfq_new', { cat: v.cat })}>Request a quote</Button></section>
+        <section className="cvp-card"><span className="cvp-eyebrow">COVERAGE</span><h2>Service areas</h2>{v.areas?.length ? <div className="cvp-areas">{v.areas.map((area) => <span key={area}><MapPin size={13} />{area}</span>)}</div> : <p className="cvp-section-note">Service areas have not been provided.</p>}</section>
+        <section className="cvp-card"><span className="cvp-eyebrow">TRUST & VERIFICATION</span><h2>Verification</h2>{v.docs?.length ? <div className="cvp-docs">{v.docs.map((d) => <div key={d.name}><span>{d.name}</span><StatusBadge s={d.status} /></div>)}</div> : <p className="cvp-section-note">No verification details are available.</p>}</section>
+      </aside></div>
+    </div></div>
+  </Screen>
 }
 
 /* ================= CHECKOUT ================= */
@@ -833,3 +826,4 @@ const METHODS = [{ id: 'upi', label: 'UPI', sub: 'GPay, PhonePe, Paytm', icon: S
 
 
 /* ================= BOOK SERVICE ================= */
+

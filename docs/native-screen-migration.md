@@ -19,7 +19,7 @@ The user selected `apps/native` (React Native/Expo) as the Android and iOS desti
 | `c_home` | customer | Home | Partial - native home introduces industries and shows a role-filtered grid of live vendors with labeled category artwork, with a shared location and notification header. |
 | `c_location` | customer | Country · state · city picker | Not assessed |
 | `c_location_wait` | customer | City not live — waitlist | Not assessed |
-| `c_categories` | customer | All industries & categories | Not assessed |
+| `c_categories` | customer | All industries & categories | Partial - native directory supports grid and list browsing with loading placeholders |
 | `c_cat_suggest` | customer | Suggest a category | Not assessed |
 | `c_dash` | customer | My dashboard | Partial - native dashboard shortcuts |
 | `c_listing_trade` | customer | Supplier listing — trade details | Not assessed |
@@ -39,7 +39,7 @@ The user selected `apps/native` (React Native/Expo) as the Android and iOS desti
 | `c_listing` | customer | Listing detail | Partial - native listing detail |
 | `c_listing_nodata` | customer | Listing — missing data labels | Not assessed |
 | `c_vendor` | customer | Vendor profile | Partial - native vendor profile |
-| `c_saved` | customer | Favorites & compare (3) | Not assessed |
+| `c_saved` | customer | Favorites & compare (3) | Partial - native saved vendors support search, profile access and removal; comparison is unavailable |
 | `c_activity` | customer | Activity: bookings & RFQs | Partial - native activity |
 | `c_book_new` | customer | Request a booking | Partial - one-off booking |
 | `c_booking` | customer | Booking detail & timeline | Partial - customer booking detail |
@@ -77,7 +77,7 @@ The user selected `apps/native` (React Native/Expo) as the Android and iOS desti
 | `v_areas` | vendor | Service areas | Partial - native city and pincode coverage |
 | `v_avail` | vendor | Availability | Partial - native weekly hours and capacity; multi-range schedules read-only |
 | `v_work` | vendor | Work: bookings & RFQs | Partial - direct bookings only |
-| `v_booking` | vendor | Booking request & actions | Partial - direct booking actions |
+| `v_booking` | vendor | Booking request & actions | Partial - direct and accepted-quote bookings with supported vendor actions; modifications and cancellation remain |
 | `v_booking_mod` | vendor | Booking — change requested | Not assessed |
 | `v_rfq` | vendor | Submit / revise quotation | Partial - native requests and supported quotes; multi-line revisions need web |
 | `v_sub` | vendor | Subscription & billing events | Not assessed |
@@ -178,6 +178,10 @@ The user selected `apps/native` (React Native/Expo) as the Android and iOS desti
 
 | Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
 |---|---|---|---|
+| 2026-12-14 12:02 | Amit | Modified: native favorites | Improve saved business navigation and search while tracking the comparison gap. |
+| 2026-12-14 11:26 | Amit | Modified: native vendor bookings | Connect accepted-quote bookings and their vendor actions. |
+| 2026-12-14 10:47 | Amit | Modified: native category directory loading | Show placeholders for industry and category data. |
+| 2026-12-14 10:19 | Amit | Modified: vendor transaction payment records | Connect native purchase orders and contracts to the existing payment API. |
 | 2026-12-12 12:04 | Amit | Removed: agent profile performance link | Performance remains available from its own tab. |
 | 2026-12-12 12:01 | Amit | Modified: native account settings | Track session, notification preference and data-request controls. |
 | 2026-12-12 11:38 | Amit | Modified: native agent performance | Track conversion and follow-up presentation. |

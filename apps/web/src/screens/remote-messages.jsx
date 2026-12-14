@@ -1,5 +1,5 @@
 ﻿import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, ArrowUpRight, ChevronDown, ChevronRight, FileText, Globe2, MessageCircle, Search, Send, ShieldCheck, Store, UserRoundPlus, X } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, CalendarDays, MapPin, PackageOpen, ChevronDown, ChevronRight, FileText, Globe2, MessageCircle, Search, Send, ShieldCheck, Store, UserRoundPlus, X } from 'lucide-react'
 import { Banner, Button, EmptyState, Input, Screen, Segmented } from '../ui.jsx'
 import { useApp } from '../store.jsx'
 import { useNav } from '../nav.jsx'
@@ -37,7 +37,7 @@ export function RemoteVendorProfile({ params = {} }) {
   if (!v) return <Screen title="Vendor profile"><ErrorBox message="Vendor not found." onRetry={vendor.reload} /></Screen>
   const l = listing.data?.listing
   const featuredListing = l?.vendor?.id === v.id ? l : null
-  const offerings = v.seeded ? (listings || []).filter((item) => item.vendorId === v.id && item.status === 'approved').map((item) => ({ ...item, listingType: item.type, categoryName: item.sub, displayPrice: `?${Number(item.price).toLocaleString('en-IN')}${item.unit ? ` / ${item.unit}` : ''}` })) : featuredListing ? [featuredListing] : []
+  const offerings = v.seeded ? (listings || []).filter((item) => item.vendorId === v.id && item.status === 'approved').map((item) => ({ ...item, listingType: item.type, categoryName: item.sub, displayPrice: `\u20b9${Number(item.price).toLocaleString('en-IN')}${item.unit ? ` / ${item.unit}` : ''}` })) : featuredListing ? [featuredListing] : []
   const country = v.registrationCountry ? displayName(v.registrationCountry, 'region') : null
   const languages = v.languages?.map((code) => displayName(code, 'language')).join(', ')
   const roles = v.roles?.map((role) => role.label).filter(Boolean) || []
@@ -53,16 +53,16 @@ export function RemoteVendorProfile({ params = {} }) {
   return <Screen headerless pad={false} scrollClass="vv-remote-vendor-scroll">
     <div className="vv-remote-vendor-page">
       <div className="vv-remote-vendor-inner">
-        <div className="vv-remote-vendor-page-heading"><button type="button" onClick={nav.back}><ArrowLeft size={18} aria-hidden="true" /> Back</button><span>Vendor profile</span></div>
+        <div className="vv-remote-vendor-page-heading"><button type="button" onClick={nav.back}><ArrowLeft size={18} aria-hidden="true" /> Back</button><span className="vv-remote-vendor-breadcrumb">Marketplace <ChevronRight size={14} aria-hidden="true" /> Vendor profile</span></div>
         <section className="vv-remote-vendor-hero" aria-labelledby="vendor-name">
           <div className="vv-remote-vendor-identity">
           <div className="vv-remote-vendor-avatar" aria-hidden="true">{v.name?.trim().charAt(0).toUpperCase() || 'V'}</div>
-          <div className="vv-remote-vendor-identity-copy"><span className="vv-remote-vendor-eyebrow">Vendor profile</span>
+          <div className="vv-remote-vendor-identity-copy"><span className="vv-remote-vendor-eyebrow">Marketplace vendor</span>
           <h1 id="vendor-name">{v.name}</h1>
           <p className="vv-remote-vendor-role">{roles.join(' · ') || 'Marketplace vendor'}</p>
-          {v.description && <p className="vv-remote-vendor-description">{v.description}</p>}
+          <div className="vv-remote-vendor-meta">{(seededVendor?.city || country) && <span><MapPin size={15} aria-hidden="true" />{[seededVendor?.city, country].filter(Boolean).join(', ')}</span>}{v.yearEstablished && <span><CalendarDays size={15} aria-hidden="true" />Established {v.yearEstablished}</span>}</div>
           </div></div>
-          <div className="vv-remote-vendor-action">
+          <div className="vv-remote-vendor-action"><div className="vv-remote-vendor-contact-heading"><strong>Interested in working together?</strong><span>Connect with this vendor directly.</span></div>
             {failure && <Banner tone="red" title="Could not message vendor">{failure}</Banner>}
             {v.seeded ? (
               <>
@@ -101,32 +101,36 @@ export function RemoteVendorProfile({ params = {} }) {
         </section>
 
         <div className="vv-remote-vendor-content">
+          <div className="vv-remote-vendor-main">
+          <section className="vv-remote-vendor-about-story" aria-labelledby="vendor-story-title"><span className="vv-remote-vendor-kicker">THE BUSINESS</span><h2 id="vendor-story-title">About {v.name}</h2><p>{v.description || 'This vendor has not added a business description yet. Get in touch to learn more about their work.'}</p></section>
           <section className="vv-remote-vendor-offerings" aria-labelledby="vendor-offerings-title">
-            <div className="vv-remote-vendor-section-heading"><span>Explore</span><h2 id="vendor-offerings-title">What this vendor offers</h2></div>
+            <div className="vv-remote-vendor-section-heading"><div><span>EXPLORE</span><h2 id="vendor-offerings-title">Products & services</h2></div>{offerings.length > 0 && <span className="vv-remote-vendor-count">{offerings.length} {offerings.length === 1 ? 'listing' : 'listings'} shown</span>}</div>
             {listing.loading && params.listingId && <Loading variant="rows" />}
-            <p className="vv-remote-vendor-section-intro">Products and services from {v.name}</p>
+            <p className="vv-remote-vendor-section-intro">{v.seeded ? `Explore offerings from ${v.name}` : featuredListing ? 'The listing you came from' : 'Discover what this vendor offers'}</p>
             <div className="vv-remote-vendor-listings">
               {offerings.map((item) => <button key={item.id} type="button" className="vv-remote-vendor-listing" onClick={() => nav.go('c_listing', { id: item.id })}>
                 <span className="vv-remote-vendor-listing-icon"><Store size={25} aria-hidden="true" /></span>
                 <span className="vv-remote-vendor-listing-copy">
-                  <span className="vv-remote-vendor-listing-type">{item.listingType === 'product' ? 'Product' : 'Service'}{item.categoryName ? ` ? ${item.categoryName}` : ''}</span>
+                  <span className="vv-remote-vendor-listing-type">{item.listingType === 'product' ? 'Product' : 'Service'}{item.categoryName ? ` \u00b7 ${item.categoryName}` : ''}</span>
                   <strong>{item.title}</strong>
                   <span className="vv-remote-vendor-listing-price">{item.displayPrice || priceLabel(item.price)}</span>
                 </span>
                 <ArrowUpRight className="vv-remote-vendor-listing-arrow" size={20} aria-hidden="true" />
               </button>)}
             </div>
-            {!listing.loading && !listing.error && offerings.length === 0 && <p className="vv-remote-vendor-empty">No listings are shown here yet. Message the vendor to ask about their products and services.</p>}
+            {!listing.loading && !listing.error && offerings.length === 0 && <div className="vv-remote-vendor-empty"><PackageOpen size={23} aria-hidden="true" /><div><strong>No listings to show</strong><p>Message the vendor to ask about their products and services.</p></div></div>}
             {listing.error && params.listingId && <p className="vv-remote-vendor-empty">The listing could not be loaded. Please try again later.</p>}
           </section>
+          </div>
 
           <aside className="vv-remote-vendor-about" aria-labelledby="vendor-about-title">
-            <div className="vv-remote-vendor-section-heading"><span>Details</span><h2 id="vendor-about-title">About this vendor</h2></div>
+            <div className="vv-remote-vendor-section-heading"><div><span>AT A GLANCE</span><h2 id="vendor-about-title">Business details</h2></div></div>
             <div className="vv-remote-vendor-facts">
-              {country && <div><span>Based in</span><strong><Globe2 size={16} aria-hidden="true" />{country}</strong></div>}
+              {(seededVendor?.city || country) && <div><span>Location</span><strong>{[seededVendor?.city, country].filter(Boolean).join(', ')}</strong></div>}
+              {roles.length > 0 && <div><span>Business type</span><strong>{roles.join(' \u00b7 ')}</strong></div>}
               {v.yearEstablished && <div><span>Established</span><strong>{v.yearEstablished}</strong></div>}
               {languages && <div><span>Languages</span><strong>{languages}</strong></div>}
-              {!country && !v.yearEstablished && !languages && <p>Business details will appear here when provided by the vendor.</p>}
+              {!country && !seededVendor?.city && !roles.length && !v.yearEstablished && !languages && <p>Business details will appear here when provided by the vendor.</p>}
             </div>
           </aside>
         </div>

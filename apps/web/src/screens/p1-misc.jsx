@@ -112,13 +112,14 @@ export function ServiceAreas() {
   const v = vendor(me.vendorId)
   const [areas, setAreas] = useState(v?.areas || ['Jaipur'])
   const [f, setF] = useState({ add: '', radius: '15', remote: false })
-  return <Page title="Where you work" subtitle="Cities, states, countries, radius, remote" footer={<Button full onClick={() => { patchVendor(v.id, { areas }); toast('Coverage saved') }}>Save coverage</Button>}>
-    <Card className="space-y-3">
+  return <Page title="Service areas" subtitle="Cities, states, countries, radius, remote" scrollClass="vv-account-clean" footer={<Button full onClick={() => { patchVendor(v.id, { areas }); toast('Coverage saved') }}>Save coverage</Button>}>
+    <div className="vv-account-intro"><div><span>YOUR COVERAGE</span><h2>Show customers where you work</h2><p>Add the locations or remote services your business covers.</p></div><strong>{areas.length}<small>service areas</small></strong></div>
+    <Section title="Coverage details"><Card className="space-y-3">
       <div className="flex flex-wrap gap-2">{areas.map((a) => <button key={a} onClick={() => setAreas(areas.filter((x) => x !== a))} className="rounded-full bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-800">{a} ✕</button>)}</div>
       <div className="flex gap-2"><Input label="Add city, state or country" value={f.add} onChange={(e) => setF({ ...f, add: e.target.value })} /><Button className="mt-6" variant="secondary" onClick={() => { if (f.add.trim()) { setAreas([...areas, f.add.trim()]); setF({ ...f, add: '' }) } }}>Add</Button></div>
       <Select label="Service radius" value={f.radius} onChange={(e) => setF({ ...f, radius: e.target.value })} options={['5', '15', '25', '50'].map((r) => ({ value: r, label: `${r} km` }))} />
       <Toggle label="I can work remotely" desc="Shown as Remote, never as Local" on={f.remote} onChange={(v2) => setF({ ...f, remote: v2 })} />
-    </Card>
+    </Card></Section>
   </Page>
 }
 
@@ -127,9 +128,10 @@ export function Availability() {
   const { toast } = useApp()
   const [on, setOn] = useState({ Mon: true, Tue: true, Wed: true, Thu: true, Fri: true, Sat: true, Sun: false })
   const [cap, setCap] = useState('2')
-  return <Page title="Availability" subtitle="When customers can book you" footer={<Button full onClick={() => toast('Availability saved')}>Save</Button>}>
-    <Card className="space-y-1">{DAYS.map((d) => <Toggle key={d} label={`${d} · 09:00 AM – 06:00 PM`} on={on[d]} onChange={(v) => setOn({ ...on, [d]: v })} />)}</Card>
-    <Select label="Jobs at the same time" value={cap} onChange={(e) => setCap(e.target.value)} options={['1', '2', '3']} hint="Instant booking is offered only when capacity is reliable." />
+  return <Page title="Availability" subtitle="When customers can book you" scrollClass="vv-account-clean" footer={<Button full onClick={() => toast('Availability saved')}>Save</Button>}>
+    <div className="vv-account-intro"><div><span>YOUR SCHEDULE</span><h2>Set your working hours</h2><p>Choose the days you are available to take bookings.</p></div><strong>{Object.values(on).filter(Boolean).length}<small>available days</small></strong></div>
+    <Section title="Weekly hours"><Card className="vv-account-days space-y-1">{DAYS.map((d) => <Toggle key={d} label={`${d} · 09:00 AM – 06:00 PM`} on={on[d]} onChange={(v) => setOn({ ...on, [d]: v })} />)}</Card></Section>
+    <Card><Select label="Jobs at the same time" value={cap} onChange={(e) => setCap(e.target.value)} options={['1', '2', '3']} hint="Instant booking is offered only when capacity is reliable." /></Card>
   </Page>
 }
 

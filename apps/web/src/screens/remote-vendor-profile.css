@@ -577,3 +577,64 @@
 .vv-remote-vendor-page-heading button:focus-visible { outline: 3px solid #60a5fa; outline-offset: 3px; }
 .vv-remote-vendor-section-intro { margin: -9px 0 18px; color: #6b8291; font-size: 13px; }
 .vv-remote-vendor-listings { display: grid; gap: 10px; }
+
+/* Customer-facing vendor profile */
+.vv-remote-vendor-scroll { background: #f5f7f8; }
+.vv-remote-vendor-page { padding: 32px 32px 72px; color: #172f3d; }
+.vv-remote-vendor-inner { width: min(100%, 1200px); margin: 0 auto; }
+.vv-remote-vendor-page-heading { gap: 24px; margin-bottom: 20px; font-size: 13px; }
+.vv-remote-vendor-breadcrumb { display: inline-flex; align-items: center; gap: 8px; color: #81939d; font-weight: 500; }
+.vv-remote-vendor-hero { position: relative; overflow: hidden; border-radius: 18px; background: #fff; box-shadow: 0 8px 30px rgba(28, 56, 70, .04); }
+.vv-remote-vendor-hero::before { display: block; top: 0; left: 0; width: 100%; height: 5px; border-radius: 0; background: #387b83; }
+.vv-remote-vendor-identity { align-items: center; gap: 22px; }
+.vv-remote-vendor-avatar { width: 92px; height: 92px; border: 0; border-radius: 20px; background: #e2f0ee; color: #286b70; font-size: 36px; }
+.vv-remote-vendor-eyebrow, .vv-remote-vendor-kicker { color: #598689; font-size: 10px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+.vv-remote-vendor-hero h1 { margin: 7px 0 10px; color: #17323e; }
+.vv-remote-vendor-role { background: #eaf4f2; color: #326f70; }
+.vv-remote-vendor-meta { display: flex; flex-wrap: wrap; gap: 9px 18px; margin-top: 15px; color: #71858e; font-size: 13px; }
+.vv-remote-vendor-meta span { display: inline-flex; align-items: center; gap: 6px; }
+.vv-remote-vendor-action { padding: 20px; border: 1px solid #e4eeed; border-radius: 14px; background: #f8fbfa; }
+.vv-remote-vendor-contact-heading { display: grid; gap: 5px; margin-bottom: 4px; }
+.vv-remote-vendor-contact-heading strong { color: #254550; font-size: 13px; }
+.vv-remote-vendor-contact-heading span { color: #819299; font-size: 12px; }
+.vv-remote-vendor-action p { color: #829399; }
+.vv-remote-vendor-message, .vv-remote-vendor-quote-btn { border-color: #286f73; border-radius: 9px; cursor: pointer; }
+.vv-remote-vendor-message { background: #286f73; }
+.vv-remote-vendor-message:hover { background: #20595d; border-color: #20595d; }
+.vv-remote-vendor-quote-btn { color: #286f73; }
+.vv-remote-vendor-quote-btn:hover { background: #edf7f5; border-color: #286f73; }
+.vv-remote-vendor-content { grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; margin-top: 20px; }
+.vv-remote-vendor-main { display: grid; gap: 20px; min-width: 0; }
+.vv-remote-vendor-about-story, .vv-remote-vendor-offerings, .vv-remote-vendor-about { padding: 26px; border: 1px solid #e0e9e9; border-radius: 16px; background: #fff; box-shadow: 0 5px 22px rgba(28, 56, 70, .035); }
+.vv-remote-vendor-about-story h2, .vv-remote-vendor-section-heading h2 { margin: 6px 0 0; color: #203a46; font: 700 20px/1.3 "DM Sans", system-ui, sans-serif; letter-spacing: -.025em; }
+.vv-remote-vendor-about-story p { max-width: 680px; margin: 12px 0 0; color: #667d87; font-size: 14px; line-height: 1.7; }
+.vv-remote-vendor-section-heading { align-items: center; margin-bottom: 0; }
+.vv-remote-vendor-section-heading > div > span { color: #598689; font-size: 10px; font-weight: 800; letter-spacing: .13em; }
+.vv-remote-vendor-section-heading .vv-remote-vendor-count { padding: 6px 10px; border-radius: 99px; background: #f0f6f5; color: #56807f; font-size: 11px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.vv-remote-vendor-section-intro { margin: 8px 0 18px; }
+.vv-remote-vendor-listing { min-height: 88px; border-color: #e7eeee; background: #fbfcfc; text-align: left; cursor: pointer; }
+.vv-remote-vendor-listing:hover { border-color: #a9cdca; background: #f6fbfa; }
+.vv-remote-vendor-listing-icon { background: #e8f3f1; color: #3d7778; }
+.vv-remote-vendor-listing-arrow { color: #39777a; }
+.vv-remote-vendor-empty { display: flex; align-items: flex-start; gap: 14px; color: #729092; line-height: 1.5; }
+.vv-remote-vendor-empty strong { color: #35515b; font-size: 14px; }
+.vv-remote-vendor-empty p { margin: 4px 0 0; font-size: 13px; }
+.vv-remote-vendor-facts { margin-top: 18px; }
+.vv-remote-vendor-facts > div { align-items: flex-start; }
+.vv-remote-vendor-facts strong { max-width: 60%; }
+@media (min-width: 701px) {
+  .vv-remote-vendor-hero { grid-template-columns: minmax(0, 1fr) 280px; padding: 30px; }
+  .vv-remote-vendor-action { width: 280px; }
+}
+@media (max-width: 700px) {
+  .vv-remote-vendor-page { padding: 18px 14px 48px; }
+  .vv-remote-vendor-page-heading { gap: 16px; margin-bottom: 14px; }
+  .vv-remote-vendor-hero { padding: 22px 18px; }
+  .vv-remote-vendor-identity { align-items: flex-start; gap: 14px; }
+  .vv-remote-vendor-avatar { width: 58px; height: 58px; border-radius: 14px; font-size: 25px; }
+  .vv-remote-vendor-hero h1 { font-size: 24px; }
+  .vv-remote-vendor-action { padding: 16px; }
+  .vv-remote-vendor-content { grid-template-columns: 1fr; gap: 14px; margin-top: 14px; }
+  .vv-remote-vendor-main { gap: 14px; }
+  .vv-remote-vendor-about-story, .vv-remote-vendor-offerings, .vv-remote-vendor-about { padding: 21px; }
+}
