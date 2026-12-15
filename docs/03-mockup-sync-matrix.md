@@ -220,9 +220,14 @@ The matrix statuses above measure screen coverage. With `VITE_API_BASE_URL`, web
 | Agents (F-AGT-01, F-AGT-05, F-AGT-07) | Assigned leads, activities, dated follow-up feeds (up to 100; no completion state), performance and admin oversight; native agents land in an agent workspace with role-specific navigation and profile links, and can access assigned leads, activities and performance through the API | Admins can assign tasks to agents through leads; web and native agents can view and update up to 100 assigned tasks. Native admin oversight, assisted onboarding and commissions remain unavailable. Web agent account deletion records a data request; fulfilment is not automated. Privileged sign-in depends on backend configuration and MFA. |
 | Admin (F-ADM-01, F-ADM-04 to F-ADM-08) | Queue counts, cases, audit, reports, settings, configuration decisions, role catalog and reason-audited staff-role assignments by user ID | Detailed analytics, user directory, account-state management and runtime maintenance behavior remain. Privileged sign-in is blocked until MFA is defined. |
 | Messaging (F-MSG-01 and F-MSG-02) | Public vendor profile starts a conversation; list/detail/send on both apps, contact-share consent grant/revoke, server-masked contact details | Real-time delivery and richer linked-transaction chat remain. |
-| Payment records (F-PAY-01 and F-PAY-02) | Purchase-order and contract detail screens show history and allow eligible parties to add informational Mode A / B records; both clients validate amounts using the same exact minor-unit conversion. Native customer activity shows history and supports Mode B entry for eligible orders and contracts. | Native vendor-side Mode A, booking and accepted-terms records need client entry points. Phase 2 checkout, wallet, refunds and payout demos must not represent live Phase 1 payment processing. |
+| Payment records (F-PAY-01 and F-PAY-02) | Purchase-order and contract detail screens show informational records on web and mobile; booking detail also supports records for service-listing bookings. Native supports Mode B for customers and Modes A and B for vendors on eligible orders, contracts and both booking sources. | Web and mobile transaction-booking records and all clients' accepted-terms records need entry points. Phase 2 checkout, wallet, refunds and payout demos must not represent live Phase 1 payment processing. |
 
 ## Change Log
+
+| Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
+|---|---|---|---|
+| 2026-12-15 14:13 | Amit | Modified: booking payment-record coverage | Connect service-listing bookings to the shared payment-record API. |
+| 2026-12-15 14:06 | Amit | Modified: native payment-record coverage | Record booking entry points and vendor receipt selection. |
 
 | Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
 |---|---|---|---|

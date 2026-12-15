@@ -12,9 +12,14 @@ Vendor Profile includes Subscription & plans, showing the selected business's re
 2. Copy `.env.example` to `.env.local` and set `EXPO_PUBLIC_API_BASE_URL` to the backend's reachable `/v1` URL. A physical phone needs the development machine's LAN address; `localhost` points to the phone itself. Use HTTPS for deployed environments.
 3. Start the backend and run `npm start`. Open the project in a compatible Expo Go app or development build. Use `npm run android` or `npm run ios` for an emulator or simulator.
 
-The app displays a connection message when no API URL is configured. Discovery depends on live market and listing data in the backend; an empty market is not demo content. In customer activity, order and contract details also show informational payment records and allow Mode B records when the transaction is eligible. Booking and accepted-terms payment entry points are not yet available in native.
+The app displays a connection message when no API URL is configured. Discovery depends on live market and listing data in the backend; an empty market is not demo content. Eligible bookings, orders and contracts show informational payment records; customers can add Mode B records and vendors can add Mode A or B records. Accepted-terms payment entry points are not yet available in native.
 
 ## Change Log
+
+| Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
+|---|---|---|---|
+| 2026-12-15 14:13 | Amit | Modified: booking payment records | Document service-listing booking support. |
+| 2026-12-15 14:06 | Amit | Modified: payment-record entry points | Document transaction booking support and vendor receipt selection. |
 
 | Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
 |---|---|---|
