@@ -184,8 +184,31 @@ describe("DiscoverService.search", () => {
     expect(page.items[0].price.state).toBe("on_request");
     const sql = h.query.mock.calls[3][0] as string;
     expect(sql).toContain("content_state = 'approved'");
+    expect(sql).toContain("FROM account_holds AS h");
+    expect(sql).toContain("h.released_at IS NULL");
+    expect(sql).toContain("h.target_id = l.id");
     // plan tier and sponsorship are not ranking signals (GM-21, GM-22)
     expect(sql).not.toMatch(/subscription|plan_tier|sponsor/i);
+  });
+
+  it("matches listing categories and subcategories in a text search", async () => {
+    const h = harness();
+    live(h, [{ countryCode: "IN", enabled: true }]);
+    h.query.mockResolvedValueOnce(result([{
+      id: "l1", title: "Bathroom fittings installation", listing_type: "service",
+      category_id: "cat1", category_name: "Plumbing", vendor_id: "v1",
+      vendor_name: "Local repairs", roles: ["SERVICE_PROVIDER"],
+      price_on_request: true, price_min_minor: null, price_max_minor: null,
+      price_currency: null, price_unit: null, instant_booking_enabled: false,
+      coverage_rank: 1, title_hit: false, description_hit: false, vendor_hit: false,
+      category_hit: true, subcategory_hit: false,
+    }]));
+    const page = await h.service.search(query({ q: "plumbing" }));
+    expect(page.items[0].matchedOn).toContain("category");
+    const [sql, values] = h.query.mock.calls[3];
+    expect(sql).toContain("search_category.name ILIKE");
+    expect(sql).toContain("search_subcategory.name");
+    expect(values).toContain("%plumbing%");
   });
 
   it("includes vendor.city when the query returns a city_name", async () => {

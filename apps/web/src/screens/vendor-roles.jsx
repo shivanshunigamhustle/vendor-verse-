@@ -22,9 +22,14 @@ function DocsNeeded({ docs }) {
 /* ================= VENDOR: my roles ================= */
 export function VendorRoles() {
   const nav = useNav()
-  const v = useMyVendor()
+  const mockVendor = useMyVendor()
   const { patchVendor, notify, toast } = useApp()
   const remote = authService.isRemote
+  const [vendors, setVendors] = useState([])
+  const [vendorId, setVendorId] = useState('')
+  const [vendorsLoading, setVendorsLoading] = useState(remote)
+  const [vendorsError, setVendorsError] = useState('')
+  const v = remote ? vendors.find((vendor) => vendor.id === vendorId) : mockVendor
   const [remoteRoles, setRemoteRoles] = useState([])
   const [catalogue, setCatalogue] = useState(remote ? [] : mockRoleCatalogue())
   const [loading, setLoading] = useState(remote)
@@ -32,18 +37,35 @@ export function VendorRoles() {
   const [error, setError] = useState('')
 
   useEffect(() => {
+    if (!remote) return undefined
+    let active = true
+    authService.listMyVendors().then((result) => {
+      if (!active) return
+      if (!result.ok) setVendorsError(result.message || 'Could not load your businesses.')
+      else {
+        const items = result.vendors || []
+        setVendors(items)
+        setVendorId(items.find((vendor) => vendor.id === mockVendor?.id)?.id || items[0]?.id || '')
+      }
+    }).catch(() => { if (active) setVendorsError('Could not load your businesses.') }).finally(() => { if (active) setVendorsLoading(false) })
+    return () => { active = false }
+  }, [remote])
+
+  useEffect(() => {
     if (!remote || !v) return undefined
     let active = true
-    setLoading(true); setError('')
+    setLoading(true); setError(''); setRemoteRoles([])
     Promise.all([authService.listVendorRoles(v.id), authService.listVendorRoleCatalogue()]).then(([mine, all]) => {
       if (!active) return
       if (!mine.ok) setError(mine.message)
       else if (!all.ok) setError(all.message)
       else { setRemoteRoles(mine.roles); setCatalogue(all.roles) }
-    }).finally(() => { if (active) setLoading(false) })
+    }).catch(() => { if (active) setError('Could not load vendor roles.') }).finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [remote, v?.id])
 
+  if (vendorsLoading) return <Screen title="Vendor roles" back={false}><p role="status">Loading your businesses…</p></Screen>
+  if (vendorsError) return <Screen title="Vendor roles" back={false}><Banner tone="red">{vendorsError}</Banner></Screen>
   if (!v) return <Screen title="Vendor roles" back={false}><EmptyState icon={ShieldCheck} title="No vendor organization yet" body="Create an organization first, then add the roles it plays." action={<Button onClick={() => nav.go('v_register_type')}>Become a vendor</Button>} /></Screen>
 
   const roles = remote
@@ -85,8 +107,9 @@ export function VendorRoles() {
   }
 
   return (
-    <Screen title="Vendor roles" subtitle={v.name}>
+    <Screen title="Vendor roles" subtitle={v.name || v.tradingName || v.legalName} back={false}>
       <div className="mx-auto w-full max-w-3xl space-y-3">
+        {remote && vendors.length > 1 && <Select label="Business" value={vendorId} onChange={(event) => setVendorId(event.target.value)} options={vendors.map((vendor) => ({ value: vendor.id, label: vendor.tradingName || vendor.legalName || vendor.id }))} />}
         <Banner tone="blue" title="Roles are verified one by one">A role appears on your public profile and in role filters only after a reviewer verifies it. You submit only the documents your roles require.</Banner>
         {error && <Banner tone="red" title="Roles request failed">{error}</Banner>}
         {loading && <p className="text-sm text-ink-500">Loading roles…</p>}

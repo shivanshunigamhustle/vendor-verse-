@@ -12,14 +12,15 @@
  *    updated RFQs, and says so when there are more.
  */
 import { useCallback, useEffect, useState } from 'react'
-import { AlertTriangle, BarChart3, CalendarCheck, Check, ChevronRight, ClipboardList, Clock, FileText, MessageCircle, Package, Plus, Receipt, Send, ShieldCheck, Star, Store, UserRound } from 'lucide-react'
+import { AlertTriangle, BarChart3, CalendarCheck, Check, ChevronRight, FileText, MessageCircle, Package, Plus, Send, ShieldCheck, Store, UserRound } from 'lucide-react'
 import { Badge, Button, Card, EmptyState, Screen, Stat, StatusBadge, cx } from '../ui.jsx'
-import { Links, Page } from './blocks.jsx'
+import { Links } from './blocks.jsx'
 import { useApp } from '../store.jsx'
 import { useNav } from '../nav.jsx'
 import { authService } from '../services/authService.js'
 import { ErrorBox, useLoad } from './remote-discovery.jsx'
 import { VendorWorkspace } from './vendor.jsx'
+import { CustomerDashboardContent } from './customer-dashboard.jsx'
 
 export const QUOTE_LOOKUP_LIMIT = 25
 const LISTING_STATUS = [
@@ -220,46 +221,20 @@ async function loadCustomerDashboard() {
   return { ok: true, bookings: bookings.bookings, rfqs: rfqs.rfqs, orders: orders.purchaseOrders, contracts: contracts.contracts }
 }
 
-const CUSTOMER_STAT_ITEMS = [
-  { key: 'bookings', label: 'Open bookings', icon: Clock, count: (d) => (d.bookings || []).filter((b) => OPEN_BOOKING_STATES.includes(b.state)).length, go: (nav) => nav.go('c_activity', { tab: 'bookings' }) },
-  { key: 'rfqs', label: 'Active RFQs', icon: ClipboardList, count: (d) => (d.rfqs || []).filter((r) => r.state === 'open').length, go: (nav) => nav.go('c_activity', { tab: 'rfqs' }) },
-  { key: 'orders', label: 'Purchase orders', icon: Receipt, count: (d) => (d.orders || []).length, go: (nav) => nav.go('c_orders') },
-  { key: 'contracts', label: 'Contracts', icon: FileText, count: (d) => (d.contracts || []).length, go: (nav) => nav.go('c_activity', { tab: 'contracts' }) },
-]
-
 export function RemoteCustomerDashboard() {
-  const nav = useNav()
   const { me } = useApp()
-  const load = useCallback(() => loadCustomerDashboard(), [])
-  const dash = useLoad(load, [load])
-  const d = dash.data
-  const actions = [
-    [ClipboardList, 'Request a quotation', 'Services or goods', 'c_rfq_new'],
-    [Store, 'Find a supplier', 'Suppliers and manufacturers', 'c_explore_suppliers'],
-    [Star, 'My reviews', 'Ratings you have given', 'c_reviews'],
-    [UserRound, 'Edit profile', 'Name, photo and contact details', 'c_profile_edit'],
-  ]
-  return <Page title="Dashboard" subtitle={`Welcome back, ${me?.name || 'Customer'}`} back={false} scrollClass="vv-customer-dashboard-scroll">
-    <div className="vv-cdash">
-      {dash.error && <ErrorBox message={dash.error} onRetry={dash.reload} />}
-      {!dash.error && <section className="vv-cdash-activity"><div className="vv-cdash-section-head"><div><h2>Account activity</h2><p>Keep track of your requests and orders</p></div></div><div aria-label="Your activity" aria-busy={dash.loading && !d ? 'true' : undefined} className="vv-cdash-stats">
-        {CUSTOMER_STAT_ITEMS.map(({ key, label, icon: Icon, count, go }) => (
-          <button key={key} type="button" onClick={() => go(nav)} className="vv-cdash-stat">
-            <span className="vv-cdash-stat-icon"><Icon size={18} /></span>
-            <span className="vv-cdash-stat-value">{d ? count(d) : <span className="vv-sk-bar vv-cdash-stat-sk" aria-hidden="true" />}</span>
-            <span className="vv-cdash-stat-label">{label}</span>
-          </button>
-        ))}
-      </div></section>}
-      <section className="vv-cdash-actions-panel"><div className="vv-cdash-section-head"><div><h2>Quick actions</h2><p>Pick up where you left off</p></div></div><div className="vv-cdash-actions">
-        {actions.map(([Icon, title, desc, id]) => (
-          <button key={id} type="button" onClick={() => nav.go(id)} className="vv-cdash-action">
-            <span className="vv-cdash-action-icon"><Icon size={22} /></span>
-            <span className="vv-cdash-action-text"><b>{title}</b><small>{desc}</small></span>
-            <ChevronRight size={18} className="vv-cdash-action-arrow" />
-          </button>
-        ))}
-      </div></section>
-    </div>
-  </Page>
+  const dash = useLoad(loadCustomerDashboard, [])
+  const data = dash.data
+  const counts = data && {
+    bookings: (data.bookings || []).filter((booking) => OPEN_BOOKING_STATES.includes(booking.state)).length,
+    rfqs: (data.rfqs || []).filter((rfq) => rfq.state === 'open').length,
+    orders: (data.orders || []).length,
+    contracts: (data.contracts || []).length,
+  }
+  return <CustomerDashboardContent
+    name={me?.name}
+    counts={counts}
+    loading={dash.loading && !data}
+    error={dash.error && <ErrorBox message={dash.error} onRetry={dash.reload} />}
+  />
 }

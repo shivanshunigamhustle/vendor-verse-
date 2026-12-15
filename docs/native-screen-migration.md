@@ -1,6 +1,6 @@
 # Native app migration inventory
 
-The user selected `apps/native` (React Native/Expo) as the Android and iOS destination and `apps/mobile` as the existing screen reference. Each registered mockup screen is listed below so it can be assessed and migrated. A mockup screen may contain sample data or later-phase/open scope; its presence does not authorize implementing that scope. The feature spec and decisions log remain authoritative.
+The user selected `apps/native` (React Native/Expo) as the Android and iOS destination and `apps/mobile` as the existing screen reference. The native agent follow-up page displays up to 100 recorded dated activities; completion is not tracked. Each registered mockup screen is listed below so it can be assessed and migrated. A mockup screen may contain sample data or later-phase/open scope; its presence does not authorize implementing that scope. The feature spec and decisions log remain authoritative.
 
 `Partial` identifies a related native flow, not complete parity. `Not assessed` means no screen-by-screen comparison has been completed, not necessarily that no related native UI exists. Several mockup IDs represent states of one native screen.
 
@@ -19,7 +19,7 @@ The user selected `apps/native` (React Native/Expo) as the Android and iOS desti
 | `c_home` | customer | Home | Partial - native home introduces industries and shows a role-filtered grid of live vendors with labeled category artwork, with a shared location and notification header. |
 | `c_location` | customer | Country · state · city picker | Not assessed |
 | `c_location_wait` | customer | City not live — waitlist | Not assessed |
-| `c_categories` | customer | All industries & categories | Not assessed |
+| `c_categories` | customer | All industries & categories | Partial - native directory supports grid and list browsing with loading placeholders |
 | `c_cat_suggest` | customer | Suggest a category | Not assessed |
 | `c_dash` | customer | My dashboard | Partial - native dashboard shortcuts |
 | `c_listing_trade` | customer | Supplier listing — trade details | Not assessed |
@@ -39,7 +39,7 @@ The user selected `apps/native` (React Native/Expo) as the Android and iOS desti
 | `c_listing` | customer | Listing detail | Partial - native listing detail |
 | `c_listing_nodata` | customer | Listing — missing data labels | Not assessed |
 | `c_vendor` | customer | Vendor profile | Partial - native vendor profile |
-| `c_saved` | customer | Favorites & compare (3) | Not assessed |
+| `c_saved` | customer | Favorites & compare (3) | Partial - native saved vendors support search, profile access and removal; comparison is unavailable |
 | `c_activity` | customer | Activity: bookings & RFQs | Partial - native activity |
 | `c_book_new` | customer | Request a booking | Partial - one-off booking |
 | `c_booking` | customer | Booking detail & timeline | Partial - customer booking detail |
@@ -77,11 +77,11 @@ The user selected `apps/native` (React Native/Expo) as the Android and iOS desti
 | `v_areas` | vendor | Service areas | Partial - native city and pincode coverage |
 | `v_avail` | vendor | Availability | Partial - native weekly hours and capacity; multi-range schedules read-only |
 | `v_work` | vendor | Work: bookings & RFQs | Partial - direct bookings only |
-| `v_booking` | vendor | Booking request & actions | Partial - direct booking actions |
+| `v_booking` | vendor | Booking request & actions | Partial - direct and accepted-quote bookings with supported vendor actions; modifications and cancellation remain |
 | `v_booking_mod` | vendor | Booking — change requested | Not assessed |
 | `v_rfq` | vendor | Submit / revise quotation | Partial - native requests and supported quotes; multi-line revisions need web |
-| `v_sub` | vendor | Subscription & billing events | Not assessed |
-| `v_plans` | vendor | Compare plans (sample) | Not assessed |
+| `v_sub` | vendor | Subscription & billing events | Partial - native shows the selected business's subscription and lead usage; billing events are unavailable. |
+| `v_plans` | vendor | Compare plans (sample) | Partial - native displays the live plan catalog and entitlements; paid checkout is unavailable. |
 | `v_sponsor` | vendor | Sponsored visibility | Not assessed |
 | `v_reviews` | vendor | Customer reviews | Partial - native published reviews and responses |
 | `v_cases` | vendor | Moderation & appeals | Not assessed |
@@ -92,7 +92,7 @@ The user selected `apps/native` (React Native/Expo) as the Android and iOS desti
 | `v_public` | vendor | Public profile & trust | Not assessed |
 | `v_contract` | vendor | Contract — respond, counter, sign | Not assessed |
 | `v_payouts` | vendor | Earnings, payouts & commission | Not assessed |
-| `v_checkout` | vendor | Plan checkout — tax, coupon, proration | Not assessed |
+| `v_checkout` | vendor | Plan checkout — tax, coupon, proration | Partial - native explains checkout is unavailable and returns to plans; no payment or plan change occurs. |
 | `v_checkout_down` | vendor | Plan change — scheduled downgrade | Not assessed |
 | `v_refunds` | vendor | Refund requests & bank verification | Not assessed |
 | `a_home` | agent | Home & pipeline | Partial - native sales dashboard with linked pipeline metrics, conversion progress, recent lead updates and work shortcuts |
@@ -154,7 +154,7 @@ The user selected `apps/native` (React Native/Expo) as the Android and iOS desti
 | `ui_states` | shared | Loading, empty, error & other states | Not assessed |
 | `team` | customer | Business team & roles | Not assessed |
 | `c_reviews` | customer | My reviews (given & pending) | Not assessed |
-| `a_tasks` | agent | Assigned onboarding tasks | Not assessed |
+| `a_tasks` | agent | Assigned onboarding tasks | Partial - native lists and updates admin-assigned tasks; limited to 100. |
 | `a_perms` | agent | What agents can and cannot do | Partial - native permission boundaries; individual grants are not displayed |
 | `ad_country` | admin | Country packs | Not assessed |
 | `b_eligibility` | business | Business account — owner eligibility (3+ yrs, registered) | Not assessed |
@@ -178,6 +178,15 @@ The user selected `apps/native` (React Native/Expo) as the Android and iOS desti
 
 | Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
 |---|---|---|---|
+| 2026-12-15 13:04 | Amit | Modified: vendor and agent plan access | Add plan selection and plan review from agent lead details; activation remains unavailable. |
+| 2026-12-15 13:01 | Amit | Modified: native checkout assessment | Record the checkout-unavailable page in the plan flow. |
+| 2026-12-15 13:00 | Amit | Modified: subscription and plan screen assessments | Record live native plan and subscription reads and their limits. |
+| 2026-12-15 10:21 | Amit | Modified: assigned onboarding tasks | Track live task completion. |
+| 2026-12-15 10:09 | Amit | Modified: agent follow-up assessment | Record the live follow-up activity feed. |
+| 2026-12-14 12:02 | Amit | Modified: native favorites | Improve saved business navigation and search while tracking the comparison gap. |
+| 2026-12-14 11:26 | Amit | Modified: native vendor bookings | Connect accepted-quote bookings and their vendor actions. |
+| 2026-12-14 10:47 | Amit | Modified: native category directory loading | Show placeholders for industry and category data. |
+| 2026-12-14 10:19 | Amit | Modified: vendor transaction payment records | Connect native purchase orders and contracts to the existing payment API. |
 | 2026-12-12 12:04 | Amit | Removed: agent profile performance link | Performance remains available from its own tab. |
 | 2026-12-12 12:01 | Amit | Modified: native account settings | Track session, notification preference and data-request controls. |
 | 2026-12-12 11:38 | Amit | Modified: native agent performance | Track conversion and follow-up presentation. |

@@ -582,6 +582,7 @@ export function RemoteExplore({ params = {}, supplierOnly = false }) {
               {resultCount > 0 && <span className="vv-explore-results-count">{resultCount}</span>}
             </div>
           </div>
+          {supplierOnly && <p className="vv-supplier-shop-description">Discover suppliers and find products for your business.</p>}
           {!supplierOnly && (
             <div className="vv-explore-mode-tabs" role="tablist" aria-label="Search view">
               {EXPLORE_MODES.map((item) => {

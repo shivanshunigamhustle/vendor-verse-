@@ -86,7 +86,7 @@ export const SCREENS = Object.fromEntries([
   R('v_perf', live(RPF.RemoteVendorPerformance, V.Performance), 'vendor', 'Performance reports', ['FR-13']),
   R('v_reviews', V.VendorReviews, 'vendor', 'Customer reviews', ['FR-11']),
   R('v_more', V.VendorMore, 'vendor', 'More', ['FR-02'], { tab: true }),
-  R('v_profile', live(RVA.RemoteVendorProfile, V.VendorProfile), 'vendor', 'Business profile & plan', ['FR-03', 'FR-14']),
+  R('v_profile', live(RVA.RemoteVendorProfile, V.VendorProfile), 'vendor', 'Business profile', ['FR-03', 'FR-14']),
 
   // ---- sales agent ----
   R('a_home', live(RAG.RemoteAgentHome, A.AgentHome), 'agent', 'Home & pipeline', ['FR-12'], { tab: true, bar: 'brand-dark' }),
@@ -231,7 +231,6 @@ export const SCREENS = Object.fromEntries([
   R('ad_geo', ACC.GeoManager, 'admin', 'Geo rollout manager'),
   R('ad_taxonomy', live(RAD.RemoteAdminTaxonomy, ACC.AdminTaxonomy), 'admin', 'Taxonomy builder'),
   R('ad_cat_new', live(RAD.RemoteAdminTaxonomy, ACC.AdminCatNew), 'admin', 'Create category'),
-  R('ad_company', BZ.AdminCompany, 'admin', 'Company verification queue'),
   R('ad_plans', live(RAD.RemoteAdminPlans, BZ.AdminPlans), 'admin', 'Plans & entitlements'),
   R('ad_sponsored', live(RAD.RemoteAdminSponsored, BZ.AdminSponsored), 'admin', 'Sponsored campaigns'),
   R('ad_subs', live(RAD.RemoteAdminSubscriptions, BZ.AdminSubs), 'admin', 'Subscriptions'),

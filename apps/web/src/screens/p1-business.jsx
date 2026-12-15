@@ -131,4 +131,4 @@ export function Fees() {
   </Page>
 }
 
-export { BizEligibility, BizRegister, BizCompany, BizHome, BizServices, BizMessages, BizMore, BizNetwork, BizProfile, AdminCompany } from './biz-screens.jsx'
+export { BizEligibility, BizRegister, BizCompany, BizHome, BizServices, BizMessages, BizMore, BizNetwork, BizProfile } from './biz-screens.jsx'

@@ -7,9 +7,10 @@ const allowed = {
   contract: ['active', 'completed', 'closed'],
 }
 
-export default function PaymentRecords({ parentType, parentId, state, token, request }) {
+export default function PaymentRecords({ parentType, parentId, state, token, request, vendor = false }) {
   const [items, setItems] = useState([]), [loading, setLoading] = useState(true)
   const [error, setError] = useState(''), [version, setVersion] = useState(0), [saving, setSaving] = useState(false)
+  const [mode, setMode] = useState('B')
   const [amount, setAmount] = useState(''), [currency, setCurrency] = useState(''), [status, setStatus] = useState(''), [reference, setReference] = useState('')
   useEffect(() => {
     let active = true
@@ -25,7 +26,7 @@ export default function PaymentRecords({ parentType, parentId, state, token, req
     if (!valid || saving) return
     setSaving(true); setError('')
     try {
-      await request('/payment-records', token, 'POST', { parentType, parentId, mode: 'B', amountMinor: minor, currency: currency.trim().toUpperCase(), status: status.trim(), ...(reference.trim() ? { externalReference: reference.trim() } : {}) })
+      await request('/payment-records', token, 'POST', { parentType, parentId, mode, amountMinor: minor, currency: currency.trim().toUpperCase(), status: status.trim(), ...(reference.trim() ? { externalReference: reference.trim() } : {}) })
       setAmount(''); setStatus(''); setReference(''); setVersion(n => n + 1)
     } catch (e) { setError(e.message) } finally { setSaving(false) }
   }

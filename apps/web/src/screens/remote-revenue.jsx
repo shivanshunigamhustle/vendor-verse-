@@ -59,7 +59,7 @@ export function RemoteSubscription() {
   return <Screen title="My subscription">
     <VendorPicker vendor={vendor} />
     {vendor.vendorId && <><ReadState value={sub} /><ReadState value={usage} />
-      {!sub.loading && !sub.error && (current ? <Card><h2 className="text-lg font-bold">{current.planName}</h2><p>Status: {current.state}</p><p>Current period: {stamp(current.currentPeriodStart)} to {stamp(current.currentPeriodEnd)}</p>{current.graceEndsAt && <p>Grace ends: {stamp(current.graceEndsAt)}</p>}</Card> : <EmptyState title="No subscription" body="No active or previous subscription is recorded for this vendor." />)}
+      {!sub.loading && !sub.error && (current ? <Card><h2 className="text-lg font-bold">{current.planName}</h2><p>Status: {current.state}</p><p>Current period: {stamp(current.currentPeriodStart)} to {stamp(current.currentPeriodEnd)}</p>{current.graceEndsAt && <p>Grace ends: {stamp(current.graceEndsAt)}</p>}</Card> : <EmptyState title="Free access" body="No paid subscription is recorded. Free access is available." />)}
       <Section title="Lead usage">{usage.data?.items?.map((row) => <Card key={row.periodStart}><b>{row.leadCount} leads</b><p className="text-xs text-ink-500">{stamp(row.periodStart)} to {stamp(row.periodEnd)}</p></Card>)}{usage.data?.items?.length === 0 && <p className="text-sm text-ink-500">No usage periods recorded.</p>}</Section>
       <Button full variant="secondary" onClick={() => nav.go('v_plans')}>View plans</Button>
       <Button full variant="secondary" onClick={() => nav.go('invoice')}>View invoices</Button>
@@ -68,18 +68,21 @@ export function RemoteSubscription() {
 }
 
 export function RemotePlans() {
+  const nav = useNav()
   const [state, setState] = useState({ loading: true, data: null, error: '' })
   useEffect(() => { authService.apiRequest('/plans', { publicRead: true }).then((result) => setState(result.ok ? { loading: false, data: result.data, error: '' } : { loading: false, data: null, error: errText(result) })) }, [])
   return <Screen title="Plans" subtitle="Configured plan catalog">
-    <Banner tone="blue">Checkout is unavailable until billing, tax and plan terms are approved.</Banner>
+    <Banner tone="blue" title="Free access available">Paid plans are optional. Checkout is not available yet.</Banner>
     <ReadState value={state} />
-    {state.data?.items?.map((plan) => <Card key={plan.id}><h2 className="text-lg font-bold">{plan.name}</h2><p>{money(plan.priceMinor, plan.currency)}{plan.billingInterval ? ` / ${plan.billingInterval}` : ''}</p><div className="mt-2 text-sm">{Object.entries(plan.entitlements || {}).map(([key, value]) => <p key={key}>{key}: {JSON.stringify(value)}</p>)}</div></Card>)}
+    {state.data?.items?.map((plan) => <Card key={plan.id}><h2 className="text-lg font-bold">{plan.name}</h2><p>{money(plan.priceMinor, plan.currency)}{plan.billingInterval ? ` / ${plan.billingInterval}` : ''}</p><div className="mt-2 text-sm">{Object.entries(plan.entitlements || {}).map(([key, value]) => <p key={key}>{key}: {JSON.stringify(value)}</p>)}</div><Button className="mt-3" onClick={() => nav.go('v_checkout', { plan: plan.name })}>Choose {plan.name}</Button></Card>)}
     {state.data?.items?.length === 0 && <EmptyState title="No plans configured" body="Plans will appear after an administrator activates them." />}
+    <Button full variant="secondary" onClick={() => nav.go('v_sub')}>View my subscription</Button>
   </Screen>
 }
 
 export function RemoteCheckoutUnavailable() {
-  return <Screen title="Plan checkout"><Banner tone="amber" title="Checkout unavailable">Plan pricing, tax and the billing provider are still being decided. No subscription has been changed.</Banner></Screen>
+  const nav = useNav()
+  return <Screen title="Plan checkout"><Banner tone="amber" title="Checkout unavailable">Free access is available. Paid checkout is not available yet, and no subscription has been changed.</Banner><Button full variant="secondary" onClick={() => nav.go('v_plans')}>Back to plans</Button><Button full variant="secondary" onClick={() => nav.go('v_sub')}>View my subscription</Button></Screen>
 }
 
 export function RemoteSponsor() {

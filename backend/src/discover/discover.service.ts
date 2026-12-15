@@ -66,6 +66,8 @@ interface SearchRow {
   title_hit: boolean;
   description_hit: boolean;
   vendor_hit: boolean;
+  category_hit: boolean;
+  subcategory_hit: boolean;
 }
 
 const COVERAGE_BY_RANK: Record<number, CoverageLevel> = {
@@ -196,12 +198,16 @@ export class DiscoverService {
     let titleHit = "false";
     let descriptionHit = "false";
     let vendorHit = "false";
+    let categoryHit = "false";
+    let subcategoryHit = "false";
     if (query.q) {
       const pattern = bind(likePattern(query.q));
       titleHit = `l.title ILIKE ${pattern}`;
       descriptionHit = `COALESCE(l.description, '') ILIKE ${pattern}`;
       vendorHit = `COALESCE(vp.trading_name, v.legal_name, '') ILIKE ${pattern}`;
-      where.push(`(${titleHit} OR ${descriptionHit} OR ${vendorHit})`);
+      categoryHit = `search_category.name ILIKE ${pattern}`;
+      subcategoryHit = `COALESCE(search_subcategory.name, '') ILIKE ${pattern}`;
+      where.push(`(${titleHit} OR ${descriptionHit} OR ${vendorHit} OR ${categoryHit} OR ${subcategoryHit})`);
     }
     if (query.industryId) {
       where.push(`cat.industry_id = ${bind(query.industryId)}::uuid`);
@@ -267,14 +273,18 @@ export class DiscoverService {
                ${coverage} AS coverage_rank,
                (${titleHit}) AS title_hit,
                (${descriptionHit}) AS description_hit,
-               (${vendorHit}) AS vendor_hit
+               (${vendorHit}) AS vendor_hit,
+               (${categoryHit}) AS category_hit,
+               (${subcategoryHit}) AS subcategory_hit
         ${LISTING_ELIGIBLE_JOINS}
         JOIN categories AS cat ON cat.id = l.category_id
+        JOIN category_config_versions AS search_category ON search_category.category_id = cat.id AND search_category.version_number = cat.current_version
+        LEFT JOIN subcategories AS search_subcategory ON search_subcategory.id = l.subcategory_id
         LEFT JOIN vendor_profiles AS vp ON vp.vendor_id = v.id
         WHERE ${where.join("\n          AND ")}
       ) AS matches
       WHERE coverage_rank IS NOT NULL
-      ORDER BY coverage_rank, title_hit DESC, vendor_hit DESC, updated_at DESC, id
+      ORDER BY coverage_rank, title_hit DESC, vendor_hit DESC, category_hit DESC, subcategory_hit DESC, updated_at DESC, id
       LIMIT ${bind(limit + 1)} OFFSET ${bind(offset)}`;
 
     const result = await this.database.query<SearchRow>(sql, values);
@@ -302,6 +312,8 @@ export class DiscoverService {
           ...(row.title_hit ? ["title"] : []),
           ...(row.description_hit ? ["description"] : []),
           ...(row.vendor_hit ? ["vendor"] : []),
+          ...(row.category_hit ? ["category"] : []),
+          ...(row.subcategory_hit ? ["subcategory"] : []),
         ],
       })),
     };

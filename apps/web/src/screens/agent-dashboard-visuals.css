@@ -453,6 +453,40 @@
 .vv-agent-profile-settings button { padding-top: 8px; padding-bottom: 8px; }
 .vv-agent-profile { padding-bottom: 8px; }
 .vv-agent-profile-edit-page, .vv-agent-permissions { max-width: 1100px; }
+
+/* Home dashboard: consistent spacing and readable, responsive cards. */
+.vv-agent-reference-dashboard { padding: 30px clamp(18px, 3vw, 36px) 40px; }
+.vv-agent-reference-dashboard .vv-admin-reference-heading { align-items: flex-end; gap: 20px; margin-bottom: 26px; }
+.vv-agent-reference-dashboard .vv-admin-reference-heading h1 { font-size: clamp(26px, 2.2vw, 32px); line-height: 1.15; }
+.vv-agent-reference-dashboard .vv-admin-reference-heading p { margin: 7px 0 0; color: #647b96; font-size: 13px; }
+.vv-agent-reference-dashboard .vv-admin-reference-kpis { gap: 14px; margin-bottom: 20px; }
+.vv-agent-reference-dashboard .vv-admin-reference-kpis > * { min-width: 0; min-height: 132px; padding: 18px !important; border-radius: 16px; text-align: left; }
+.vv-agent-reference-dashboard .vv-admin-reference-kpis > * > p:nth-child(2) { margin-top: 12px; font-size: 26px; }
+.vv-agent-reference-dashboard .vv-admin-reference-kpis > * > p:last-child { margin-top: 8px; color: #6b8099; }
+.vv-agent-reference-dashboard .vv-admin-reference-grid { grid-template-columns: minmax(0, 1.9fr) minmax(260px, 1fr); gap: 18px; }
+.vv-agent-reference-dashboard .vv-admin-reference-panel { min-width: 0; border-radius: 16px; overflow: hidden; }
+.vv-agent-reference-dashboard .vv-admin-reference-panel-head { padding: 20px 22px; }
+.vv-agent-reference-dashboard .vv-admin-reference-panel h2 { font-size: 16px; }
+.vv-agent-reference-dashboard .vv-admin-reference-panel-head p { margin-top: 5px; }
+.vv-agent-reference-dashboard .vv-admin-reference-table-head,
+.vv-agent-reference-dashboard .vv-admin-reference-row { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, .8fr) minmax(100px, .8fr); gap: 14px; padding: 14px 22px; }
+.vv-agent-reference-dashboard .vv-admin-reference-table-head { background: #f8fbff; font-size: 10px; letter-spacing: .05em; }
+.vv-agent-reference-dashboard .vv-admin-reference-row { min-height: 58px; }
+.vv-agent-reference-dashboard .vv-admin-reference-row > :last-child { justify-self: start; max-width: 100%; white-space: normal; }
+.vv-agent-health-column .vv-agent-health-panel { width: 100%; padding: 22px !important; }
+.vv-agent-health-panel > div { margin-top: 25px; }
+@media (max-width: 1050px) {
+  .vv-agent-reference-dashboard .vv-admin-reference-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 620px) {
+  .vv-agent-reference-dashboard { padding: 20px 14px 28px; }
+  .vv-agent-reference-dashboard .vv-admin-reference-heading { align-items: flex-start; flex-direction: column; }
+  .vv-agent-reference-dashboard .vv-admin-reference-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .vv-agent-reference-dashboard .vv-admin-reference-kpis > * { min-height: 120px; padding: 14px !important; }
+  .vv-agent-reference-dashboard .vv-admin-reference-table-head { display: none; }
+  .vv-agent-reference-dashboard .vv-admin-reference-row { grid-template-columns: minmax(0, 1fr) auto; gap: 5px 12px; padding: 14px 16px; }
+  .vv-agent-reference-dashboard .vv-admin-reference-row > :last-child { grid-column: 2; grid-row: 1 / span 2; }
+}
 .vv-agent-profile-edit-card h2, .vv-agent-permissions h2 { font-size: 14px; font-weight: 800; }
 .vv-agent-profile-edit-card { padding: 20px !important; }
 .vv-agent-profile-edit-card > label { max-width: 680px; }

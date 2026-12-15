@@ -8,6 +8,8 @@ Status values: `Not started`, `In progress`, `In QA` (merged to `qa`, testing), 
 
 ## 1. Phase 1: launch scope (India, English and Hindi)
 
+Publication update (2026-12-15): active user, vendor and listing holds are checked by the publication checklist and public listing eligibility. Free access satisfies the subscription gate (D-029). Category-verification eligibility still needs defined policy; older stage notes below predate this update.
+
 ### 1.1 Stages
 
 Order follows the build order in [06-architecture-and-structure.md](06-architecture-and-structure.md) section 6. A stage is Done only when every module in it passes the feature definition of done (06 section 7) on `main`.
@@ -76,6 +78,11 @@ AI, enterprise procurement, cart checkout and more regions (D-014, awaiting conf
 - Branching and release steps are in [08-branching-and-release.md](08-branching-and-release.md).
 
 ## Change Log
+
+| Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
+|---|---|---|---|
+| 2026-12-15 12:50 | Amit | Modified: publication gate progress | Record hold enforcement and remaining policy-dependent gates. |
+| 2026-12-15 12:55 | Amit | Modified: free subscription access | Record the owner's decision and native subscription screen. |
 
 | Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
 |---|---|---|---|

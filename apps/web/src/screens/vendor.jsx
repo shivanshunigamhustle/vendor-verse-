@@ -1,11 +1,11 @@
-﻿import { UsageMeter } from './p1-depth.jsx'
+import { UsageMeter } from './p1-depth.jsx'
 import ProfilePicturePicker from './profile-picture-picker.jsx'
 import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   Package, CalendarCheck, FileText, IndianRupee, Plus, AlertTriangle, ChevronRight, Store, ShieldCheck, Clock, MessageCircle, Truck, Check, X, Briefcase, Building2,
   Upload, Wallet, BarChart3, Star, Settings, LogOut, MapPin, Boxes, CalendarClock, Crown, Download, Trash2, ImagePlus, Phone, TrendingUp, BadgeCheck, Minus, Info,
   LayoutDashboard, PanelLeftClose, PanelLeftOpen, Search, ChevronLeft, ChevronDown, Sun, Moon, UsersRound, MessageSquare, PackageCheck, UserRound,
-  Compass, Heart, Home, ClipboardList, ShieldAlert, ArrowLeft, ArrowRight, Globe, Menu, Send,
+  Compass, Heart, Home, ClipboardList, ShieldAlert, ArrowLeft, ArrowRight, ArrowLeftRight, Globe, Menu, Send,
 } from 'lucide-react'
 import { useApp } from '../store.jsx'
 import { useNav } from '../nav.jsx'
@@ -664,7 +664,7 @@ const VENDOR_NAV = [
   ['Overview', [[LayoutDashboard, 'Dashboard', 'v_dash'], [BarChart3, 'Analytics', 'v_perf']]],
   ['Business operations', [[Package, 'My listings', 'v_listings'], [Store, 'Supplier shop', 'v_explore'], [FileText, 'Quote requests', 'v_work'], [Package, 'Purchase orders', 'v_orders']]],
   ['Communication & trust', [[MessageCircle, 'Messages', 'messages'], [Star, 'Reviews & ratings', 'v_reviews'], [ShieldCheck, 'Verification', 'v_verify']]],
-  ['Account & preferences', [[Store, 'Account settings', 'v_more']]],
+  ['Account & preferences', [[Building2, 'Business profile', 'v_profile'], [BadgeCheck, 'Vendor roles', 'v_roles'], [Store, 'Account settings', 'v_more']]],
 ]
 
 /** Real listing count for the signed-in vendor (API mode only). No plan or limit is shown: there is no plan API and the limits are open CFG items. */
@@ -687,7 +687,7 @@ function useRemoteListingCount() {
 
 function VendorSidebar({ active, vendor, collapsed, onNavigate }) {
   const nav = useNav()
-  const { setMe, me, threads } = useApp()
+  const { setMe, me, threads, toast } = useApp()
   const businessSupplier = me.role === 'business'
   const unread = authService.isRemote ? 0 : (threads?.vendor || []).reduce((sum, thread) => sum + thread.unread, 0)
   const navRef = useRef(null)
@@ -726,7 +726,7 @@ function VendorSidebar({ active, vendor, collapsed, onNavigate }) {
         ))}
       </nav>
       <div className="vx-side-bottom">
-        <button type="button" className="vx-nav-item vx-switch-mode" title={collapsed ? "Switch to customer mode" : undefined} onClick={() => { setMe({ ...me, role: 'customer', name: me.customerName || me.name, buyerMode: false }); nav.reset('c_dash'); onNavigate?.() }}><UserRound size={16} /><span className="vx-lbl">Customer Mode</span><ChevronRight className="vx-switch-arrow" size={15} /></button>
+        <button type="button" className="vx-nav-item vx-switch-mode" title={collapsed ? "Switch to customer" : undefined} onClick={async () => { const switched = await authService.switchMode?.('CUSTOMER'); if (switched && !switched.ok) { toast(switched.message, 'warn'); return }; setMe({ ...me, role: 'customer', hasVendorAccount: me.hasVendorAccount || me.role === 'vendor', name: me.customerName || me.name, buyerMode: false }); nav.reset('c_dash'); onNavigate?.() }}><ArrowLeftRight size={16} aria-hidden="true" /><span className="vx-lbl">Switch to customer</span><ChevronRight className="vx-switch-arrow" size={15} aria-hidden="true" /></button>
         <div className="vx-side-user"><span className="vx-side-avatar">{initials}</span><div className="vx-lbl"><b>{displayName}</b><small>{businessSupplier ? 'Supplier' : 'Vendor'}</small></div></div>
         <button type="button" className="vx-nav-item vx-logout" title={collapsed ? 'Log out' : undefined} onClick={logout}><LogOut size={16} strokeWidth={1.85} /><span className="vx-lbl">Log out</span></button>
       </div>
@@ -765,9 +765,11 @@ export const CUSTOMER_WORKSPACE_IDS = [...CUSTOMER_NAV.flatMap(([, items]) => it
 
 function CustomerSidebar({ active, collapsed, onNavigate }) {
   const nav = useNav()
-  const { me, setMe, threads } = useApp()
+  const { me, setMe, threads, toast } = useApp()
   const unread = authService.isRemote ? 0 : (threads?.customer || []).reduce((sum, thread) => sum + thread.unread, 0)
   const current = CUSTOMER_PARENT[active] || active
+  const displayName = me.name?.trim() || 'Customer'
+  const initials = displayName.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
   const navRef = useRef(null)
   const [pill, setPill] = useState(null)
 
@@ -783,7 +785,7 @@ function CustomerSidebar({ active, collapsed, onNavigate }) {
 
   return (
     <aside className="vx-side">
-      <div className="vx-brand"><span className="vx-logo" style={{ background: '#ffffff', border: '1px solid rgba(22, 41, 68, 0.12)', boxShadow: '0 4px 12px rgba(22, 41, 68, 0.08)' }}><BrandLogoMark size={22} /></span><div className="vx-bt"><b>VendorVerse</b></div></div>
+      <div className="vx-brand"><span className="vx-logo" style={{ background: '#ffffff', border: '1px solid rgba(22, 41, 68, 0.12)', boxShadow: '0 4px 12px rgba(22, 41, 68, 0.08)' }}><BrandLogoMark size={22} /></span><div className="vx-bt"><b>VendorVerse</b><small>Customer workspace</small></div></div>
       <button type="button" className="vx-home-back" aria-label="Back to home" title={collapsed ? 'Back to home' : undefined} onClick={() => { nav.go('c_home'); onNavigate?.() }}><ArrowLeft size={14} strokeWidth={2} aria-hidden="true" /><span className="vx-lbl">Back to home</span></button>
       <nav id="customer-workspace-navigation" className="vx-nav" ref={navRef} aria-label="Customer workspace">
         <span className="vx-pill" aria-hidden="true" style={pill ? { transform: `translateY(${pill.y}px)`, height: pill.h, opacity: 1 } : undefined} />
@@ -792,16 +794,21 @@ function CustomerSidebar({ active, collapsed, onNavigate }) {
             <div className="vx-group">{group}</div>
             {items.map(([I, text, id]) => (
               <button key={id} type="button" title={collapsed ? text : undefined} aria-label={collapsed ? id === 'messages' && unread > 0 ? `${text}, ${unread} unread` : text : undefined} aria-current={current === id ? 'page' : undefined} className={cx('vx-nav-item', current === id && 'is-active')} onClick={() => { nav.go(id); onNavigate?.() }}>
-                <I size={15} strokeWidth={1.85} aria-hidden="true" /><span className="vx-lbl">{text}</span>
+                <I size={16} strokeWidth={1.85} aria-hidden="true" /><span className="vx-lbl">{text}</span>
                 {id === 'messages' && unread > 0 && <span className="vx-badge">{unread}</span>}
               </button>
             ))}
           </Fragment>
         ))}
       </nav>
-      <button type="button" className={cx('vx-nav-item vx-switch-mode', active === 'v_register_type' && 'is-active')} title={collapsed ? "Become a vendor" : undefined} onClick={() => { nav.go('v_register_type'); onNavigate?.() }}><Store size={16} /><span className="vx-lbl">Become a vendor</span></button>
-      <div className="vx-customer-account"><span className="vx-customer-account-avatar">{(me.name || 'Customer').split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase()}</span><span className="vx-customer-account-copy"><b>{me.name || 'Customer'}</b><small>Customer</small></span></div>
-      <button type="button" className="vx-nav-item vx-logout" title={collapsed ? 'Log out' : undefined} onClick={logout}><LogOut size={15} strokeWidth={1.85} aria-hidden="true" /><span className="vx-lbl">Log out</span></button>
+      <div className="vx-side-bottom">
+        <button type="button" className={cx('vx-nav-item vx-switch-mode', !me.hasVendorAccount && active === 'v_register_type' && 'is-active')} title={collapsed ? (me.hasVendorAccount ? 'Switch to vendor' : 'Become a vendor') : undefined} onClick={async () => { if (!me.hasVendorAccount) { nav.go('v_register_type'); onNavigate?.(); return }; const switched = await authService.switchMode?.('VENDOR'); if (switched && !switched.ok) { toast(switched.message, 'warn'); return }; setMe({ ...me, role: 'vendor', name: me.vendorOwnerName || me.vendorName || me.name, buyerMode: false }); nav.reset('v_dash'); onNavigate?.() }}><ArrowLeftRight size={16} aria-hidden="true" /><span className="vx-lbl">{me.hasVendorAccount ? 'Switch to vendor' : 'Become a vendor'}</span><ChevronRight className="vx-switch-arrow" size={15} aria-hidden="true" /></button>
+        <div className="vx-side-user">
+          <span className="vx-side-avatar">{initials}</span>
+          <div className="vx-lbl"><b>{displayName}</b><small>Customer</small></div>
+        </div>
+        <button type="button" className="vx-nav-item vx-logout" title={collapsed ? 'Log out' : undefined} onClick={logout}><LogOut size={16} strokeWidth={1.85} aria-hidden="true" /><span className="vx-lbl">Log out</span></button>
+      </div>
     </aside>
   )
 }
@@ -860,6 +867,7 @@ export function VendorWorkspace({ children, variant = 'vendor', header }) {
   const vendorRecord = useMyVendor()
   const vendor = variant === 'vendor' ? vendorRecord : null
   const customer = variant === 'customer'
+
   useEffect(() => { if (customer && lang !== 'en') setLang('en') }, [customer, lang, setLang])
   const { theme } = useTheme()
   const collapseAt = variant === 'business' ? 1100 : 760
@@ -918,11 +926,19 @@ export function VendorWorkspace({ children, variant = 'vendor', header }) {
                 else if (lower.includes('mess') || lower.includes('chat')) nav.go('messages')
                 else if (lower.includes('order')) nav.go('v_orders')
                 else nav.go('v_listings')
-              }}>{customer ? <button type="button" className="vx-customer-search-icon" aria-label="Open search options" aria-expanded={customerSearchOpen} onClick={() => setCustomerSearchOpen((open) => !open)}><Search size={16} /></button> : <Search size={16} />}<input name="q" placeholder={customer ? 'Search services, vendors, products…' : 'Search listings, quotes, messages…'} aria-label="Search" onFocus={() => customer && setCustomerSearchOpen(true)} />{!customer && <button type="submit" className="vx-search-submit" aria-label="Search"><ArrowRight size={14} /></button>}{customer && customerSearchOpen && <div className="vx-customer-search-menu"><span>Explore marketplace</span>{[['Services', 'services'], ['Vendors', 'vendors'], ['Products', 'products']].map(([label, mode]) => <button key={mode} type="button" onClick={() => { setCustomerSearchOpen(false); nav.go('c_explore', { mode }) }}>{label}<ArrowRight size={14} aria-hidden="true" /></button>)}</div>}</form>
+              }}>
+                {customer ? <button type="button" className="vx-customer-search-icon" aria-label="Open search options" aria-expanded={customerSearchOpen} onClick={() => setCustomerSearchOpen((open) => !open)}><Search size={16} /></button> : <Search size={16} />}
+                <input name="q" placeholder={customer ? 'Search services, vendors, products…' : 'Search listings, quotes, messages…'} aria-label="Search" onFocus={() => customer && setCustomerSearchOpen(true)} />
+                <button type="submit" className="vx-search-submit" aria-label="Search"><ArrowRight size={14} /></button>
+                {customer && customerSearchOpen && <div className="vx-customer-search-menu"><span>Explore marketplace</span>{[['Services', 'services'], ['Vendors', 'vendors'], ['Products', 'products']].map(([label, mode]) => <button key={mode} type="button" onClick={() => { setCustomerSearchOpen(false); nav.go('c_explore', { mode }) }}>{label}<ArrowRight size={14} aria-hidden="true" /></button>)}</div>}
+              </form>
               <div className="vx-top-actions">
                 {!customer && <button type="button" className="vx-locale" onClick={() => setLang(lang === 'en' ? 'hi' : 'en')} aria-label="Switch language"><Globe size={14} />{lang === 'en' ? 'English' : 'हिन्दी'} <ChevronDown size={12} /></button>}
-                {customer && <label className="vv-mock-header-select vv-mock-language vx-customer-language"><select aria-label="Language" value="en" onChange={(event) => setLang(event.target.value)}><option value="en">English</option><option value="hi" disabled>हिन्दी</option></select></label>}
-                <NotifBell role={customer ? 'customer' : 'vendor'} className={customer ? 'vx-customer-notification' : 'vx-vendor-notification'} />
+                {customer && <label className="vx-locale vx-dashboard-language">
+                  <Globe size={14} aria-hidden="true" /><span aria-hidden="true">English</span><ChevronDown size={12} aria-hidden="true" />
+                  <select aria-label="Language" value="en" onChange={(event) => setLang(event.target.value)}><option value="en">English</option><option value="hi" disabled>हिन्दी</option></select>
+                </label>}
+                <NotifBell role={customer ? 'customer' : 'vendor'} className="vx-vendor-notification" />
 
               </div>
             </header>}
@@ -1070,36 +1086,37 @@ function RemoteVendorVerification({ vendor }) {
   }
 
   const submit = async () => {
-    setBusy(true); setError('')
+    setBusy(true); setError(''); setNotice('')
     const result = await authService.submitVendorVerification(vendor.id, { level, documentIds: documents.map((document) => document.id) })
     setBusy(false)
     if (!result.ok) { setError(result.message); return }
-    await refresh()
+    if (await refresh()) setNotice(`${level} verification submitted for review.`)
   }
 
   const latest = verifications[0]
   const statusLabels = { submitted: 'Submitted — awaiting review', in_review: 'In review', info_requested: 'More information requested', approved: 'Approved', rejected: 'Rejected', expired: 'Expired', revoked: 'Revoked' }
 
   return (
-    <Screen title="Verification" subtitle="Build trust with a verified business profile" back={false} scrollClass="vv-vendor-verification-scroll">
-      <div className="vv-verify-page">
-        {notice && <Banner tone="amber">{notice}</Banner>}
-        {error && <Banner tone="red" title="Verification request failed">{error}</Banner>}
-        <div className="vv-verify-grid">
-          <div className="vv-verify-main">
-            <section className="vv-verify-panel"><div className="vv-verify-section-head"><span className="vv-verify-step">01</span><div><h3>Choose a verification level</h3><p>Select the level you?d like to submit for review.</p></div></div><div className="vv-verify-levels" role="radiogroup" aria-label="Verification level">{VERIFICATION_LEVEL_OPTIONS.map((option) => <label key={option.value} className={`vv-verify-level ${level === option.value ? 'is-selected' : ''}`}><input type="radio" name="verification-level" value={option.value} checked={level === option.value} onChange={() => setLevel(option.value)} /><span className="vv-verify-level-icon"><ShieldCheck size={20} /></span><span><strong>{option.label}</strong><small>Level {option.value.slice(1)}</small></span><span className="vv-verify-radio" /></label>)}</div></section>
-            <section className="vv-verify-panel"><div className="vv-verify-section-head"><span className="vv-verify-step">02</span><div><h3>Add evidence <span className="vv-verify-optional">Optional</span></h3><p>Include a document to support your verification request.</p></div></div><div className="vv-verify-upload-fields"><Input label="Evidence label" value={documentType} onChange={(event) => setDocumentType(event.target.value)} placeholder="e.g. Business registration" /><label className={`vv-verify-upload ${busy ? 'is-disabled' : ''}`}><span className="vv-verify-upload-icon"><Upload size={21} /></span><strong>{busy ? 'Uploading or checking scan?' : 'Choose an evidence file'}</strong><span>Files are attached after they pass a security scan</span><input type="file" className="sr-only" disabled={busy} onChange={upload} /></label></div>
-              {pendingFiles.map((file) => <div className="vv-verify-document" key={file.fileId}><FileText size={19} /><div><strong>{file.fileName}</strong><span>Security scan pending</span></div><Button size="sm" variant="secondary" disabled={busy} onClick={() => checkScan(file)}>Check scan</Button></div>)}
-              {loading && <p className="vv-verify-empty-line">Loading verification records?</p>}
-              {!loading && documents.length === 0 && pendingFiles.length === 0 && <p className="vv-verify-empty-line">No evidence added yet. You can still submit without a file.</p>}
-              {documents.map((document) => <div className="vv-verify-document" key={document.id}><FileText size={19} /><div><strong>{document.documentType}</strong><span>Uploaded {new Date(document.submittedAt).toLocaleString()}</span></div><Badge tone="green">Attached</Badge></div>)}
-            </section>
-            <div className="vv-verify-submit-row"><div><strong>Ready to submit?</strong><span>Your {level} request will be sent for review.</span></div><Button size="lg" disabled={busy || loading} onClick={submit}>Submit {level} for review <ArrowRight size={17} /></Button></div>
+    <Screen title="Verification" subtitle="Manage your business verification" back={false} scrollClass="vv-vendor-verification-scroll">
+      <div className="vv-verify-simple">
+        <section className="vv-verify-summary">
+          <span className="vv-verify-summary-icon"><ShieldCheck size={24} /></span>
+          <div><span className="vv-verify-kicker">BUSINESS VERIFICATION</span><h2>{loading ? 'Loading status?' : latest ? statusLabels[latest.status] || latest.status : 'Not submitted'}</h2><p>{latest ? `${latest.level} verification ? ${vendor.tradingName || vendor.legalName || 'Your business'}` : 'Submit your business for verification.'}</p></div>
+          {latest?.expiresAt && <span className="vv-verify-summary-meta">Expires {new Date(latest.expiresAt).toLocaleDateString()}</span>}
+        </section>
+        {latest?.reason && <div className="vv-verify-review-note"><strong>Reviewer note</strong><p>{latest.reason}</p></div>}
+        {notice && <Banner tone="blue">{notice}</Banner>}
+        {error && <Banner tone="red" title="Something went wrong">{error}</Banner>}
+        <section className="vv-verify-form">
+          <div className="vv-verify-form-heading"><div><h3>Submit a request</h3><p>Choose a level and add any supporting documents.</p></div></div>
+          <div className="vv-verify-field"><span className="vv-verify-label">Verification level</span><div className="vv-verify-levels" role="radiogroup" aria-label="Verification level">{VERIFICATION_LEVEL_OPTIONS.map((option) => <label key={option.value} className={`vv-verify-level ${level === option.value ? 'is-selected' : ''}`}><input type="radio" name="verification-level" value={option.value} checked={level === option.value} onChange={() => setLevel(option.value)} /><span><strong>Level {option.value.slice(1)}</strong></span><span className="vv-verify-radio" /></label>)}</div></div>
+          <div className="vv-verify-field"><span className="vv-verify-label">Supporting documents <span>Optional</span></span><div className="vv-verify-upload-fields"><Input label="Document name" value={documentType} onChange={(event) => setDocumentType(event.target.value)} placeholder="e.g. Business registration" /><label className={`vv-verify-upload ${busy ? 'is-disabled' : ''}`}><Upload size={19} /><strong>{busy ? 'Processing?' : 'Choose a file'}</strong><input type="file" className="sr-only" disabled={busy} onChange={upload} /></label></div>
+            {pendingFiles.map((file) => <div className="vv-verify-document" key={file.fileId}><FileText size={19} /><div><strong>{file.fileName}</strong><span>Security scan pending ? not included until cleared</span></div><Button size="sm" variant="secondary" disabled={busy} onClick={() => checkScan(file)}>Check scan</Button></div>)}
+            {documents.map((document) => <div className="vv-verify-document" key={document.id}><FileText size={19} /><div><strong>{document.documentType}</strong><span>Attached</span></div><Check size={17} /></div>)}
           </div>
-          <aside className="vv-verify-side"><section className="vv-verify-panel vv-verify-status"><div className="vv-verify-side-heading"><h3>Current status</h3><span className="vv-verify-status-icon"><ShieldCheck size={19} /></span></div><span className={`vv-verify-status-pill ${latest?.status === 'approved' ? 'is-approved' : ''}`}><span />{latest ? statusLabels[latest.status] || latest.status : 'Not submitted'}</span><p>{latest ? `Your ${latest.level} verification request is ${statusLabels[latest.status]?.toLowerCase() || latest.status}.` : 'You haven?t submitted a verification request yet. Get started by choosing a level.'}</p>{latest?.reason && <p className="vv-verify-reason">{latest.reason}</p>}{latest?.expiresAt && <p>Expires {new Date(latest.expiresAt).toLocaleDateString()}</p>}</section>
-          <section className="vv-verify-panel vv-verify-history"><div className="vv-verify-side-heading"><h3>Submission history</h3><Clock size={18} /></div>{verifications.length === 0 ? <div className="vv-verify-history-empty"><span><ClipboardList size={22} /></span><strong>No submissions yet</strong><p>Your requests and their updates will appear here.</p></div> : <div className="vv-verify-history-list">{verifications.map((verification) => <div key={verification.id}><strong>{verification.level} ? {statusLabels[verification.status] || verification.status}</strong><span>{new Date(verification.submittedAt).toLocaleDateString()}</span>{verification.reason && <p>{verification.reason}</p>}</div>)}</div>}</section>
-          <div className="vv-verify-help"><Info size={18} /><p><strong>How it works</strong>Choose a level, add evidence if available, and submit. You can follow the progress here.</p></div></aside>
-        </div>
+          <div className="vv-verify-actions"><Button size="lg" disabled={busy || loading} onClick={submit}>Submit for review <ArrowRight size={17} /></Button></div>
+        </section>
+        {verifications.length > 0 && <details className="vv-verify-disclosure"><summary>Submission history <span>{verifications.length}</span></summary><div className="vv-verify-history-list">{verifications.map((verification) => <div key={verification.id}><strong>{verification.level} ? {statusLabels[verification.status] || verification.status}</strong><span>{new Date(verification.submittedAt).toLocaleDateString()}</span>{verification.reason && <p>{verification.reason}</p>}</div>)}</div></details>}
       </div>
     </Screen>
   )
@@ -1217,10 +1234,8 @@ export function VendorRegister({ params = {} }) {
 export function VendorVerify() {
   const nav = useNav()
   const v = useMyVendor()
-  const { patchVendor, notify, toast, stamp, settings } = useApp()
+  const { patchVendor, notify, toast, stamp } = useApp()
   const [fixed, setFixed] = useState({})
-  const [paying, setPaying] = useState(null)
-  const [paidPlan, setPaidPlan] = useState(null)
   if (!v) return <VendorWorkspace><Screen title="Verification"><EmptyState icon={ShieldCheck} title="No application yet" action={<Button onClick={() => nav.go('v_register')}>Start registration</Button>} /></Screen></VendorWorkspace>
   if (authService.isRemote) return <VendorWorkspace><RemoteVendorVerification vendor={v} /></VendorWorkspace>
   const meta = {
@@ -1240,29 +1255,17 @@ export function VendorVerify() {
   const bad = v.docs.filter((d) => ['rejected', 'missing'].includes(d.status))
   return (
     <VendorWorkspace>
-    <Screen title="Verification" footer={needsFix ? <Button full size="lg" disabled={bad.some((d) => !fixed[d.name])} onClick={resubmit}>Resubmit for review</Button> : null}>
-      <DemoPhonePePayment open={!!paying} amount={paying?.price} title={`${paying?.name || ''} subscription`} onClose={() => setPaying(null)} onSuccess={() => { patchVendor(v.id, { plan: paying.name }); setPaidPlan(paying); setPaying(null) }} />
-      <div className="vv-vendor-verify-body">
-      <Card className={cx('!p-5 text-center', { green: 'bg-emerald-50', blue: 'bg-sky-50', amber: 'bg-amber-50', red: 'bg-red-50' }[meta[0]])}>
-        <div className={cx('mx-auto grid size-16 place-items-center rounded-full bg-white shadow', { green: 'text-emerald-600', blue: 'text-sky-600', amber: 'text-amber-600', red: 'text-red-600' }[meta[0]])}>{v.status === 'approved' ? <BadgeCheck size={36} /> : v.status === 'submitted' ? <Clock size={34} /> : <AlertTriangle size={34} />}</div>
-        <h2 className="mt-3 text-lg font-extrabold">{meta[1]}</h2>
-        <p className="mt-1 text-sm text-ink-600">{meta[2]}</p>
-        {needsFix && last?.note && <div className="mt-3 rounded-xl bg-white p-3 text-left text-sm"><p className="text-xs font-bold uppercase text-ink-400">Reviewer note</p><p className="mt-0.5 font-medium text-ink-800">{last.note}</p></div>}
-      </Card>
-      <Section title="Documents">
-        <div className="space-y-2">
-          {v.docs.map((d) => {
+      <Screen title="Verification" subtitle="Manage your business verification" back={false} scrollClass="vv-vendor-verification-scroll">
+        <div className="vv-verify-simple">
+          <section className="vv-verify-summary"><span className="vv-verify-summary-icon">{v.status === 'approved' ? <BadgeCheck size={24} /> : v.status === 'submitted' ? <Clock size={24} /> : <AlertTriangle size={24} />}</span><div><span className="vv-verify-kicker">BUSINESS VERIFICATION</span><h2>{meta[1]}</h2><p>{meta[2]}</p></div></section>
+          {needsFix && last?.note && <div className="vv-verify-review-note"><strong>Reviewer note</strong><p>{last.note}</p></div>}
+          <section className="vv-verify-form"><div className="vv-verify-form-heading"><div><h3>Documents</h3><p>{needsFix ? 'Update the documents that need attention.' : 'Documents submitted with your application.'}</p></div></div><div className="vv-verify-doc-list">{v.docs.length ? v.docs.map((d) => {
             const fix = ['rejected', 'missing'].includes(d.status)
             return <DocTile key={d.name} name={d.name} status={fixed[d.name] ? 'pending' : d.status} note={fixed[d.name] ? 'New file uploaded' : d.note} onAction={fix && needsFix ? () => setFixed({ ...fixed, [d.name]: !fixed[d.name] }) : undefined} actionLabel={fixed[d.name] ? 'Undo' : 'Re-upload'} />
-          })}
+          }) : <p className="vv-verify-empty-line">No documents added.</p>}</div>{needsFix && <div className="vv-verify-actions"><Button size="lg" disabled={bad.some((d) => !fixed[d.name])} onClick={resubmit}>Resubmit for review <ArrowRight size={17} /></Button></div>}</section>
+          {v.history.length > 0 && <details className="vv-verify-disclosure"><summary>Application history <span>{v.history.length}</span></summary><div className="vv-verify-history-list">{v.history.slice().reverse().map((h, i) => <div key={`${h.at}-${i}`}><strong>{{ submitted: 'Submitted for review', info: 'More information requested', approved: 'Approved', rejected: 'Rejected' }[h.s] || h.s}</strong><span>{h.at} ? {h.by}</span>{h.note && <p>{h.note}</p>}</div>)}</div></details>}
         </div>
-      </Section>
-      <Section title="Status history"><Card><Timeline steps={v.history.map((h, i) => ({ label: { submitted: 'Submitted for review', info: 'More information requested', approved: 'Approved', rejected: 'Rejected' }[h.s] || h.s, at: `${h.at} · ${h.by}`, note: h.note, done: i < v.history.length - 1 || h.s === 'approved', current: i === v.history.length - 1 && h.s !== 'approved' }))} /></Card></Section>
-      <Section title="Subscription plans"><div className="grid gap-3">{settings.plans.map((p) => <Card key={p.id} className={cx('relative overflow-hidden', p.name === 'Growth' && 'ring-2 ring-brand-500')}><div className="flex items-start justify-between gap-3"><div><p className="text-lg font-extrabold">{p.name}</p><p className="mt-1 text-sm font-bold text-amber-700">Price open (CFG-02) · sample values</p></div>{p.name === 'Growth' && <Badge tone="teal">Popular</Badge>}</div><p className="mt-3 text-sm text-ink-500">{p.listings} listings · {p.leads} enquiries/month</p><Button full className="mt-4" variant={v.plan === p.name ? 'secondary' : 'primary'} disabled={v.plan === p.name} onClick={() => nav.go('v_checkout', { plan: p.name })}>{v.plan === p.name ? 'Current plan' : `Choose ${p.name}`}</Button></Card>)}</div></Section>
-      {paying && <div className="fixed inset-0 z-50 grid place-items-center bg-ink-950/60 p-4"><Card className="w-full max-w-sm !p-0 overflow-hidden"><div className="p-6"><div className="flex items-center justify-between"><div><p className="text-xs font-bold uppercase tracking-wider text-brand-700">Secure checkout demo</p><p className="mt-1 text-xl font-black">{paying.name} plan</p></div><button aria-label="Close payment" onClick={() => setPaying(null)}><X /></button></div><div className="my-5 rounded-2xl bg-gradient-to-br from-violet-700 to-indigo-600 p-5 text-white"><p className="text-sm text-white/70">VendorVerse subscription</p><p className="mt-2 text-3xl font-black">â‚¹{paying.price}<span className="text-sm font-semibold text-white/70"> / month</span></p><p className="mt-4 text-xs text-white/70">Demo payment · no real money is charged</p></div><Button full disabled={paying.loading} onClick={() => { setPaying({ ...paying, loading: true }); setTimeout(() => { setPaidPlan(paying); setPaying(null) }, 1600) }}>{paying.loading ? <><span className="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> Processing payment…</> : <><Wallet size={17} /> Pay securely with PhonePe</>}</Button><p className="mt-3 text-center text-[11px] text-ink-400">UPI · Cards · Net banking</p></div></Card></div>}
-      </div>
-      {paidPlan && <div className="fixed inset-0 z-[51] grid place-items-center bg-ink-950/60 p-4"><Card className="w-full max-w-sm text-center"><div className="mx-auto grid size-20 place-items-center rounded-full bg-emerald-100 text-emerald-600"><Check size={40} strokeWidth={3} /></div><p className="mt-5 text-2xl font-black">Payment successful</p><p className="mt-2 text-sm text-ink-500">Your {paidPlan.name} subscription is active.</p><p className="mt-5 rounded-xl bg-ink-50 p-3 text-sm font-bold">â‚¹{paidPlan.price} · Demo transaction</p><Button full className="mt-5" onClick={() => setPaidPlan(null)}>Done</Button></Card></div>}
-    </Screen>
+      </Screen>
     </VendorWorkspace>
   )
 }
@@ -1277,7 +1280,8 @@ export function VendorListings() {
   const cnt = (f) => mine.filter(f).length
   return (
     <VendorWorkspace>
-    <Screen title="My listings" back={false} right={<Button size="sm" icon={Plus} className="mr-2" onClick={() => nav.go('v_listing_edit')}>Add</Button>}>
+    <Screen title="My listings" subtitle="Manage your products and services" back={false} scrollClass="vv-account-clean" right={<Button size="sm" icon={Plus} className="mr-2" onClick={() => nav.go('v_listing_edit')}>Add listing</Button>}>
+      <div className="vv-account-intro"><div><span>YOUR CATALOGUE</span><h2>Everything you offer, in one place</h2><p>Keep your listings up to date and follow their review status.</p></div><strong>{mine.length}<small>total listings</small></strong></div>
       <UsageMeter compact />
       <Segmented value={tab} onChange={setTab} options={[{ id: 'all', label: 'All', count: mine.length }, { id: 'live', label: 'Live', count: cnt((l) => l.status === 'approved') }, { id: 'pending', label: 'Review', count: cnt((l) => l.status === 'pending') }, { id: 'issues', label: 'Issues', count: cnt((l) => ['rejected', 'suspended'].includes(l.status)) }]} />
       <div className="vv-vendor-listing-grid space-y-2.5">
@@ -1601,11 +1605,9 @@ export function VendorReviews() {
 export function VendorProfile() {
   const nav = useNav()
   const v = useMyVendor()
-  const { me, setMe, patchVendor, toast } = useApp()
+  const { patchVendor, toast } = useApp()
   const [f, setF] = useState({ name: v?.name || '', phone: v?.phone || '', email: v?.email || '', about: 'Trusted supplier of electrical and hardware products since 2019. Genuine brands, fast delivery.', areas: v?.areas || [] })
   const [errs, setErrs] = useState({})
-  const [businessOpen, setBusinessOpen] = useState(false)
-  const [businessName, setBusinessName] = useState(me.businessName || v?.name || '')
   if (!v) return <VendorWorkspace><Screen title="Business profile"><EmptyState icon={Store} title="No business profile yet" body="Complete vendor registration to set up your profile." action={<Button onClick={() => nav.go('v_register')}>Start registration</Button>} /></Screen></VendorWorkspace>
   const save = () => {
     const e = {}
@@ -1616,20 +1618,11 @@ export function VendorProfile() {
     if (Object.keys(e).length) return
     patchVendor(v.id, { name: f.name, phone: f.phone, email: f.email, areas: f.areas }); toast('Business profile saved'); nav.back()
   }
-  const createBusinessWorkspace = () => {
-    const name = businessName.trim()
-    if (name.length < 3) return toast('Enter a business/company name', 'warn')
-    setMe({ ...me, role: 'business', businessWorkspace: true, businessName: name, vendorOwnerName: me.name, name, buyerMode: false })
-    toast('Business workspace created')
-    setBusinessOpen(false)
-    nav.reset('v_dash')
-  }
   return (
     <VendorWorkspace>
     <Screen title="Business profile">
       <div className="vv-vendor-profile-body">
-      <div className="vx-prof-head"><p className="vx-prof-kicker">ACCOUNT &amp; WORKSPACE</p><h1 className="vx-prof-title">Business profile</h1><p className="vx-prof-subtitle">Manage your business information and workspace.</p></div>
-      <Dialog open={businessOpen} onClose={() => setBusinessOpen(false)} title="Create business workspace" actions={<><Button variant="secondary" className="flex-1" onClick={() => setBusinessOpen(false)}>Cancel</Button><Button className="flex-1" onClick={createBusinessWorkspace}>Create & open</Button></>}><p className="text-sm leading-relaxed text-ink-600">This workspace uses your verified vendor account as the supplier identity. Vendors will be able to send bulk RFQs, compare terms and place purchase orders with you.</p><div className="mt-4"><Input label="Business / company name" required value={businessName} onChange={(e) => setBusinessName(e.target.value)} /></div></Dialog>
+      <div className="vx-prof-head"><p className="vx-prof-kicker">ACCOUNT</p><h1 className="vx-prof-title">Business profile</h1><p className="vx-prof-subtitle">Manage your business information.</p></div>
       <div className="vx-prof-col">
       <section className="vx-prof-card"><div className="vx-prof-card-heading"><div><h2 className="vx-prof-h">Profile information</h2></div><span><Building2 size={20} /></span></div>
       <ProfilePicturePicker name={f.name} />
@@ -1641,9 +1634,6 @@ export function VendorProfile() {
       <div className="vx-prof-wide"><Input label="About your business" textarea rows={3} value={f.about} onChange={(e) => setF({ ...f, about: e.target.value })} /></div>
       <div className="vx-prof-wide vx-prof-areas"><p className="mb-2 text-[13px] font-semibold text-ink-700">Service areas</p><Chips scroll={false} multi value={f.areas} onChange={(a) => setF({ ...f, areas: a })} options={['Jaipur', 'Delhi NCR', 'Ajmer', 'Sikar', 'Jodhpur', 'Kota']} />{errs.areas && <p className="mt-1.5 text-xs font-medium text-red-600">{errs.areas}</p>}<p className="vx-prof-field-hint">Select the locations your business serves.</p></div>
       </div><div className="vx-prof-actions"><Button onClick={save}>Save changes</Button></div></section>
-      </div>
-      <div className="vx-prof-col">
-      <Section title="Business workspace"><p className="vx-prof-section-copy">Manage supplier activity in a dedicated workspace.</p><Card className="!border-violet-200 !bg-violet-50/60 !p-4"><div className="flex items-start gap-3"><Thumb tone="violet" icon={Briefcase} size={46} round="rounded-xl" /><div className="min-w-0 flex-1"><p className="text-sm font-bold">{me.businessWorkspace ? 'Business workspace active' : 'Create business workspace'}</p><p className="mt-1 text-xs leading-relaxed text-ink-600">{me.businessWorkspace ? `Open ${me.businessName || 'your company'} supplier dashboard and manage vendor RFQs.` : 'Create a supplier workspace for your company. Vendors can send bulk RFQs and purchase requirements to you.'}</p><Button size="sm" className="mt-3" variant={me.businessWorkspace ? 'secondary' : 'primary'} onClick={() => { if (me.businessWorkspace) { setMe({ ...me, role: 'business', name: me.businessName || me.name, buyerMode: false }); nav.reset('b_home') } else nav.go('b_eligibility') }}>{me.businessWorkspace ? 'Open workspace' : 'Create workspace'}</Button></div></div></Card></Section>
       </div>
       </div>
     </Screen>

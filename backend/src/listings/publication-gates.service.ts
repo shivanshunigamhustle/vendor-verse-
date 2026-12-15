@@ -29,6 +29,7 @@ interface FactsRow {
   account_status: string;
   approved_count: string;
   service_area_count: string;
+  active_hold_count: string;
 }
 
 /**
@@ -36,10 +37,8 @@ interface FactsRow {
  * never stored. Six gates: account state, content review, subscription,
  * category verification, required fields and service area, no holds.
  *
- * Three need modules that do not exist yet (subscriptions, the verification
- * review flow, cases/holds). They are reported as `met: null` and, because an
- * unknown is not a pass, they keep canPublish false. Wiring them in is one
- * query each when those modules land.
+ * Free access satisfies the subscription gate; paid plans are optional.
+ * Category verification remains unknown until its policy is defined.
  */
 @Injectable()
 export class PublicationGatesService {
@@ -57,7 +56,13 @@ export class PublicationGatesService {
             AND ($2::uuid IS NULL OR id = $2::uuid)) AS approved_count,
          (SELECT count(*) FROM service_areas
           WHERE vendor_id = v.id
-            AND (listing_id IS NULL OR listing_id = $2::uuid)) AS service_area_count
+            AND (listing_id IS NULL OR listing_id = $2::uuid)) AS service_area_count,
+         (SELECT count(*) FROM account_holds AS h
+          WHERE h.released_at IS NULL AND (
+            (h.target_type = 'user' AND h.target_id = u.id) OR
+            (h.target_type = 'vendor' AND h.target_id = v.id) OR
+            (h.target_type = 'listing' AND h.target_id = $2::uuid)
+          )) AS active_hold_count
        FROM vendors AS v
        JOIN users AS u ON u.id = v.owner_user_id
        WHERE v.id = $1 AND v.owner_user_id = $3`,
@@ -114,8 +119,8 @@ export class PublicationGatesService {
       },
       {
         id: "subscription",
-        met: null,
-        detail: "Not evaluated: the subscriptions module is not built",
+        met: true,
+        detail: "Free access includes publication; paid plans are optional",
       },
       {
         id: "category_verification",
@@ -133,8 +138,10 @@ export class PublicationGatesService {
       },
       {
         id: "no_holds",
-        met: null,
-        detail: "Not evaluated: cases and holds are not built",
+        met: Number(row.active_hold_count) === 0,
+        detail: Number(row.active_hold_count) === 0
+          ? "No active holds"
+          : "An active hold prevents publication",
       },
     ];
     return {

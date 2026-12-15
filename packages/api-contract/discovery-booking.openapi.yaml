@@ -400,7 +400,7 @@ components:
         instantBooking: { type: boolean }
         matchedOn:
           type: array
-          description: "Why it matched, e.g. coverage:city, coverage:country, title, description, vendor. A coverage level wider than the searched place is a broader-area match."
+          description: "Why it matched, e.g. coverage:city, coverage:country, title, description, vendor, category, subcategory. A coverage level wider than the searched place is a broader-area match."
           items: { type: string }
     ListingDetail:
       allOf:

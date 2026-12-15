@@ -697,7 +697,6 @@ export function AdminMore() {
           <ListRow icon={Gavel} tone="rose" title="Cases" onClick={() => nav.go('ad_cases')} />
           <ListRow icon={Layers} tone="indigo" title="Taxonomy builder" onClick={() => nav.go('ad_taxonomy')} />
           <ListRow icon={Layers} tone="indigo" title="Geo rollout manager" onClick={() => nav.go('ad_geo')} />
-          <ListRow icon={Briefcase} tone="teal" title="Company verification" onClick={() => nav.go('ad_company')} />
           <ListRow icon={Percent} tone="emerald" title="Subscriptions & billing" onClick={() => nav.go('ad_subs')} />
           <ListRow icon={MessageSquare} tone="amber" title="Review moderation" onClick={() => nav.go('ad_reviews')} />
           <ListRow icon={ScrollText} tone="slate" title="Configuration register" onClick={() => nav.go('ad_cfg')} />

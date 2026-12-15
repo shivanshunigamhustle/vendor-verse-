@@ -1,5 +1,14 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsDateString, IsIn, IsObject, IsOptional, IsString, Length } from "class-validator";
+import { IsBoolean, IsDateString, IsIn, IsObject, IsOptional, IsString, IsUUID, Length } from "class-validator";
+
+export class CreateAgentTaskDto {
+  @ApiProperty() @IsUUID() leadId!: string;
+  @ApiProperty() @IsString() @Length(1, 500) title!: string;
+}
+
+export class UpdateAgentTaskDto {
+  @ApiProperty() @IsBoolean() completed!: boolean;
+}
 
 export class CreateLeadDto {
   @ApiProperty() @IsString() @Length(1, 200)

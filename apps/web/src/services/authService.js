@@ -441,7 +441,7 @@ export function createApiAuthService({ baseUrl, fetchImpl = (...args) => globalT
   /** POST /vendors. Country first; businessType is the primary vendor role code and roleCodes adds more (D-023). Role codes come from GET /vendor-roles. */
   async function createVendor({ registrationCountry, businessType, roleCodes, legalName, tradingName }, idempotencyKey = newKey()) {
     const r = await authed('/vendors', { method: 'POST', body: { registrationCountry, businessType, ...(roleCodes?.length ? { roleCodes } : {}), legalName, ...(tradingName ? { tradingName } : {}) }, headers: { 'idempotency-key': idempotencyKey } })
-    return r.status === 201 ? { ok: true, vendor: r.data } : profileFail(r)
+    return r.status === 201 ? { ok: true, vendor: r.data } : { ...profileFail(r), status: r.status }
   }
 
   /** POST /me/mode. Persists the account mode so the next sign-in opens the same workspace. VENDOR needs a vendor profile. */

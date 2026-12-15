@@ -4,17 +4,23 @@
  * `cfg` the category configuration version the listing is pinned to.
  *
  * Applied: account active, content approved, at least one verified vendor role,
- * a service area, required attributes present. The market being live is checked
+ * a service area, required attributes present, and no active holds on the
+ * owner, vendor or listing. The market being live is checked
  * separately because it depends on the searched market.
  *
- * NOT applied yet, because their modules are not built: the subscription gate,
- * the category verification gate and the no-holds gate (see
- * PublicationGatesService, which reports them as unknown). Until they land,
- * search treats them as met; wiring them in is one predicate each, here.
+ * Free access satisfies the subscription gate. Category verification is not
+ * yet applied because its policy is undefined; discovery currently treats it
+ * as met, while the publication checklist reports it as unknown.
  */
 export const LISTING_ELIGIBLE_SQL = `
   l.content_state = 'approved'
   AND u.account_status = 'active'
+  AND NOT EXISTS (
+    SELECT 1 FROM account_holds AS h
+    WHERE h.released_at IS NULL AND (
+      (h.target_type = 'user' AND h.target_id = u.id) OR
+      (h.target_type = 'vendor' AND h.target_id = v.id) OR
+      (h.target_type = 'listing' AND h.target_id = l.id)))
   AND EXISTS (
     SELECT 1 FROM vendor_roles AS vr
     WHERE vr.vendor_id = v.id AND vr.status = 'verified')

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Store, Factory, Wrench, Star, Trophy, ShieldCheck, FileText, Wallet, ClipboardList, Target, Clock, Receipt, RefreshCw, Landmark, CreditCard, Globe, WifiOff, SearchX, ChevronRight, UserRound, ArrowRight, CheckCircle2, HardHat, Package, Truck } from 'lucide-react'
+import { Store, Factory, Wrench, Star, Trophy, ShieldCheck, FileText, Wallet, Target, Receipt, RefreshCw, Landmark, CreditCard, Globe, WifiOff, SearchX, ChevronRight, ArrowRight, CheckCircle2, HardHat, Package, Truck } from 'lucide-react'
 import { Badge, Banner, Button, Card, Checkbox, Chips, EmptyState, Group, HBar, Input, ListRow, Section, Select, Stars, StatusBadge, Toggle, fmt, cx } from '../ui.jsx'
 import { useApp } from '../store.jsx'
 import { useNav } from '../nav.jsx'
@@ -11,10 +11,66 @@ import { TRUST_LEVELS as TRUST_LEVELS_SVC, levelBadges } from '../services/verif
 import { authService } from '../services/authService.js'
 import { RemoteAdminConfig } from './remote-admin.jsx'
 import { RemoteMyReviews, RemoteTrustUnavailable } from './remote-trust.jsx'
+import { CustomerDashboardContent } from './customer-dashboard.jsx'
+import { RemoteVendorRegistration } from './remote-vendor-registration.jsx'
 
 /* ============ vendor onboarding by type (F-VND-01, F-VND-02) ============ */
 const COUNTRY_CODE = { India: 'IN' }
-export function RegisterType({ params = {} }) {
+export function RegisterType(props) {
+  return authService.isRemote ? <NativeAlignedVendorSetup {...props} /> : <DemoRegisterType {...props} />
+}
+
+function NativeAlignedVendorSetup({ params = {} }) {
+  const [country, setCountry] = useState('')
+  const [name, setName] = useState(params.biz || '')
+  const [chosen, setChosen] = useState([])
+  const [data, setData] = useState({ loading: true, countries: [], roles: [], error: '' })
+  const [version, setVersion] = useState(0)
+  const [locked, setLocked] = useState(false)
+  useEffect(() => {
+    let active = true
+    setData({ loading: true, countries: [], roles: [], error: '' })
+    Promise.all([authService.listCountries(), authService.listVendorRoleCatalogue()]).then(([countries, roles]) => {
+      if (!active) return
+      if (!countries.ok || !roles.ok) {
+        setData({ loading: false, countries: [], roles: [], error: countries.message || roles.message || 'Could not load vendor setup.' })
+        return
+      }
+      setData({ loading: false, countries: countries.countries || [], roles: roles.roles || [], error: '' })
+    }).catch(() => { if (active) setData({ loading: false, countries: [], roles: [], error: 'Could not load vendor setup.' }) })
+    return () => { active = false }
+  }, [version])
+  const toggleRole = (code) => setChosen(current => current.includes(code) ? current.filter(item => item !== code) : current.length < 21 ? [...current, code] : current)
+  return <Page title="Vendor setup" headerless>
+    <div className="vv-vendor-type vv-native-vendor-setup">
+      <div className="vv-vendor-type-intro"><h1>Vendor setup</h1><p>Create a business profile to offer services or sell goods on VendorVerse.</p></div>
+      {data.loading && <p role="status">Loading vendor setup…</p>}
+      {data.error && <Banner tone="red">{data.error} <Button size="sm" onClick={() => setVersion(value => value + 1)}>Retry</Button></Banner>}
+      {!data.loading && !data.error && <>
+        <section className="vv-vendor-type-panel">
+          <div className="vv-vendor-type-panel-head"><h2>1. Registration country</h2><p>Choose the country where your business is registered.</p></div>
+          <label className="vv-native-vendor-field">Country<select value={country} disabled={locked || !data.countries.length} onChange={event => setCountry(event.target.value)}><option value="">Select country</option>{data.countries.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}</select></label>
+          {!data.countries.length && <p>No countries are available.</p>}
+        </section>
+        {country && <section className="vv-vendor-type-panel">
+          <div className="vv-vendor-type-panel-head"><h2>2. Business details</h2></div>
+          <Input label="Legal business name" placeholder="Legal business name" value={name} onChange={event => setName(event.target.value)} maxLength={200} disabled={locked} required />
+          <fieldset className="vv-vendor-type-options"><legend>Select your vendor roles</legend><p className="vv-vendor-type-option-hint">Choose up to 21 roles. The first selected role is your primary role. Each role starts pending review.</p>
+            <div className="vv-native-vendor-roles">{data.roles.map(role => <label className={cx('vv-native-vendor-role', chosen.includes(role.code) && 'is-selected')} key={role.code}>
+              <input type="checkbox" checked={chosen.includes(role.code)} disabled={locked || (chosen.length >= 21 && !chosen.includes(role.code))} onChange={() => toggleRole(role.code)} />
+              <span><strong>{role.label}</strong>{chosen[0] === role.code && <span className="vv-native-vendor-primary">Primary</span>}{!!role.requiredDocuments?.length && <small>Documents: {role.requiredDocuments.join(', ')}</small>}</span>
+            </label>)}</div>
+            {!data.roles.length && <p>No vendor roles are available.</p>}
+          </fieldset>
+          <p className="vv-vendor-type-option-hint">Verification evidence will need to be completed separately.</p>
+          <RemoteVendorRegistration embedded onLock={setLocked} params={{ country, name, businessType: chosen[0], roleCodes: chosen.slice(1), roleDefinitions: data.roles }} />
+        </section>}
+      </>}
+    </div>
+  </Page>
+}
+
+function DemoRegisterType({ params = {} }) {
   const nav = useNav()
   const [country, setCountry] = useState('India')
   const [roles, setRoles] = useState([])
@@ -112,13 +168,14 @@ export function ServiceAreas() {
   const v = vendor(me.vendorId)
   const [areas, setAreas] = useState(v?.areas || ['Jaipur'])
   const [f, setF] = useState({ add: '', radius: '15', remote: false })
-  return <Page title="Where you work" subtitle="Cities, states, countries, radius, remote" footer={<Button full onClick={() => { patchVendor(v.id, { areas }); toast('Coverage saved') }}>Save coverage</Button>}>
-    <Card className="space-y-3">
+  return <Page title="Service areas" subtitle="Cities, states, countries, radius, remote" scrollClass="vv-account-clean" footer={<Button full onClick={() => { patchVendor(v.id, { areas }); toast('Coverage saved') }}>Save coverage</Button>}>
+    <div className="vv-account-intro"><div><span>YOUR COVERAGE</span><h2>Show customers where you work</h2><p>Add the locations or remote services your business covers.</p></div><strong>{areas.length}<small>service areas</small></strong></div>
+    <Section title="Coverage details"><Card className="space-y-3">
       <div className="flex flex-wrap gap-2">{areas.map((a) => <button key={a} onClick={() => setAreas(areas.filter((x) => x !== a))} className="rounded-full bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-800">{a} ✕</button>)}</div>
       <div className="flex gap-2"><Input label="Add city, state or country" value={f.add} onChange={(e) => setF({ ...f, add: e.target.value })} /><Button className="mt-6" variant="secondary" onClick={() => { if (f.add.trim()) { setAreas([...areas, f.add.trim()]); setF({ ...f, add: '' }) } }}>Add</Button></div>
       <Select label="Service radius" value={f.radius} onChange={(e) => setF({ ...f, radius: e.target.value })} options={['5', '15', '25', '50'].map((r) => ({ value: r, label: `${r} km` }))} />
       <Toggle label="I can work remotely" desc="Shown as Remote, never as Local" on={f.remote} onChange={(v2) => setF({ ...f, remote: v2 })} />
-    </Card>
+    </Card></Section>
   </Page>
 }
 
@@ -127,9 +184,10 @@ export function Availability() {
   const { toast } = useApp()
   const [on, setOn] = useState({ Mon: true, Tue: true, Wed: true, Thu: true, Fri: true, Sat: true, Sun: false })
   const [cap, setCap] = useState('2')
-  return <Page title="Availability" subtitle="When customers can book you" footer={<Button full onClick={() => toast('Availability saved')}>Save</Button>}>
-    <Card className="space-y-1">{DAYS.map((d) => <Toggle key={d} label={`${d} · 09:00 AM – 06:00 PM`} on={on[d]} onChange={(v) => setOn({ ...on, [d]: v })} />)}</Card>
-    <Select label="Jobs at the same time" value={cap} onChange={(e) => setCap(e.target.value)} options={['1', '2', '3']} hint="Instant booking is offered only when capacity is reliable." />
+  return <Page title="Availability" subtitle="When customers can book you" scrollClass="vv-account-clean" footer={<Button full onClick={() => toast('Availability saved')}>Save</Button>}>
+    <div className="vv-account-intro"><div><span>YOUR SCHEDULE</span><h2>Set your working hours</h2><p>Choose the days you are available to take bookings.</p></div><strong>{Object.values(on).filter(Boolean).length}<small>available days</small></strong></div>
+    <Section title="Weekly hours"><Card className="vv-account-days space-y-1">{DAYS.map((d) => <Toggle key={d} label={`${d} · 09:00 AM – 06:00 PM`} on={on[d]} onChange={(v) => setOn({ ...on, [d]: v })} />)}</Card></Section>
+    <Card><Select label="Jobs at the same time" value={cap} onChange={(e) => setCap(e.target.value)} options={['1', '2', '3']} hint="Instant booking is offered only when capacity is reliable." /></Card>
   </Page>
 }
 
@@ -221,44 +279,29 @@ export function ProductPage({ params = {} }) {
 /* ============ customer dashboard (F-XCT-06) ============ */
 export function CustomerDashboard() {
   const { bookings, rfqs, orders, me } = useApp()
-  const nav = useNav()
-  const metrics = [
-    { label: 'Open bookings', value: bookings.filter((b) => ['requested', 'accepted'].includes(b.status)).length, icon: Clock, to: 'c_activity' },
-    { label: 'Active RFQs', value: rfqs.filter((r) => r.mine && ['open', 'quoted'].includes(r.status)).length, icon: ClipboardList, to: 'c_activity' },
-    { label: 'Purchase orders', value: orders.length, icon: Receipt, to: 'c_orders' },
-    { label: 'Contracts', value: 2, icon: FileText, to: 'c_activity' },
-  ]
-  const actions = [
-    { label: 'Request a quotation', subtitle: 'Services or goods', icon: ClipboardList, to: 'c_rfq_new' },
-    { label: 'Find a supplier', subtitle: 'Suppliers and manufacturers', icon: Store, to: 'c_explore_suppliers' },
-    { label: 'My reviews', icon: Star, to: 'c_reviews' },
-    { label: 'Edit profile', subtitle: 'Name, photo and contact details', icon: UserRound, to: 'c_profile_edit' },
-  ]
-  return <Page title="Dashboard" subtitle={`Welcome back, ${me.name || 'Customer'}`} back={false} scrollClass="vv-customer-dashboard-scroll">
-    <div className="vv-customer-dashboard">
-      <section className="vv-cdash-activity"><div className="vv-cdash-section-head"><div><h2>Account activity</h2><p>Keep track of your requests and orders</p></div></div><div className="vv-customer-dashboard-stats" aria-label="Account activity">
-        {metrics.map(({ label, value, icon: Icon, to }) => <Card key={label} onClick={() => nav.go(to)} className="vv-customer-dashboard-stat">
-          <span className="vv-customer-dashboard-icon"><Icon size={20} aria-hidden="true" /></span>
-          <span className="vv-customer-dashboard-stat-copy"><span>{label}</span><strong>{value}</strong></span>
-          <ChevronRight size={18} className="vv-customer-dashboard-chevron" aria-hidden="true" />
-        </Card>)}
-      </div></section>
-      <section className="vv-customer-dashboard-actions-section vv-cdash-actions-panel" aria-labelledby="customer-dashboard-actions">
-        <div className="vv-cdash-section-head"><div><h2 id="customer-dashboard-actions">Quick actions</h2><p>Pick up where you left off</p></div></div>
-        <div className="vv-customer-dashboard-actions">
-          {actions.map(({ label, subtitle, icon: Icon, to }) => <Card key={label} onClick={() => nav.go(to)} className="vv-customer-dashboard-action">
-            <span className="vv-customer-dashboard-icon"><Icon size={19} aria-hidden="true" /></span>
-            <span className="vv-customer-dashboard-action-copy"><strong>{label}</strong>{subtitle && <small>{subtitle}</small>}</span>
-            <ChevronRight size={18} className="vv-customer-dashboard-chevron" aria-hidden="true" />
-          </Card>)}
-        </div>
-      </section>
-    </div>
-  </Page>
+  const counts = {
+    bookings: bookings.filter((booking) => ['requested', 'accepted'].includes(booking.status)).length,
+    rfqs: rfqs.filter((rfq) => rfq.mine && ['open', 'quoted'].includes(rfq.status)).length,
+    orders: orders.length,
+    contracts: 2,
+  }
+  return <CustomerDashboardContent name={me.name} counts={counts} />
 }
 
 /* ============ agent screens (F-AGT-03/04/05) ============ */
 export function AgentTasks() {
+  if (authService.isRemote) return <RemoteAgentTasks />
+  return <DemoAgentTasks />
+}
+function RemoteAgentTasks() {
+  const [state, setState] = useState({ loading: true, items: [], error: '' })
+  const [busy, setBusy] = useState('')
+  const load = async () => { setState(s => ({ ...s, loading: true, error: '' })); const r = await authService.apiRequest('/agent/tasks'); setState(r.ok ? { loading: false, items: r.data.items, error: '' } : { loading: false, items: [], error: r.message || 'Could not load tasks.' }) }
+  useEffect(() => { load() }, [])
+  const toggle = async task => { setBusy(task.id); const r = await authService.apiRequest(`/agent/tasks/${encodeURIComponent(task.id)}`, { method: 'PATCH', body: { completed: !task.completedAt } }); if (r.ok) await load(); else setState(s => ({ ...s, error: r.message || 'Could not update task.' })); setBusy('') }
+  return <Page title="Onboarding tasks" subtitle="Assigned by Super Admin">{state.loading && <p>Loading tasks…</p>}{state.error && <Banner tone="red">{state.error}<Button onClick={load}>Retry</Button></Banner>}<Group>{state.items.map(task => <div key={task.id} className="px-4 py-3"><Checkbox checked={!!task.completedAt} onChange={() => !busy && toggle(task)}>{task.title} — {task.businessName || task.prospectName}</Checkbox></div>)}</Group>{!state.loading && !state.error && !state.items.length && <EmptyState title="No assigned tasks" />}</Page>
+}
+function DemoAgentTasks() {
   const [tasks, setTasks] = useState([['Collect GST certificate — Gupta Sanitary Mart', false], ['Upload PAN — Rajputana Caterers', false], ['Check approval status — TechNova Systems', true]])
   return <Page title="Onboarding tasks" subtitle="Assigned by Super Admin">
     <Group>{tasks.map(([t, d], i) => <div key={t} className={cx('px-4 py-3', i < tasks.length - 1 && 'border-b border-ink-100')}><Checkbox checked={d} onChange={(v) => setTasks(tasks.map((x, k) => (k === i ? [x[0], v] : x)))}>{t}</Checkbox></div>)}</Group>

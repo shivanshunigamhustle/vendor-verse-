@@ -49,7 +49,7 @@ export class SearchListingsQueryDto {
   @MaxLength(16)
   postalCode?: string;
 
-  @ApiPropertyOptional({ description: "Free text, matched on title, description and vendor name." })
+  @ApiPropertyOptional({ description: "Free text, matched on listing title, description, vendor name, category and subcategory." })
   @IsOptional()
   @Transform(trim)
   @IsString()
