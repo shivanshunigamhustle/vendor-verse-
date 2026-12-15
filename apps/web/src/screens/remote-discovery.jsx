@@ -12,6 +12,7 @@ import { Avatar, Badge, Banner, Button, Card, Chips, EmptyState, Input, KV, List
 import { useApp } from '../store.jsx'
 import { useNav } from '../nav.jsx'
 import { authService } from '../services/authService.js'
+import { RemotePaymentRecords } from './remote-payment-records.jsx'
 import { openAuthDialog } from '../components/MarketplaceAuthDialog.jsx'
 import { openVendorDm } from './directQuote.js'
 import { SAMPLE_GROUPS, SAMPLE_LISTINGS } from '../data/exploreSamples.js'
@@ -1143,6 +1144,7 @@ export function RemoteBookingDetail({ params = {} }) {
       )}
 
       {b.termsSnapshot && <Section title="Terms saved at booking"><Card><KV rows={[['Listing', b.termsSnapshot.terms.listingTitle], ['Price then', priceLabel({ state: b.termsSnapshot.terms.price?.onRequest ? 'on_request' : b.termsSnapshot.terms.price?.minMinor != null || b.termsSnapshot.terms.price?.maxMinor != null ? 'stated' : 'not_provided', ...(b.termsSnapshot.terms.price || {}) })], ['Cancellation policy', b.termsSnapshot.policy?.cancellationPolicyId || 'Not provided']]} /></Card></Section>}
+      <RemotePaymentRecords parentType="booking" parentId={b.id} state={b.state} vendorSide={isVendor} />
       <Section title="History">
         <Card>{b.events.map((e, i) => <ListRow key={i} title={e.type.replaceAll('_', ' ')} subtitle={`${fmtWhen(e.occurredAt)}${e.toState ? ` · ${(BOOKING_STATUS[e.toState] || [e.toState])[0]}` : ''}`} last={i === b.events.length - 1} />)}</Card>
       </Section>

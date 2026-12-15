@@ -4,6 +4,7 @@ import { authService } from '../services/authService.js'
 import { parsePaymentAmount } from '../../../../packages/shared/payment-amount.js'
 
 const eligible = {
+  booking: ['confirmed', 'in_progress', 'completed_awaiting', 'closed'],
   purchase_order: ['accepted', 'processing', 'shipped', 'delivered', 'completed'],
   contract: ['active', 'completed', 'closed'],
 }
