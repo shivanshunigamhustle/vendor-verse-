@@ -308,6 +308,7 @@ export default function AccountScreens({ quoteChatIntent, onQuoteChatHandled, is
           <View style={s.optionGroup}>{[
             { label: 'Analytics', detail: 'Business activity and metrics', icon: BarChart3, action: () => onVendorInsight('analytics') },
             { label: 'Reviews & ratings', detail: 'Customer feedback', icon: Star, action: () => onVendorInsight('reviews') },
+            { label: 'Subscription & plans', detail: 'View your plan and available options', icon: Package, action: () => onVendorInsight('subscription') },
             { label: 'Messages', detail: 'Conversations with customers', icon: MessageCircle, action: onMessages },
           ].map((option, index, all) => <VendorOption key={option.label} {...option} last={index === all.length - 1} />)}</View>
           <View style={s.profileSectionHeader}><Text style={s.profileSectionTitle}>Work & orders</Text></View>

@@ -60,7 +60,7 @@ export const TABS = {
 
 export const ADMIN_SIDEBAR = [
   { label: 'Overview', items: [{ id: 'ad_dash', label: 'Dashboard', icon: LayoutDashboard }, { id: 'ad_analytics', label: 'Analytics', icon: LineChart }] },
-  { label: 'Users', items: [{ id: 'ad_vendors', label: 'Vendors', icon: Store }, { id: 'ad_role_reviews', label: 'Vendor roles', icon: ShieldCheck }, { id: 'ad_role_defs', label: 'Role catalogue', icon: Tag }, { id: 'ad_company', label: 'Companies', icon: Building2 }, { id: 'ad_customers', label: 'Customers', icon: UserRound }, { id: 'ad_agents', label: 'Sales Agents', icon: Users }] },
+  { label: 'Users', items: [{ id: 'ad_vendors', label: 'Vendors', icon: Store }, { id: 'ad_role_reviews', label: 'Vendor roles', icon: ShieldCheck }, { id: 'ad_role_defs', label: 'Role catalogue', icon: Tag }, { id: 'ad_customers', label: 'Customers', icon: UserRound }, { id: 'ad_agents', label: 'Sales Agents', icon: Users }] },
   { label: 'Trust', items: [{ id: 'ad_cases', label: 'Cases', icon: AlertOctagon }, { id: 'ad_reviews', label: 'Review moderation', icon: Star }] },
   { label: 'Money', items: [{ id: 'ad_subs', label: 'Subscriptions', icon: Receipt }, { id: 'ad_plans', label: 'Plans & entitlements', icon: CreditCard }, { id: 'ad_sponsored', label: 'Sponsored', icon: Megaphone }, { id: 'ad_coupons', label: 'Coupons', icon: TicketPercent }] },
   { label: 'Platform', items: [{ id: 'ad_categories', label: 'Categories', icon: Tag }, { id: 'ad_taxonomy', label: 'Taxonomy builder', icon: GitBranch }, { id: 'ad_geo', label: 'Geo rollout', icon: MapPin }] },
@@ -124,7 +124,7 @@ const TAB_PARENT = {
     ...group('a_profile', ['a_tasks', 'a_perms', 'c_notif_prefs', 'c_sessions', 'c_export', 'c_delete', 'acct_state', 'ui_states']),
   },
   admin: {
-    ...group('ad_approvals', ['ad_vendors', 'ad_vendor', 'ad_vendor_new', 'ad_role_reviews', 'ad_listings', 'ad_listing', 'ad_cases', 'ad_case', 'ad_reviews', 'ad_company']),
+    ...group('ad_approvals', ['ad_vendors', 'ad_vendor', 'ad_vendor_new', 'ad_role_reviews', 'ad_listings', 'ad_listing', 'ad_cases', 'ad_case', 'ad_reviews']),
     ...group('ad_users', ['ad_user', 'ad_customers', 'ad_agents', 'ad_agent', 'ad_roles']),
     ...group('ad_reports', ['ad_analytics', 'ad_audit', 'ad_subs', 'ad_sub', 'ad_commission']),
     ...group('ad_more', ['ad_categories', 'ad_category', 'ad_cat_new', 'ad_taxonomy', 'ad_geo', 'ad_plans', 'ad_sponsored', 'ad_settings', 'ad_coupons', 'ad_role_defs', 'ad_cfg', 'ad_maintenance', 'ui_states']),

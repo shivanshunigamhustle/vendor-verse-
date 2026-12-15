@@ -231,7 +231,6 @@ export const SCREENS = Object.fromEntries([
   R('ad_geo', ACC.GeoManager, 'admin', 'Geo rollout manager'),
   R('ad_taxonomy', live(RAD.RemoteAdminTaxonomy, ACC.AdminTaxonomy), 'admin', 'Taxonomy builder'),
   R('ad_cat_new', live(RAD.RemoteAdminTaxonomy, ACC.AdminCatNew), 'admin', 'Create category'),
-  R('ad_company', BZ.AdminCompany, 'admin', 'Company verification queue'),
   R('ad_plans', live(RAD.RemoteAdminPlans, BZ.AdminPlans), 'admin', 'Plans & entitlements'),
   R('ad_sponsored', live(RAD.RemoteAdminSponsored, BZ.AdminSponsored), 'admin', 'Sponsored campaigns'),
   R('ad_subs', live(RAD.RemoteAdminSubscriptions, BZ.AdminSubs), 'admin', 'Subscriptions'),

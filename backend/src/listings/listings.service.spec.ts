@@ -416,6 +416,7 @@ describe("PublicationGatesService", () => {
     account_status: "active",
     approved_count: "1",
     service_area_count: "1",
+    active_hold_count: "0",
     ...over,
   });
 
@@ -437,11 +438,19 @@ describe("PublicationGatesService", () => {
     expect(view.gates.map((g) => [g.id, g.met])).toEqual([
       ["account_state", true],
       ["content_review", true],
-      ["subscription", null],
+      ["subscription", true],
       ["category_verification", null],
       ["required_fields_and_service_area", true],
-      ["no_holds", null],
+      ["no_holds", true],
     ]);
+    expect(view.canPublish).toBe(false);
+  });
+
+  it("blocks publication for an active hold", async () => {
+    const h = harness();
+    h.query.mockResolvedValueOnce(result([facts({ active_hold_count: "1" })]));
+    const view = await new PublicationGatesService(h.database).compute(user, "v1");
+    expect(view.gates.find((gate) => gate.id === "no_holds")?.met).toBe(false);
     expect(view.canPublish).toBe(false);
   });
 

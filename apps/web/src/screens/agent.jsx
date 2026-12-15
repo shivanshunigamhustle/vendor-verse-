@@ -573,7 +573,18 @@ export function AgentProfile() {
     setMe((current) => ({ ...current, name, email }))
     setSavingProfile(false); setPhotoFile(null); setEditOpen(false); setEditError(''); toast('Profile updated')
   }
-  const deleteAccount = () => { setMe({ role: null, loggedIn: false, guest: false, vendorId: 'v-me', name: '', accountState: 'deleted' }); setDeleteOpen(false); toast('Sales-agent account deletion recorded'); nav.reset('welcome') }
+  const [deleteError, setDeleteError] = useState('')
+  const [deleting, setDeleting] = useState(false)
+  const deleteAccount = async () => {
+    if (authService.isRemote) {
+      setDeleting(true); setDeleteError('')
+      const result = await authService.requestDataRequest('deletion')
+      setDeleting(false)
+      if (!result.ok) { setDeleteError(result.message || 'Could not record the request.'); return }
+      setDeleteOpen(false); toast('Deletion request recorded. Your account remains active while it is reviewed.'); return
+    }
+    setMe({ role: null, loggedIn: false, guest: false, vendorId: 'v-me', name: '', accountState: 'deleted' }); setDeleteOpen(false); toast('Sales-agent account deletion recorded'); nav.reset('welcome')
+  }
   if (editOpen) return <Screen title="Edit profile" subtitle="Update your account details" onBack={() => setEditOpen(false)}>
     <div className="vv-agent-profile-edit-page">
       <Card className="vv-agent-profile-edit-card">
@@ -591,9 +602,9 @@ export function AgentProfile() {
     </div>
   </Screen>
   return (
-    <Screen title="Account settings" back={false} pad={false} overlay={<Dialog open={deleteOpen} onClose={() => setDeleteOpen(false)} title="Delete sales-agent account?" actions={<><Button variant="secondary" className="flex-1" onClick={() => setDeleteOpen(false)}>Cancel</Button><Button variant="danger" className="flex-1" onClick={deleteAccount}>Delete account</Button></>}><p>This signs you out and records the deletion request in this browser demo. Assigned leads remain with the marketplace.</p></Dialog>}>
+    <Screen title="Account settings" back={false} pad={false} overlay={<Dialog open={deleteOpen} onClose={() => setDeleteOpen(false)} title="Request account deletion?" actions={<><Button variant="secondary" className="flex-1" onClick={() => setDeleteOpen(false)}>Cancel</Button><Button variant="danger" className="flex-1" disabled={deleting} onClick={deleteAccount}>{deleting ? 'Submitting…' : 'Submit request'}</Button></>}><p>{authService.isRemote ? 'This records a deletion request. Your account remains active; verification and fulfilment are not automated.' : 'This signs you out and records the deletion request in this browser demo.'}</p>{deleteError && <Banner tone="red">{deleteError}</Banner>}</Dialog>}>
       <div className="vv-agent-profile space-y-4">
-        <Card className="vv-agent-profile-identity !p-4"><div className="flex items-center gap-3.5"><Avatar name={agentName} size={48} /><div><p className="text-lg font-extrabold">{agentName}</p><p className="text-sm text-ink-500">Sales Agent · Jaipur North</p><Badge tone="teal" className="mt-1.5">ID SA-0142</Badge></div><Button size="sm" variant="secondary" className="vv-agent-profile-edit" onClick={openAgentProfile}>Edit profile</Button></div></Card>
+        <Card className="vv-agent-profile-identity !p-4"><div className="flex items-center gap-3.5"><Avatar name={agentName} size={48} /><div><p className="text-lg font-extrabold">{agentName}</p><p className="text-sm text-ink-500">{authService.isRemote ? 'Sales Agent' : 'Sales Agent · Jaipur North'}</p>{!authService.isRemote && <Badge tone="teal" className="mt-1.5">ID SA-0142</Badge>}</div><Button size="sm" variant="secondary" className="vv-agent-profile-edit" onClick={openAgentProfile}>Edit profile</Button></div></Card>
         <div className="vv-agent-profile-settings"><div className="vv-agent-profile-section-heading"><h2>Account settings</h2><p>Manage your preferences and workspace access</p></div><Group>
           <ListRow icon={ShieldCheck} tone="emerald" title="Permissions" subtitle="View assigned leads · no approval rights" onClick={() => nav.go('a_perms')} />
           <ListRow icon={ShieldCheck} tone="teal" title="Onboarding tasks" subtitle="Assigned by Super Admin" onClick={() => nav.go('a_tasks')} />

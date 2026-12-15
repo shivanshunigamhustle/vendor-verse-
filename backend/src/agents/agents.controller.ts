@@ -3,7 +3,7 @@ import { ApiTags } from "@nestjs/swagger";
 import { AuthenticatedUser, CurrentUser } from "../auth/authenticated-user.decorator";
 import { RequirePermission } from "../rbac/permission.guard";
 import { AgentsService } from "./agents.service";
-import { AddLeadActivityDto, CreateLeadDto, UpdateLeadDto } from "./dto/agent.dto";
+import { AddLeadActivityDto, CreateAgentTaskDto, CreateLeadDto, UpdateAgentTaskDto, UpdateLeadDto } from "./dto/agent.dto";
 
 @Controller("agent")
 @ApiTags("Sales agents")
@@ -12,6 +12,15 @@ export class AgentsController {
 
   @Get("leads") @RequirePermission("agent.leads")
   list(@CurrentUser() user: AuthenticatedUser) { return this.agents.list(user); }
+
+  @Get("follow-ups") @RequirePermission("agent.leads")
+  followUps(@CurrentUser() user: AuthenticatedUser) { return this.agents.followUps(user); }
+
+  @Get("tasks") @RequirePermission("agent.leads")
+  tasks(@CurrentUser() user: AuthenticatedUser) { return this.agents.tasks(user); }
+
+  @Patch("tasks/:taskId") @RequirePermission("agent.leads")
+  updateTask(@CurrentUser() user: AuthenticatedUser, @Param("taskId", ParseUUIDPipe) id: string, @Body() body: UpdateAgentTaskDto) { return this.agents.updateTask(user, id, body); }
 
   @Post("leads") @RequirePermission("agent.leads")
   create(@CurrentUser() user: AuthenticatedUser, @Body() body: CreateLeadDto) { return this.agents.create(user, body); }
@@ -40,4 +49,7 @@ export class AdminAgentsController {
 
   @Get("leads") @RequirePermission("agent.oversee")
   leads() { return this.agents.adminLeads(); }
+
+  @Post("tasks") @RequirePermission("agent.oversee")
+  createTask(@CurrentUser() user: AuthenticatedUser, @Body() body: CreateAgentTaskDto) { return this.agents.createTask(user, body); }
 }

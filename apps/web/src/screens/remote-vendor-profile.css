@@ -194,6 +194,16 @@
 .vv-conversation-chat-heading { display: flex; flex: 0 0 auto; align-items: center; gap: 14px; min-height: 100px; padding: 18px 30px; border-bottom: 1px solid #e0edff; background: #fff; }
 .vv-conversation-chat-heading button { display: grid; width: 36px; height: 36px; place-items: center; border: 0; border-radius: 9px; background: transparent; color: #0e1b2c; cursor: pointer; }
 .vv-conversation-chat-heading button:hover { background: #eff6ff; }
+.vv-chat-menu { position: relative; flex: none; }
+.vv-chat-menu-list { position: absolute; z-index: 20; right: 0; top: calc(100% + 6px); width: 205px; padding: 6px; border: 1px solid #d8e7f6; border-radius: 12px; background: #fff; box-shadow: 0 12px 28px #18334e24; }
+.vv-conversation-chat-heading .vv-chat-menu-list button { display: block; width: 100%; height: auto; padding: 10px 12px; text-align: left; font-size: 13px; }
+.vv-chat-quotation { flex: 0 1 auto; overflow-y: auto; max-height: 55%; padding: 16px 22px; border-bottom: 1px solid #d8e7f6; background: #f8fbff; color: #173c58; }
+.vv-chat-quotation-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.vv-chat-quotation-head h2 { font-weight: 700; }
+.vv-chat-quotation-head button { font-size: 22px; }
+.vv-chat-quotation > p, .vv-chat-quotation-card p { margin: 7px 0; font-size: 13px; }
+.vv-chat-quotation-card { margin-top: 10px; padding: 12px; border: 1px solid #d8e7f6; border-radius: 10px; background: #fff; }
+.vv-chat-quotation-form { display: grid; gap: 10px; margin-top: 12px; }
 .vv-conversation-chat-heading .vv-conversation-new { flex: none; border: 1px solid #cfe2ff; border-radius: 10px; background: #fff; color: #2563eb; }
 .vv-conversation-chat-heading .vv-conversation-new:hover { background: #eff6ff; border-color: #93c5fd; }
 .vv-conversation-chat-heading h1 { margin: 0; color: #0e1b2c; font-size: 24px; font-weight: 750; line-height: 1.2; }

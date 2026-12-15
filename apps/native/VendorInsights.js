@@ -2,11 +2,16 @@ import React, { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import VendorScreenHeader from './VendorScreenHeader'
 import VendorBusinessSelector from './VendorBusinessSelector'
+import VendorSubscription from './VendorSubscription'
 import { Package, FileText, CalendarCheck } from 'lucide-react-native'
 const API=(process.env.EXPO_PUBLIC_API_BASE_URL||'').replace(/\/$/,'')
 async function request(path,token,options={}){let response;try{response=await fetch(API+path,{...options,headers:{Authorization:`Bearer ${token}`,...options.headers}})}catch{throw new Error('Cannot reach the marketplace. Try again.')}const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(typeof data.message==='string'?data.message:'Unable to complete this request.');return data}
 const Button=({title,onPress,disabled})=><Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[s.button,disabled&&{opacity:.5}]}><Text style={s.buttonText}>{title}</Text></Pressable>
-export default function VendorInsights({screen,session,onBack,onListings,onQuotes,onBookings,onMessages}){
+export default function VendorInsights(props) {
+  return props.screen === 'subscription' ? <VendorSubscription session={props.session} onBack={props.onBack}/> : <VendorInsightsContent {...props}/>
+}
+
+function VendorInsightsContent({screen,session,onBack,onListings,onQuotes,onBookings,onMessages}){
   const [vendors,setVendors]=useState([]),[vendor,setVendor]=useState(null),[data,setData]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[version,setVersion]=useState(0),[busy,setBusy]=useState(false),[responses,setResponses]=useState({})
   const inFlight=useRef(false)
   useEffect(()=>{let active=true;setLoading(true);setError('');request('/vendors/mine',session.accessToken).then(d=>{if(active){setVendors(d.vendors||[]);setVendor(old=>d.vendors?.find(v=>v.id===old?.id)||d.vendors?.[0]||null)}}).catch(e=>{if(active)setError(e.message)}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[session.accessToken,version])

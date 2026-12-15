@@ -184,6 +184,8 @@ export function RemoteAgentLeadDetail({ params = {} }) {
   const lead = useResource(id ? `/agent/leads/${encodeURIComponent(id)}` : null)
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
+  const [showPlans, setShowPlans] = useState(false)
+  const plans = useResource(showPlans ? '/plans' : null)
   const saveStatus = async () => {
     if (!status.trim()) return setError('Enter a pipeline status.')
     const result = await authService.apiRequest(`/agent/leads/${encodeURIComponent(id)}`, { method: 'PATCH', body: { status: status.trim() } })
@@ -196,6 +198,8 @@ export function RemoteAgentLeadDetail({ params = {} }) {
         {Object.entries(lead.data.contactDetails || {}).map(([key, value]) => <p key={key}><b>{key}:</b> {String(value)}</p>)}</Card>
       <Card><Input label="Update pipeline status" value={status} onChange={(e) => setStatus(e.target.value)} placeholder={lead.data.status} /><Button onClick={saveStatus}>Save status</Button></Card>
       <Button full variant="secondary" onClick={() => nav.go('a_log', { id })}>Log activity</Button>
+      <Button full variant="secondary" onClick={() => setShowPlans(!showPlans)}>{showPlans ? 'Hide subscription plans' : 'View subscription plans for this contact'}</Button>
+      {showPlans && <Section title="Subscription plans"><Banner tone="blue">You can review plans with this contact. Assisted purchases are not available yet; no subscription will be changed.</Banner><Result resource={plans}/>{plans.data?.items?.map(plan => <Card key={plan.id}><b>{plan.name}</b><p>{plan.priceMinor == null || !plan.currency ? 'Price not configured' : `${plan.currency} ${(Number(plan.priceMinor) / 100).toFixed(2)}${plan.billingInterval ? ` / ${plan.billingInterval}` : ''}`}</p>{Object.entries(plan.entitlements || {}).map(([key, value]) => <p key={key}>{key}: {JSON.stringify(value)}</p>)}</Card>)}{plans.data?.items?.length === 0 && <EmptyState title="No plans available" />}</Section>}
       <Section title="Activity">{lead.data.activities?.map((activity) => <Card key={activity.id}><b>{activity.activityType}</b><p>{activity.notes}</p><p className="text-xs text-ink-500">{date(activity.createdAt)}{activity.followUpAt ? ` · Follow up ${date(activity.followUpAt)}` : ''}</p></Card>)}{lead.data.activities?.length === 0 && <EmptyState title="No activity yet" />}</Section>
     </>}
     {error && <Banner tone="red">{error}</Banner>}
@@ -227,23 +231,23 @@ export function RemoteAgentLogActivity({ params = {} }) {
 
 export function RemoteAgentFollowups() {
   const nav = useNav()
-  const leads = useResource('/agent/leads')
-  return <Screen scrollClass="vv-agent-full-list-scroll" title="Follow-ups" subtitle="Open a lead to see and log follow-up activity" back={false}>
+  const leads = useResource('/agent/follow-ups')
+  return <Screen scrollClass="vv-agent-full-list-scroll" title="Follow-ups" subtitle="Recorded follow-up dates; completion is not tracked" back={false}>
     <div className="vv-agent-leads-panel">
       <div className="vv-agent-leads-panel-head">
-        <div><h2>Your leads</h2><p>Select a lead to review or log follow-up activity</p></div>
-        {leads.data && <span className="vv-agent-leads-count">{leads.data.items?.length || 0} leads</span>}
+        <div><h2>Recorded follow-ups</h2><p>Showing up to 100 activities, ordered by follow-up date</p></div>
+        {leads.data && <span className="vv-agent-leads-count">{leads.data.items?.length || 0} activities</span>}
       </div>
       {leads.loading && <div className="vv-agent-leads-loading" role="status" aria-label="Loading follow-ups">
         <div className="vv-agent-skeleton" aria-hidden="true"><span /><span /><span /></div><span className="vv-agent-sr-only">Loading follow-ups?</span>
       </div>}
       {leads.error && <div className="vv-agent-leads-error"><Result resource={leads} /></div>}
-      {leads.data?.items?.map((lead) => <button type="button" className="vv-agent-lead-row" key={lead.id} onClick={() => nav.go('a_lead', { id: lead.id })}>
+      {leads.data?.items?.map((lead) => <button type="button" className="vv-agent-lead-row" key={lead.id} onClick={() => nav.go('a_lead', { id: lead.leadId })}>
         <span className="vv-agent-lead-avatar"><CalendarClock size={19} /></span>
-        <span className="vv-agent-lead-info"><b>{lead.businessName || lead.prospectName}</b><span>{lead.prospectName} ? Updated {shortDate(lead.updatedAt)}</span></span>
-        <StatusBadge s={lead.status} /><ChevronRight size={18} />
+        <span className="vv-agent-lead-info"><b>{lead.businessName || lead.prospectName}</b><span>{lead.activityType} · {new Date(lead.followUpAt).toLocaleString()}</span>{lead.notes && <span>{lead.notes}</span>}</span>
+        <ChevronRight size={18} />
       </button>)}
-      {leads.data?.items?.length === 0 && <EmptyState icon={CalendarClock} title="No leads to follow up yet" body="Add a prospective vendor to start recording follow-up activity." action={<Button size="sm" icon={Plus} onClick={() => nav.go('a_lead_new')}>Add prospective vendor</Button>} />}
+      {leads.data?.items?.length === 0 && <EmptyState icon={CalendarClock} title="No recorded follow-ups" body="Add a follow-up time when logging a lead activity." />}
     </div>
   </Screen>
 }

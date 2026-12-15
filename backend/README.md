@@ -36,6 +36,8 @@ value in `.env`). The OpenAPI JSON is available at `/docs-json`.
 
 ## Implemented routes
 
+Publication checks evaluate active user, vendor and listing holds. Public discovery and direct booking also exclude held listings. Free access satisfies the subscription gate (D-029). Category verification remains unevaluated and discovery does not yet enforce it.
+
 These routes are also listed in Swagger UI at `/docs`.
 
 - `GET /v1/health/live`
@@ -80,7 +82,7 @@ These routes are also listed in Swagger UI at `/docs`.
 - `POST /v1/reports`, `GET /v1/me/reports|cases`, `GET /v1/cases/{caseId}`, `POST /v1/cases/{caseId}/appeals`, and `/v1/admin/reports|cases|appeals` triage routes (F-TRU-03 and F-TRU-04 partial; report targets are checked for public visibility or party membership; `cases.manage` is seeded for Super Admin; severity, SLA and state are entered by staff without inventing a fixed vocabulary; evidence, vendor-target appeals, holds and enforcement remain)
 - `GET /v1/admin/audit`, `GET|PATCH /v1/admin/config/{code}`, `GET|PUT /v1/admin/settings/{key}` (F-ADM-05, F-ADM-07, F-ADM-08 partial; Super Admin permissions `audit.read` and `admin.configure` are seeded; decisions and setting writes are audited; settings are stored but runtime consumers such as maintenance mode are not yet wired)
 - `GET /v1/admin/dashboard` (F-ADM-01 partial; Super Admin `admin.dashboard` permission; live counts for verification, listing, reports, appeals, cases, subscription failures, category suggestions and inactive markets)
-- `GET|POST /v1/agent/leads`, `GET|PATCH /v1/agent/leads/{id}`, `POST /v1/agent/leads/{id}/activities`, `GET /v1/agent/performance`, `GET /v1/admin/agents/leads` (F-AGT-01, F-AGT-03 to F-AGT-05, F-AGT-07 partial; `agent.leads` is scoped to the assigned active agent, `agent.oversee` is Super Admin only; assisted-onboarding consent and commission model remain)
+- `GET|POST /v1/agent/leads`, `GET|PATCH /v1/agent/leads/{id}`, `POST /v1/agent/leads/{id}/activities`, `GET /v1/agent/performance`, `GET /v1/agent/follow-ups`, `GET /v1/agent/tasks`, `PATCH /v1/agent/tasks/{id}`, `POST /v1/admin/agents/tasks`, `GET /v1/admin/agents/leads` (F-AGT-01, F-AGT-03 to F-AGT-05, F-AGT-07 partial; `agent.leads` is scoped to the assigned active agent, `agent.oversee` is Super Admin only; assisted-onboarding consent and commission model remain; tasks are assigned by admins to a lead?s active agent)
 - `GET /v1/plans[/{planId}]`, `GET /v1/vendors/{vendorId}/subscription|lead-usage`, `GET|POST /v1/admin/plans`, `POST /v1/admin/plans/{planId}/versions`, `PATCH /v1/admin/plans/{planId}/status`, `GET /v1/admin/subscriptions` (F-SUB-01, F-SUB-02 and F-SUB-05 partial; plans and terms are configured by an admin, no default prices or limits; checkout and billing callbacks await commercial, tax and provider decisions)
 - `GET /v1/vendors/{vendorId}/invoices[/{invoiceId}]`, `GET /v1/admin/invoices[/{invoiceId}]` (F-SUB-07/F-SUB-08 partial; owner-scoped and `invoices.read` admin reads of existing invoices; tax calculation, numbering and issuance await CFG-16)
 - `GET|POST /v1/vendors/{vendorId}/sponsored-campaigns`, `PATCH /v1/vendors/{vendorId}/sponsored-campaigns/{campaignId}/status`, `GET /v1/admin/sponsored-campaigns`, `PATCH /v1/admin/sponsored-campaigns/{campaignId}/status` (F-SUB-06 partial; owner-scoped draft/submission and admin stop routes; activation unavailable while publication gates and commercial rules are incomplete)
@@ -221,6 +223,13 @@ Contract details include each milestone's stored terms, amount and currency. Con
 
 | Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
 |---|---|---|---|
+| 2026-12-15 12:50 | Amit | Modified: publication hold eligibility | Explain hold enforcement and remaining publication policy gaps. |
+| 2026-12-15 12:55 | Amit | Modified: subscription publication gate | Document free access without paid checkout. |
+
+| Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
+|---|---|---|---|
+| 2026-12-15 10:21 | Amit | Modified: agent onboarding task routes | Persist assigned tasks and their completion state. |
+| 2026-12-15 10:09 | Amit | Modified: agent follow-up API | Expose dated activities assigned to the active agent. |
 | 2026-12-10 16:33 | Amit | Modified: contract milestone details | Return stored milestone terms and amounts to contract parties. |
 | 2026-12-10 16:28 | Amit | Modified: contract acceptance version check | Prevent a participating client from accepting a version other than the one reviewed. |
 | 2026-12-03 21:53 | Amit | Modified: app paths | Apps moved under the apps directory. |

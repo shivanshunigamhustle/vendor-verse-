@@ -1,11 +1,11 @@
-﻿import { UsageMeter } from './p1-depth.jsx'
+import { UsageMeter } from './p1-depth.jsx'
 import ProfilePicturePicker from './profile-picture-picker.jsx'
 import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   Package, CalendarCheck, FileText, IndianRupee, Plus, AlertTriangle, ChevronRight, Store, ShieldCheck, Clock, MessageCircle, Truck, Check, X, Briefcase, Building2,
   Upload, Wallet, BarChart3, Star, Settings, LogOut, MapPin, Boxes, CalendarClock, Crown, Download, Trash2, ImagePlus, Phone, TrendingUp, BadgeCheck, Minus, Info,
   LayoutDashboard, PanelLeftClose, PanelLeftOpen, Search, ChevronLeft, ChevronDown, Sun, Moon, UsersRound, MessageSquare, PackageCheck, UserRound,
-  Compass, Heart, Home, ClipboardList, ShieldAlert, ArrowLeft, ArrowRight, Globe, Menu, Send,
+  Compass, Heart, Home, ClipboardList, ShieldAlert, ArrowLeft, ArrowRight, ArrowLeftRight, Globe, Menu, Send,
 } from 'lucide-react'
 import { useApp } from '../store.jsx'
 import { useNav } from '../nav.jsx'
@@ -687,7 +687,7 @@ function useRemoteListingCount() {
 
 function VendorSidebar({ active, vendor, collapsed, onNavigate }) {
   const nav = useNav()
-  const { setMe, me, threads } = useApp()
+  const { setMe, me, threads, toast } = useApp()
   const businessSupplier = me.role === 'business'
   const unread = authService.isRemote ? 0 : (threads?.vendor || []).reduce((sum, thread) => sum + thread.unread, 0)
   const navRef = useRef(null)
@@ -726,7 +726,7 @@ function VendorSidebar({ active, vendor, collapsed, onNavigate }) {
         ))}
       </nav>
       <div className="vx-side-bottom">
-        <button type="button" className="vx-nav-item vx-switch-mode" title={collapsed ? "Switch to customer mode" : undefined} onClick={() => { setMe({ ...me, role: 'customer', name: me.customerName || me.name, buyerMode: false }); nav.reset('c_dash'); onNavigate?.() }}><UserRound size={16} /><span className="vx-lbl">Customer Mode</span><ChevronRight className="vx-switch-arrow" size={15} /></button>
+        <button type="button" className="vx-nav-item vx-switch-mode" title={collapsed ? "Switch to customer" : undefined} onClick={async () => { const switched = await authService.switchMode?.('CUSTOMER'); if (switched && !switched.ok) { toast(switched.message, 'warn'); return }; setMe({ ...me, role: 'customer', hasVendorAccount: me.hasVendorAccount || me.role === 'vendor', name: me.customerName || me.name, buyerMode: false }); nav.reset('c_dash'); onNavigate?.() }}><ArrowLeftRight size={16} aria-hidden="true" /><span className="vx-lbl">Switch to customer</span><ChevronRight className="vx-switch-arrow" size={15} aria-hidden="true" /></button>
         <div className="vx-side-user"><span className="vx-side-avatar">{initials}</span><div className="vx-lbl"><b>{displayName}</b><small>{businessSupplier ? 'Supplier' : 'Vendor'}</small></div></div>
         <button type="button" className="vx-nav-item vx-logout" title={collapsed ? 'Log out' : undefined} onClick={logout}><LogOut size={16} strokeWidth={1.85} /><span className="vx-lbl">Log out</span></button>
       </div>
@@ -765,9 +765,11 @@ export const CUSTOMER_WORKSPACE_IDS = [...CUSTOMER_NAV.flatMap(([, items]) => it
 
 function CustomerSidebar({ active, collapsed, onNavigate }) {
   const nav = useNav()
-  const { me, setMe, threads } = useApp()
+  const { me, setMe, threads, toast } = useApp()
   const unread = authService.isRemote ? 0 : (threads?.customer || []).reduce((sum, thread) => sum + thread.unread, 0)
   const current = CUSTOMER_PARENT[active] || active
+  const displayName = me.name?.trim() || 'Customer'
+  const initials = displayName.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
   const navRef = useRef(null)
   const [pill, setPill] = useState(null)
 
@@ -783,7 +785,7 @@ function CustomerSidebar({ active, collapsed, onNavigate }) {
 
   return (
     <aside className="vx-side">
-      <div className="vx-brand"><span className="vx-logo" style={{ background: '#ffffff', border: '1px solid rgba(22, 41, 68, 0.12)', boxShadow: '0 4px 12px rgba(22, 41, 68, 0.08)' }}><BrandLogoMark size={22} /></span><div className="vx-bt"><b>VendorVerse</b></div></div>
+      <div className="vx-brand"><span className="vx-logo" style={{ background: '#ffffff', border: '1px solid rgba(22, 41, 68, 0.12)', boxShadow: '0 4px 12px rgba(22, 41, 68, 0.08)' }}><BrandLogoMark size={22} /></span><div className="vx-bt"><b>VendorVerse</b><small>Customer workspace</small></div></div>
       <button type="button" className="vx-home-back" aria-label="Back to home" title={collapsed ? 'Back to home' : undefined} onClick={() => { nav.go('c_home'); onNavigate?.() }}><ArrowLeft size={14} strokeWidth={2} aria-hidden="true" /><span className="vx-lbl">Back to home</span></button>
       <nav id="customer-workspace-navigation" className="vx-nav" ref={navRef} aria-label="Customer workspace">
         <span className="vx-pill" aria-hidden="true" style={pill ? { transform: `translateY(${pill.y}px)`, height: pill.h, opacity: 1 } : undefined} />
@@ -792,16 +794,21 @@ function CustomerSidebar({ active, collapsed, onNavigate }) {
             <div className="vx-group">{group}</div>
             {items.map(([I, text, id]) => (
               <button key={id} type="button" title={collapsed ? text : undefined} aria-label={collapsed ? id === 'messages' && unread > 0 ? `${text}, ${unread} unread` : text : undefined} aria-current={current === id ? 'page' : undefined} className={cx('vx-nav-item', current === id && 'is-active')} onClick={() => { nav.go(id); onNavigate?.() }}>
-                <I size={15} strokeWidth={1.85} aria-hidden="true" /><span className="vx-lbl">{text}</span>
+                <I size={16} strokeWidth={1.85} aria-hidden="true" /><span className="vx-lbl">{text}</span>
                 {id === 'messages' && unread > 0 && <span className="vx-badge">{unread}</span>}
               </button>
             ))}
           </Fragment>
         ))}
       </nav>
-      <button type="button" className={cx('vx-nav-item vx-switch-mode', active === 'v_register_type' && 'is-active')} title={collapsed ? "Become a vendor" : undefined} onClick={() => { nav.go('v_register_type'); onNavigate?.() }}><Store size={16} /><span className="vx-lbl">Become a vendor</span></button>
-      <div className="vx-customer-account"><span className="vx-customer-account-avatar">{(me.name || 'Customer').split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase()}</span><span className="vx-customer-account-copy"><b>{me.name || 'Customer'}</b><small>Customer</small></span></div>
-      <button type="button" className="vx-nav-item vx-logout" title={collapsed ? 'Log out' : undefined} onClick={logout}><LogOut size={15} strokeWidth={1.85} aria-hidden="true" /><span className="vx-lbl">Log out</span></button>
+      <div className="vx-side-bottom">
+        <button type="button" className={cx('vx-nav-item vx-switch-mode', !me.hasVendorAccount && active === 'v_register_type' && 'is-active')} title={collapsed ? (me.hasVendorAccount ? 'Switch to vendor' : 'Become a vendor') : undefined} onClick={async () => { if (!me.hasVendorAccount) { nav.go('v_register_type'); onNavigate?.(); return }; const switched = await authService.switchMode?.('VENDOR'); if (switched && !switched.ok) { toast(switched.message, 'warn'); return }; setMe({ ...me, role: 'vendor', name: me.vendorOwnerName || me.vendorName || me.name, buyerMode: false }); nav.reset('v_dash'); onNavigate?.() }}><ArrowLeftRight size={16} aria-hidden="true" /><span className="vx-lbl">{me.hasVendorAccount ? 'Switch to vendor' : 'Become a vendor'}</span><ChevronRight className="vx-switch-arrow" size={15} aria-hidden="true" /></button>
+        <div className="vx-side-user">
+          <span className="vx-side-avatar">{initials}</span>
+          <div className="vx-lbl"><b>{displayName}</b><small>Customer</small></div>
+        </div>
+        <button type="button" className="vx-nav-item vx-logout" title={collapsed ? 'Log out' : undefined} onClick={logout}><LogOut size={16} strokeWidth={1.85} aria-hidden="true" /><span className="vx-lbl">Log out</span></button>
+      </div>
     </aside>
   )
 }
@@ -860,6 +867,7 @@ export function VendorWorkspace({ children, variant = 'vendor', header }) {
   const vendorRecord = useMyVendor()
   const vendor = variant === 'vendor' ? vendorRecord : null
   const customer = variant === 'customer'
+
   useEffect(() => { if (customer && lang !== 'en') setLang('en') }, [customer, lang, setLang])
   const { theme } = useTheme()
   const collapseAt = variant === 'business' ? 1100 : 760
@@ -918,11 +926,19 @@ export function VendorWorkspace({ children, variant = 'vendor', header }) {
                 else if (lower.includes('mess') || lower.includes('chat')) nav.go('messages')
                 else if (lower.includes('order')) nav.go('v_orders')
                 else nav.go('v_listings')
-              }}>{customer ? <button type="button" className="vx-customer-search-icon" aria-label="Open search options" aria-expanded={customerSearchOpen} onClick={() => setCustomerSearchOpen((open) => !open)}><Search size={16} /></button> : <Search size={16} />}<input name="q" placeholder={customer ? 'Search services, vendors, products…' : 'Search listings, quotes, messages…'} aria-label="Search" onFocus={() => customer && setCustomerSearchOpen(true)} />{!customer && <button type="submit" className="vx-search-submit" aria-label="Search"><ArrowRight size={14} /></button>}{customer && customerSearchOpen && <div className="vx-customer-search-menu"><span>Explore marketplace</span>{[['Services', 'services'], ['Vendors', 'vendors'], ['Products', 'products']].map(([label, mode]) => <button key={mode} type="button" onClick={() => { setCustomerSearchOpen(false); nav.go('c_explore', { mode }) }}>{label}<ArrowRight size={14} aria-hidden="true" /></button>)}</div>}</form>
+              }}>
+                {customer ? <button type="button" className="vx-customer-search-icon" aria-label="Open search options" aria-expanded={customerSearchOpen} onClick={() => setCustomerSearchOpen((open) => !open)}><Search size={16} /></button> : <Search size={16} />}
+                <input name="q" placeholder={customer ? 'Search services, vendors, products…' : 'Search listings, quotes, messages…'} aria-label="Search" onFocus={() => customer && setCustomerSearchOpen(true)} />
+                <button type="submit" className="vx-search-submit" aria-label="Search"><ArrowRight size={14} /></button>
+                {customer && customerSearchOpen && <div className="vx-customer-search-menu"><span>Explore marketplace</span>{[['Services', 'services'], ['Vendors', 'vendors'], ['Products', 'products']].map(([label, mode]) => <button key={mode} type="button" onClick={() => { setCustomerSearchOpen(false); nav.go('c_explore', { mode }) }}>{label}<ArrowRight size={14} aria-hidden="true" /></button>)}</div>}
+              </form>
               <div className="vx-top-actions">
                 {!customer && <button type="button" className="vx-locale" onClick={() => setLang(lang === 'en' ? 'hi' : 'en')} aria-label="Switch language"><Globe size={14} />{lang === 'en' ? 'English' : 'हिन्दी'} <ChevronDown size={12} /></button>}
-                {customer && <label className="vv-mock-header-select vv-mock-language vx-customer-language"><select aria-label="Language" value="en" onChange={(event) => setLang(event.target.value)}><option value="en">English</option><option value="hi" disabled>हिन्दी</option></select></label>}
-                <NotifBell role={customer ? 'customer' : 'vendor'} className={customer ? 'vx-customer-notification' : 'vx-vendor-notification'} />
+                {customer && <label className="vx-locale vx-dashboard-language">
+                  <Globe size={14} aria-hidden="true" /><span aria-hidden="true">English</span><ChevronDown size={12} aria-hidden="true" />
+                  <select aria-label="Language" value="en" onChange={(event) => setLang(event.target.value)}><option value="en">English</option><option value="hi" disabled>हिन्दी</option></select>
+                </label>}
+                <NotifBell role={customer ? 'customer' : 'vendor'} className="vx-vendor-notification" />
 
               </div>
             </header>}

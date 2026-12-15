@@ -23,12 +23,12 @@ const newKey = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.
 const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 
 const LISTING_STATE = {
-  draft: ['Draft', 'gray'], pending_review: ['In review', 'blue'], approved: ['Live', 'green'], changes_requested: ['Changes requested', 'amber'],
+  draft: ['Draft', 'gray'], pending_review: ['In review', 'blue'], approved: ['Approved', 'green'], changes_requested: ['Changes requested', 'amber'],
   rejected: ['Rejected', 'red'], paused: ['Paused', 'gray'], unpublished: ['Unpublished', 'gray'],
 }
 const GATE_LABEL = {
-  account_state: 'Account in good standing', content_review: 'Content approved by review', subscription: 'Active subscription',
-  category_verification: 'Category verification', required_fields_and_service_area: 'Required fields and a service area', no_holds: 'No holds or open cases',
+  account_state: 'Account in good standing', content_review: 'Content approved by review', subscription: 'Subscription access',
+  category_verification: 'Category verification', required_fields_and_service_area: 'Required fields and a service area', no_holds: 'No active holds',
 }
 const DAYS = [['mon', 'Mon'], ['tue', 'Tue'], ['wed', 'Wed'], ['thu', 'Thu'], ['fri', 'Fri'], ['sat', 'Sat'], ['sun', 'Sun']]
 
@@ -67,7 +67,8 @@ export function RemoteVendorListings() {
   return (
     <Screen title="My listings" subtitle="Manage your products and services" back={false} scrollClass="vv-account-clean" right={add}>
       <div className="vv-account-intro"><div><span>YOUR CATALOGUE</span><h2>Everything you offer, in one place</h2><p>Keep your listings up to date and follow their review status.</p></div><strong>{all.length}<small>total listings</small></strong></div>
-      <Segmented value={tab} onChange={setTab} options={[{ id: 'all', label: 'All', count: all.length }, { id: 'live', label: 'Live', count: all.filter(groups.live).length }, { id: 'review', label: 'Review', count: all.filter(groups.review).length }, { id: 'other', label: 'Other', count: all.filter(groups.other).length }]} />
+      <Segmented value={tab} onChange={setTab} options={[{ id: 'all', label: 'All', count: all.length }, { id: 'live', label: 'Approved', count: all.filter(groups.live).length }, { id: 'review', label: 'Review', count: all.filter(groups.review).length }, { id: 'other', label: 'Other', count: all.filter(groups.other).length }]} />
+      <p className="text-xs text-ink-500">Approval is one of the publication checks. Open a listing's checklist to see its status.</p>
       {listings.loading && !listings.data && <Loading />}
       {listings.error && <ErrorBox message={listings.error} onRetry={listings.reload} />}
       {listings.data && !shown.length && <EmptyState icon={Package} title="No listings here" body="Create a listing. It stays a draft until you submit it and it is approved." action={<Button size="sm" onClick={() => nav.go('v_listing_edit')}>Add listing</Button>} />}
@@ -243,6 +244,7 @@ export function RemoteListingEdit({ params = {} }) {
 
 /* ================= PUBLICATION CHECKLIST (F-VND-05) ================= */
 export function RemoteListingGate({ params = {} }) {
+  const nav = useNav()
   const mine = useMyVendor()
   const vendorId = mine.vendor?.id
   const gates = useLoad(() => (vendorId ? authService.getPublicationGates(vendorId, params.listingId) : Promise.resolve({ ok: true, gates: null })), [vendorId, params.listingId])
@@ -253,7 +255,7 @@ export function RemoteListingGate({ params = {} }) {
   const met = g.gates.filter((x) => x.met === true).length
   return (
     <Screen title="Publication checklist" subtitle={`${met} of ${g.gates.length} gates met`}>
-      <Banner tone={g.canPublish ? 'green' : 'amber'} title={g.canPublish ? 'You can publish' : 'Some gates are open'}>These are computed live each time and never stored. A gate that cannot be checked yet keeps publishing blocked.</Banner>
+      <Banner tone={g.canPublish ? 'green' : 'amber'} title={g.canPublish ? 'Publication checks met' : 'Publication checks incomplete'}>Checks are updated from current account and listing information. Checks that cannot yet be evaluated do not pass this checklist.</Banner>
       <div className="space-y-2.5">
         {g.gates.map((x) => (
           <Card key={x.id}>
@@ -264,6 +266,7 @@ export function RemoteListingGate({ params = {} }) {
           </Card>
         ))}
       </div>
+      <div className="space-y-2"><Button full variant="secondary" onClick={() => nav.go('v_listings')}>Manage listings</Button><Button full variant="secondary" onClick={() => nav.go('v_verify')}>Business verification</Button><Button full variant="secondary" onClick={() => nav.go('v_areas')}>Manage service areas</Button><Button full variant="secondary" onClick={() => nav.go('v_sub')}>Subscription & plans</Button></div>
     </Screen>
   )
 }

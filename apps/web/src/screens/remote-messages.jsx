@@ -1,5 +1,5 @@
 ﻿import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, ArrowUpRight, CalendarDays, MapPin, PackageOpen, ChevronDown, ChevronRight, FileText, Globe2, MessageCircle, Search, Send, ShieldCheck, Store, UserRoundPlus, X } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, CalendarDays, MapPin, PackageOpen, ChevronDown, ChevronRight, EllipsisVertical, FileText, Globe2, MessageCircle, Search, Send, ShieldCheck, Store, UserRoundPlus, X } from 'lucide-react'
 import { Banner, Button, EmptyState, Input, Screen, Segmented } from '../ui.jsx'
 import { useApp } from '../store.jsx'
 import { useNav } from '../nav.jsx'
@@ -9,6 +9,7 @@ import { ErrorBox, Loading, fmtWhen, priceLabel, useLoad } from './remote-discov
 import { findCity } from '../geo.js'
 import { VENDORS0 } from '../data.jsx'
 import { ensureDirectoryThread, formatDirectQuoteMessage, isDirectoryThreadId, openVendorDm } from './directQuote.js'
+import { ChatQuotation } from './chat-quotation.jsx'
 import './remote-vendor-profile.css'
 
 const displayName = (code, type) => {
@@ -209,9 +210,14 @@ export function RemoteChat({ params = {}, initialConversations }) {
   const [mobilePane, setMobilePane] = useState(() => (nav.id === 'chat' ? 'chat' : 'list'))
   const [consentOpen, setConsentOpen] = useState(false)
   const [quoteOpen, setQuoteOpen] = useState(() => params.quote === '1')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [quotationId, setQuotationId] = useState(null)
   const [quoteForm, setQuoteForm] = useState({ kind: 'service', title: '', scope: '', quantity: '', budget: '', deadline: '' })
   const [quoteErrs, setQuoteErrs] = useState({})
   const [quoteBusy, setQuoteBusy] = useState(false)
+  const [quoteCategory, setQuoteCategory] = useState('')
+  const quoteProgress = useRef(null)
+  const categories = useLoad(() => authService.listCategories({ countryCode: locale?.country || 'IN' }), [locale?.country])
   const isDir = isDirectoryThreadId(selectedId)
   const state = useLoad(
     () => (selectedId && !isDir ? authService.getConversation(selectedId) : Promise.resolve({ ok: true, conversation: null })),
@@ -348,6 +354,7 @@ export function RemoteChat({ params = {}, initialConversations }) {
     if (!quoteForm.scope.trim()) e.scope = 'Describe what you need'
     if (!quoteForm.deadline) e.deadline = 'Choose when quotes are due'
     else if (new Date(`${quoteForm.deadline}T23:59:59`) <= new Date()) e.deadline = 'Choose a future date'
+    if (!isDir && !quoteCategory) e.category = 'Choose a category'
     setQuoteErrs(e)
     if (Object.keys(e).length) return toast('Please complete the required quote fields', 'warn')
 
@@ -404,14 +411,8 @@ export function RemoteChat({ params = {}, initialConversations }) {
       return
     }
 
-    const dmRes = await authService.sendConversationMessage(c.id, body)
-    if (!dmRes.ok) {
-      setQuoteBusy(false)
-      return setFailure(dmRes.message || 'Could not send the direct quote message.')
-    }
-
-    const catId = params.categoryId || c.categoryId
-    if (catId && targetVendorId) {
+    if (!targetVendorId) { setQuoteBusy(false); return setFailure('The vendor for this conversation is unavailable.') }
+    if (!quoteProgress.current) {
       const requirements = {
         title: quoteForm.title.trim(),
         scope: quoteForm.scope.trim(),
@@ -422,14 +423,20 @@ export function RemoteChat({ params = {}, initialConversations }) {
         ...(locale?.city ? { city: locale.city } : {}),
         ...(params.listingId || c.listingId ? { listingId: params.listingId || c.listingId } : {}),
       }
-      const created = await authService.createRfq({ categoryId: catId, kind: quoteForm.kind, requirements })
-      if (created.ok) {
-        await authService.openRfq(created.rfq.id, {
-          quoteDeadlineAt: new Date(`${quoteForm.deadline}T23:59:59`).toISOString(),
-          vendorIds: [targetVendorId],
-        })
-      }
+      const created = await authService.createRfq({ categoryId: quoteCategory, kind: quoteForm.kind, requirements })
+      if (!created.ok) { setQuoteBusy(false); return setFailure(created.message || 'Could not create the quote request.') }
+      quoteProgress.current = { id: created.rfq.id, conversationId: c.id, vendorId: targetVendorId, deadline: new Date(`${quoteForm.deadline}T23:59:59`).toISOString(), body, opened: false }
     }
+    const progress = quoteProgress.current
+    if (progress.conversationId !== c.id) { setQuoteBusy(false); return setFailure('Return to the original conversation to finish sending your request.') }
+    if (!progress.opened) {
+      const opened = await authService.openRfq(progress.id, { quoteDeadlineAt: progress.deadline, vendorIds: [progress.vendorId] })
+      if (!opened.ok) { setQuoteBusy(false); return setFailure(opened.message || 'The request was saved as a draft. Retry to send it.') }
+      progress.opened = true
+    }
+    const dmRes = await authService.sendConversationMessage(c.id, `${progress.body}\nRequest ID: ${progress.id}`)
+    if (!dmRes.ok) { setQuoteBusy(false); return setFailure('The quote request was sent. Retry to add it to this conversation.') }
+    quoteProgress.current = null
 
     setQuoteBusy(false)
     setQuoteOpen(false)
@@ -453,6 +460,8 @@ export function RemoteChat({ params = {}, initialConversations }) {
     setMessage('')
     setConsentOpen(false)
     setQuoteOpen(false)
+    setMenuOpen(false)
+    setQuotationId(null)
     setSelectedId(threadId)
     setMobilePane('chat')
   }
@@ -508,17 +517,15 @@ export function RemoteChat({ params = {}, initialConversations }) {
           {headName && <span className="vv-conversation-avatar vv-conversation-avatar-lg" aria-hidden="true">{headName.trim().charAt(0).toUpperCase()}</span>}
           <div className="vv-conversation-chat-title"><h1>{headName || (isVendor ? 'Customer' : 'Vendor')}</h1><p>{isVendor ? 'Customer conversation' : isDir ? 'Direct quote conversation' : 'Vendor conversation'}</p></div>
           {!isVendor && <button type="button" className="vv-conversation-new" aria-label="Start a new conversation" title="Start a new conversation" onClick={() => nav.go('c_explore', { mode: 'vendors' })}><UserRoundPlus size={19} aria-hidden="true" /></button>}
-          {!isVendor && c && (
-            <button
-              type="button"
-              className={`vv-dm-quote-trigger${quoteOpen ? ' is-active' : ''}`}
-              onClick={() => setQuoteOpen((open) => !open)}
-            >
-              <FileText size={15} aria-hidden="true" />
-              <span>{quoteOpen ? 'Close' : 'Send quote req'}</span>
-            </button>
-          )}
+          {c && <div className="vv-chat-menu"><button type="button" aria-label="Conversation options" aria-expanded={menuOpen} onClick={() => setMenuOpen(open => !open)}><EllipsisVertical size={20} /></button>
+            {menuOpen && <div className="vv-chat-menu-list">
+              {!isVendor && <button type="button" onClick={() => { setMenuOpen(false); setQuotationId(null); setQuoteOpen(true) }}>Share requirements</button>}
+              {isVendor && <button type="button" onClick={() => { setMenuOpen(false); const ids = (c.messages || []).map(item => item.body.match(/Request ID: ([0-9a-f-]{36})/i)?.[1]).filter(Boolean); if (ids.length) setQuotationId(ids[ids.length - 1]); else setFailure('No quote request has been shared in this conversation yet.') }}>Send a quotation</button>}
+              {!isDir && <button type="button" onClick={() => { setMenuOpen(false); setContactScope('phone'); setConsentOpen(true) }}>Share phone number</button>}
+            </div>}
+          </div>}
         </header>
+        {quotationId && <ChatQuotation key={quotationId} rfqId={quotationId} vendorId={c?.vendorId} conversationId={c?.id} vendor={isVendor} onClose={() => setQuotationId(null)} />}
         {c && !isDir && (
           <div className={`vv-conversation-consent${consentOpen ? ' is-open' : ''}`}>
             <button type="button" className="vv-conversation-consent-toggle" aria-expanded={consentOpen} onClick={() => setConsentOpen((open) => !open)}>
@@ -552,6 +559,7 @@ export function RemoteChat({ params = {}, initialConversations }) {
             </div>
             <div className="vv-dm-quote-body">
               <Segmented value={quoteForm.kind} onChange={(kind) => setQuoteForm((q) => ({ ...q, kind }))} options={[{ id: 'service', label: 'Service' }, { id: 'goods', label: 'Goods' }]} />
+              {!isDir && <label className="block text-sm font-semibold">Category<select className="mt-1 block w-full rounded-lg border border-slate-300 bg-white p-3" value={quoteCategory} disabled={!!quoteProgress.current} onChange={(event) => { setQuoteCategory(event.target.value); setQuoteErrs((current) => ({ ...current, category: '' })) }}><option value="">Choose a category</option>{(categories.data?.categories || []).map((category) => <option key={category.categoryId} value={category.categoryId}>{category.name}</option>)}</select>{quoteErrs.category && <span role="alert">{quoteErrs.category}</span>}{categories.error && <ErrorBox message={categories.error} onRetry={categories.reload} />}</label>}
               <Input label="What do you need?" required placeholder="e.g. Architectural floor plan for 2,400 sq ft" value={quoteForm.title} onChange={(e) => { setQuoteForm((q) => ({ ...q, title: e.target.value })); setQuoteErrs((x) => ({ ...x, title: '' })) }} error={quoteErrs.title} />
               <Input label="Scope & requirements" required textarea rows={2} placeholder="Describe the work, specs, or deliverables" value={quoteForm.scope} onChange={(e) => { setQuoteForm((q) => ({ ...q, scope: e.target.value })); setQuoteErrs((x) => ({ ...x, scope: '' })) }} error={quoteErrs.scope} />
               <div className="vv-dm-quote-grid">
@@ -573,7 +581,7 @@ export function RemoteChat({ params = {}, initialConversations }) {
           {c && !c.messages?.length && <EmptyState icon={MessageCircle} title={isDir ? `Direct message with ${headName}` : 'Say hello'} body={isDir ? 'Send a direct quote request or message to start the conversation.' : 'Messages you send here reach the conversation.'} />}
           {c?.messages?.map((item) => <div key={item.id} className={`vv-conversation-bubble${item.mine ? ' is-mine' : ''}`}>
             <p>{item.body}</p>
-            {item.rfqId && <button type="button" className="vv-dm-quote-link" onClick={() => nav.go('c_rfq', { id: item.rfqId })}>View quote details</button>}
+            {(item.rfqId || item.body.match(/Request ID: ([0-9a-f-]{36})/i)?.[1]) && <button type="button" className="vv-dm-quote-link" onClick={() => isDir ? nav.go('c_rfq', { id: item.rfqId }) : setQuotationId(item.body.match(/Request ID: ([0-9a-f-]{36})/i)?.[1])}>View quotation request</button>}
             <small>{isDir ? (item.sentAt ? (item.sentAt.includes('T') ? fmtWhen(item.sentAt) : item.sentAt) : 'Just now') : `${fmtWhen(item.sentAt)}${item.contactFiltered ? ' · Contact details hidden' : ''}`}</small>
           </div>)}
           <div ref={endRef} />

@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from "@nestjs/comm
 import { AuthenticatedUser } from "../auth/authenticated-user.decorator";
 import { DatabaseService } from "../database/database.service";
 import { AuditService } from "../platform/audit.service";
-import { AddLeadActivityDto, CreateLeadDto, UpdateLeadDto } from "./dto/agent.dto";
+import { AddLeadActivityDto, CreateAgentTaskDto, CreateLeadDto, UpdateAgentTaskDto, UpdateLeadDto } from "./dto/agent.dto";
 
 interface LeadRow {
   id: string; assigned_agent_user_id: string; created_by_user_id: string;
@@ -22,6 +22,43 @@ const activityView = (r: ActivityRow) => ({ id: r.id, leadId: r.lead_id, activit
 @Injectable()
 export class AgentsService {
   constructor(private readonly database: DatabaseService, private readonly audit: AuditService) {}
+
+  async tasks(user: AuthenticatedUser) {
+    const found = await this.database.query<{ id: string; lead_id: string; title: string; completed_at: Date | null; created_at: Date; prospect_name: string; business_name: string | null }>(
+      `SELECT t.*, l.prospect_name, l.business_name FROM agent_onboarding_tasks t
+       JOIN sales_leads l ON l.id = t.lead_id AND l.assigned_agent_user_id = t.assigned_agent_user_id
+       JOIN sales_agent_profiles p ON p.user_id = t.assigned_agent_user_id
+       WHERE t.assigned_agent_user_id = $1 AND p.status = 'active' ORDER BY t.created_at DESC, t.id DESC LIMIT 100`, [user.userId]);
+    return { items: found.rows.map(r => ({ id: r.id, leadId: r.lead_id, title: r.title, completedAt: r.completed_at, createdAt: r.created_at, prospectName: r.prospect_name, businessName: r.business_name })) };
+  }
+
+  async createTask(user: AuthenticatedUser, body: CreateAgentTaskDto) {
+    const title = body.title.trim();
+    if (!title) throw new BadRequestException("Task title is required");
+    return this.database.transaction(async client => {
+      const inserted = await client.query<{ id: string }>(
+        `INSERT INTO agent_onboarding_tasks (lead_id, assigned_agent_user_id, created_by_user_id, title)
+         SELECT l.id, l.assigned_agent_user_id, $2, $3 FROM sales_leads l
+         JOIN sales_agent_profiles p ON p.user_id = l.assigned_agent_user_id AND p.status = 'active'
+         WHERE l.id = $1 RETURNING id`, [body.leadId, user.userId, title]);
+      if (!inserted.rows[0]) throw new NotFoundException("No lead assigned to an active agent");
+      await this.audit.record({ actorUserId: user.userId, action: "agent_task.created", targetType: "agent_task", targetId: inserted.rows[0].id }, client);
+      return { id: inserted.rows[0].id };
+    });
+  }
+
+  async updateTask(user: AuthenticatedUser, id: string, body: UpdateAgentTaskDto) {
+    return this.database.transaction(async client => {
+      const changed = await client.query<{ id: string; completed_at: Date | null }>(
+        `UPDATE agent_onboarding_tasks t SET completed_at = CASE WHEN $3 THEN COALESCE(t.completed_at, CURRENT_TIMESTAMP) ELSE NULL END
+         FROM sales_agent_profiles p, sales_leads l WHERE t.id = $1 AND t.assigned_agent_user_id = $2
+         AND p.user_id = t.assigned_agent_user_id AND p.status = 'active' AND l.id = t.lead_id AND l.assigned_agent_user_id = t.assigned_agent_user_id
+         RETURNING t.id, t.completed_at`, [id, user.userId, body.completed]);
+      if (!changed.rows[0]) throw new NotFoundException("No assigned task");
+      await this.audit.record({ actorUserId: user.userId, action: "agent_task.updated", targetType: "agent_task", targetId: id }, client);
+      return { id: changed.rows[0].id, completedAt: changed.rows[0].completed_at };
+    });
+  }
 
   async create(user: AuthenticatedUser, body: CreateLeadDto) {
     const name = body.prospectName.trim();
@@ -58,6 +95,17 @@ export class AgentsService {
       `SELECT * FROM lead_activities WHERE lead_id = $1 ORDER BY created_at DESC, id DESC LIMIT 100`, [id],
     );
     return { ...leadView(found.rows[0]), activities: activities.rows.map(activityView) };
+  }
+
+  async followUps(user: AuthenticatedUser) {
+    const found = await this.database.query<ActivityRow & { prospect_name: string; business_name: string | null }>(
+      `SELECT a.*, l.prospect_name, l.business_name FROM lead_activities a
+       JOIN sales_leads l ON l.id = a.lead_id
+       JOIN sales_agent_profiles p ON p.user_id = l.assigned_agent_user_id
+       WHERE l.assigned_agent_user_id = $1 AND p.status = 'active' AND a.follow_up_at IS NOT NULL
+       ORDER BY a.follow_up_at DESC, a.id DESC LIMIT 100`, [user.userId],
+    );
+    return { items: found.rows.map(r => ({ ...activityView(r), prospectName: r.prospect_name, businessName: r.business_name })) };
   }
 
   async update(user: AuthenticatedUser, id: string, body: UpdateLeadDto) {

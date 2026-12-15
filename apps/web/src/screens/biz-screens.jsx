@@ -348,35 +348,3 @@ export function BizProfile({ params = {} }) {
     <Card className="space-y-2"><p className="text-sm font-extrabold">What the company makes</p><p className="text-[13px] text-ink-600">{c.products}</p></Card>
   </Page>
 }
-
-/* ---------- F-BIZ-04 admin: company verification queue ---------- */
-const REASONS = { approved: ['Evidence verified', 'Site photos / audit reviewed'], more_info: ['Registration number unclear', 'Certificate expired', 'Bank details mismatch'], rejected: ['Registration not found', 'Documents do not match', 'Unable to verify entity', 'Other'] }
-export function AdminCompany({ params = {} }) {
-  const { companies, saveCompany, notify, toast, addAudit } = useApp()
-  const list = Object.values(companies).filter((c) => c.status !== 'not_started')
-  const [sel, setSel] = useState(params.id || null)
-  const [act, setAct] = useState(null)
-  const [reason, setReason] = useState('')
-  const c = sel && companies[sel]
-  const decide = () => {
-    if (!reason.trim()) return toast('A reason is required', 'warn')
-    saveCompany(c.id, { status: act, decision: reason })
-    notify('business', act === 'approved' ? 'Company approved' : act === 'more_info' ? 'Company: more information needed' : 'Company rejected', reason, 'onboarding')
-    addAudit(`Company ${act}`, c.legal, 'approval', reason)
-    toast(act === 'approved' ? 'Company approved. Badge is live.' : 'Decision recorded')
-    setAct(null); setReason('')
-  }
-  return <Page title="Company verification" back={false} scrollClass="vv-verification-scroll vv-company-review-scroll" subtitle={`${list.filter((x) => x.status === 'submitted').length} awaiting review`} overlay={c && <Sheet open={!!act} onClose={() => setAct(null)} title={act === 'approved' ? 'Approve company' : act === 'more_info' ? 'Request more information' : 'Reject company'} footer={<Button full variant={act === 'rejected' ? 'danger' : 'primary'} onClick={decide}>{act === 'approved' ? 'Approve' : act === 'more_info' ? 'Send request' : 'Reject'}</Button>}>
-    <Chips scroll={false} options={REASONS[act] || []} value={reason} onChange={setReason} />
-    <Input label="Reason (required, recorded in the audit log)" textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />
-  </Sheet>}>
-    <section className="vv-company-review-panel" aria-labelledby="company-submissions-title"><div className="vv-company-review-heading"><div><h2 id="company-submissions-title">Company submissions</h2><p>Review company profiles and their verification status</p></div><span>{list.length} total</span></div>
-      {list.length === 0 ? <EmptyState icon={Building2} title="No submissions" body="Company profiles submitted by Business owners appear here." /> : <div className="vv-company-review-list">{list.map((x) => <div key={x.id} className="vv-company-review-item"><button type="button" onClick={() => setSel(sel === x.id ? null : x.id)} aria-expanded={sel === x.id} className="vv-company-review-row"><span className="vv-verification-avatar"><Building2 size={19} /></span><span className="vv-company-review-copy"><strong>{x.legal}</strong><small>{x.entity} / {x.hq.city}</small></span><span className="vv-company-review-date">Submitted <strong>{x.submittedAt}</strong></span><SBadge s={x.status} /><span className="vv-company-review-arrow">{sel === x.id ? 'Hide details' : 'View details'}</span></button>
-      {sel === x.id && c && <div className="vv-company-review-detail">
-      <Card className="space-y-2"><div className="flex items-start justify-between gap-2"><p className="text-base font-extrabold">{c.legal}</p><SBadge s={c.status} /></div>
-        <KV rows={[['Entity', `${c.entity} · est. ${c.year}`], ['Registration', c.regNo], ['Tax ID', c.gstin], ['Address', `${c.hq.addr}, ${c.hq.city}`], ['Industry', INDUSTRY(c.industry)], ['Capacity', `${c.capacity} ${c.capUnit}`], ['Facilities', c.facilities.map((x) => x.name).join(', ')], ['Certifications', c.certs.map((x) => x.name).join(', ') || '—'], ['Signatory', `${c.signatory.name} · ${c.signatory.desig}`], ['Eligibility', c.eligibility ? `${c.eligibility.designation} · operating ${c.eligibility.years} yrs · registered` : '—'], ['Bank', `${c.bank.holder} · ${c.bank.acc}`]]} /></Card>
-      {['submitted', 'more_info'].includes(c.status) ? <div className="grid grid-cols-1 gap-2"><Button full onClick={() => { setReason(''); setAct('approved') }}>Approve</Button><Button full variant="secondary" onClick={() => { setReason(''); setAct('more_info') }}>Ask for more information</Button><Button full variant="danger" onClick={() => { setReason(''); setAct('rejected') }}>Reject</Button></div> : <Banner tone={c.status === 'approved' ? 'green' : 'red'} title={COMPANY_STATUS[c.status][0]}>{c.decision}</Banner>}
-      </div>}</div>)}</div>}
-    </section>
-  </Page>
-}

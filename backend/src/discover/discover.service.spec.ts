@@ -184,6 +184,9 @@ describe("DiscoverService.search", () => {
     expect(page.items[0].price.state).toBe("on_request");
     const sql = h.query.mock.calls[3][0] as string;
     expect(sql).toContain("content_state = 'approved'");
+    expect(sql).toContain("FROM account_holds AS h");
+    expect(sql).toContain("h.released_at IS NULL");
+    expect(sql).toContain("h.target_id = l.id");
     // plan tier and sponsorship are not ranking signals (GM-21, GM-22)
     expect(sql).not.toMatch(/subscription|plan_tier|sponsor/i);
   });
