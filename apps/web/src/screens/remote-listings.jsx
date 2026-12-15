@@ -12,6 +12,7 @@
  * not offered here.
  */
 import { useCallback, useMemo, useRef, useState } from 'react'
+import './listing-editor.css'
 import { CalendarClock, Package, Plus } from 'lucide-react'
 import { Badge, Banner, Button, Card, Dialog, EmptyState, Input, KV, Screen, Section, Segmented, Select, Toggle } from '../ui.jsx'
 import { useApp } from '../store.jsx'
@@ -94,13 +95,12 @@ export function RemoteListingEdit({ params = {} }) {
   const nav = useNav()
   const app = useApp()
   const { toast } = app
-  const locale = app.locale ?? app.loc ?? {}
-  const country = locale.country || 'IN'
   const mine = useMyVendor()
+  const country = mine.vendor?.registrationCountry || 'IN'
   const existing = useLoad(() => (params.id ? authService.getListing(params.id) : Promise.resolve({ ok: true, listing: null })), [params.id])
-  const cities = useLoad(() => authService.listCities(country), [country])
-  const cityId = useMemo(() => cities.data?.cities?.find((c) => c.name === locale.city)?.id, [cities.data, locale.city])
-  const categories = useLoad(() => authService.listCategories({ countryCode: country, cityId }), [country, cityId])
+  const categories = useLoad(() => authService.listCategories({ countryCode: country }), [country])
+  const [categoryQuery, setCategoryQuery] = useState('')
+  const [categoryOpen, setCategoryOpen] = useState(false)
   const key = useRef(newKey()) // one idempotency key per form, so a retry cannot create a second listing
   const [f, setF] = useState(null)
   const [errs, setErrs] = useState({})
@@ -124,6 +124,8 @@ export function RemoteListingEdit({ params = {} }) {
   const set = (k) => (e) => { setF((x) => ({ ...x, [k]: e?.target ? e.target.value : e })); setErrs((x) => ({ ...x, [k]: '' })) }
   const cats = categories.data?.categories || []
   const category = cats.find((c) => c.categoryId === f.categoryId)
+  const filteredCats = cats.filter((c) => c.name.toLowerCase().includes(categoryQuery.trim().toLowerCase())).sort((a, b) => a.name.localeCompare(b.name))
+  if (category && !filteredCats.some((c) => c.categoryId === category.categoryId)) filteredCats.unshift(category)
   const state = l?.contentState
 
   const body = () => {
@@ -197,23 +199,36 @@ export function RemoteListingEdit({ params = {} }) {
       title={id ? 'Edit listing' : 'Add listing'}
       subtitle={state ? undefined : 'Saved as a draft until you submit it'}
       right={state ? <StateBadge s={state} /> : undefined}
-      footer={<div className="flex gap-2"><Button full variant="secondary" disabled={busy} onClick={saveDraft}>{busy ? 'Saving…' : state && !canSubmit ? 'Save changes' : 'Save draft'}</Button>{canSubmit && <Button full disabled={busy} onClick={submit}>Submit for review</Button>}</div>}
+      footer={<div className="vv-listing-footer"><Button variant="secondary" disabled={busy} onClick={saveDraft}>{busy ? 'Saving…' : state && !canSubmit ? 'Save changes' : 'Save draft'}</Button>{canSubmit && <Button disabled={busy} onClick={submit}>Submit for review</Button>}</div>}
     >
+      <div className="vv-listing-editor">
       {failure && <Banner tone="red" title="Could not save">{failure}</Banner>}
       {state === 'approved' && <Banner tone="amber" title="This listing is live">Editing it sends it back to review. It stays hidden from customers until it is approved again.</Banner>}
       {state === 'changes_requested' && <Banner tone="amber" title="Changes requested">Update the listing, then submit it again.</Banner>}
       {categories.error && <ErrorBox message={categories.error} onRetry={categories.reload} />}
+      <div className="vv-listing-section"><div className="vv-listing-section-heading"><span>01</span><div><h3>Category & type</h3><p>Choose the closest match for your offering.</p></div></div>
       {id
         ? <Card><KV rows={[['Category', category?.name || 'Fixed when the listing was created'], ['Type', f.listingType === 'product' ? 'Product' : 'Service']]} /></Card>
         : (
           <>
-            <Select label="Category" required value={f.categoryId} error={errs.categoryId} onChange={(e) => setF((x) => ({ ...x, categoryId: e.target.value, subcategoryId: '' }))} options={[{ value: '', label: categories.loading ? 'Loading…' : cats.length ? 'Choose a category' : 'No category is available in your market yet' }, ...cats.map((c) => ({ value: c.categoryId, label: c.name }))]} />
+            <Input label="Search available categories" placeholder="e.g. plumbing, catering, hardware" value={categoryQuery} onChange={(e) => setCategoryQuery(e.target.value)} />
+            <div className="vv-category-picker" onKeyDown={(event) => { if (event.key === 'Escape') { setCategoryOpen(false); event.currentTarget.querySelector('button')?.focus() } }}>
+              <span className="vv-category-label" id="listing-category-label">Category <span aria-hidden="true">*</span></span>
+              <button type="button" className="vv-category-trigger" aria-labelledby="listing-category-label listing-category-value" aria-expanded={categoryOpen} aria-controls="listing-category-options" aria-invalid={Boolean(errs.categoryId)} disabled={categories.loading || !cats.length} onClick={() => setCategoryOpen((open) => !open)}><span id="listing-category-value">{category?.name || (categories.loading ? 'Loading?' : cats.length ? 'Choose a category' : 'No categories available')}</span><span aria-hidden="true">{categoryOpen ? '?' : '?'}</span></button>
+              {errs.categoryId && <p className="vv-category-error" role="alert">{errs.categoryId}</p>}
+              {categoryOpen && <div className="vv-category-options" id="listing-category-options" aria-label="Available categories">{filteredCats.length ? filteredCats.map((c) => <button type="button" key={c.categoryId} className={c.categoryId === f.categoryId ? 'is-selected' : ''} aria-pressed={c.categoryId === f.categoryId} onClick={() => { setF((x) => ({ ...x, categoryId: c.categoryId, subcategoryId: '' })); setErrs((x) => ({ ...x, categoryId: '' })); setCategoryOpen(false) }}>{c.name}</button>) : <p className="vv-category-empty">No matching categories. Try another search.</p>}</div>}
+            </div>
+            {!categories.loading && !categories.error && <p className="vv-listing-hint">{cats.length ? `${filteredCats.length} of ${cats.length} available categories shown for your business country.` : 'No active categories are available for your business country yet. Contact an administrator to add one.'}</p>}
             {category?.subcategories?.length > 0 && <Select label="Subcategory (optional)" value={f.subcategoryId} onChange={set('subcategoryId')} options={[{ value: '', label: 'None' }, ...category.subcategories.map((s) => ({ value: s.subcategoryId, label: s.name }))]} />}
             <Segmented value={f.listingType} onChange={(v) => setF((x) => ({ ...x, listingType: v }))} options={[{ id: 'service', label: 'Service' }, { id: 'product', label: 'Product' }]} />
           </>
         )}
+      </div>
+      <div className="vv-listing-section"><div className="vv-listing-section-heading"><span>02</span><div><h3>Listing details</h3><p>Describe your product or service.</p></div></div>
       <Input label="Title" required placeholder="e.g. Kitchen pipe leak repair" value={f.title} onChange={set('title')} error={errs.title} />
       <Input label="Description (optional)" textarea value={f.description} onChange={set('description')} />
+      </div>
+      <div className="vv-listing-section"><div className="vv-listing-section-heading"><span>03</span><div><h3>Pricing & availability</h3><p>Tell customers how you price your work.</p></div></div>
       <Segmented value={f.priceMode} onChange={(v) => setF((x) => ({ ...x, priceMode: v }))} options={[...(l && (l.priceOnRequest || l.priceMinMinor !== null || l.priceMaxMinor !== null) ? [] : [{ id: 'none', label: 'No price' }]), { id: 'stated', label: 'Price' }, { id: 'request', label: 'On request' }]} />
       {f.priceMode === 'none' && <p className="text-xs text-ink-500">Customers will see "Price not provided".</p>}
       {f.priceMode === 'request' && <p className="text-xs text-ink-500">Customers will see "Price on request".</p>}
@@ -224,6 +239,7 @@ export function RemoteListingEdit({ params = {} }) {
         </div>
       )}
       <Input label="Time zone" hint="Used for availability and booking times." value={f.timeZone} onChange={set('timeZone')} />
+      </div>
       {id && (
         <Section title="More">
           <div className="space-y-2">
@@ -235,6 +251,7 @@ export function RemoteListingEdit({ params = {} }) {
           </div>
         </Section>
       )}
+      </div>
       <Dialog open={Boolean(confirm)} onClose={() => setConfirm(null)} title={confirm === 'pause' ? 'Pause this listing?' : 'Unpublish this listing?'} actions={<><Button variant="secondary" full onClick={() => setConfirm(null)}>Keep it</Button><Button full onClick={transition(confirm, confirm === 'pause' ? 'Listing paused' : 'Listing unpublished')}>{confirm === 'pause' ? 'Pause' : 'Unpublish'}</Button></>}>
         <p>{confirm === 'pause' ? 'Customers cannot find or book it until you resume it.' : 'Customers will no longer see it. The server decides whether it can be published again.'}</p>
       </Dialog>
