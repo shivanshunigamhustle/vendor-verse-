@@ -146,7 +146,7 @@ A feature is done when: the spec row has one phase; the matrix maps its web and 
 | Mobile storefront screens need the "Phase 2" badge; several features Missing on mobile (for example F-ACC-05 data export, F-ACC-08 session list) | Mobile not yet at parity | Sync matrix |
 | PRS v3.0 differs from decisions D-003, D-005, D-006, D-011, D-013 | Decisions win; PRS not reissued | O-12 |
 | No automated tests, CI, linting or type checking in the front-end projects; web and mobile carry their own copies of shared logic (roles, store, UI kit) | Drift risk; the sync matrix is the only parity control | Section 6 target `packages/shared` |
-| Search does not yet apply the subscription, category-verification and no-holds publication gates (their modules are not built) or radius coverage; bookings apply deadlines when read, not from a scheduler worker; the response deadline exists only where a category sets `responseDeadlineHours`; no city is live yet, so real search returns an empty, labelled result until an admin activates a market | Discovery is open to listings that would be hidden once those gates exist; a deadline passes without a notification until the worker exists | Section 6, P1-S3, P1-S4 |
+| Search does not yet apply the subscription, category-verification and no-holds publication gates (their modules are not built); radius matching in listing search requires an optional user-entered point and is not included in universal search; bookings apply deadlines when read, not from a scheduler worker; the response deadline exists only where a category sets `responseDeadlineHours`; no city is live yet, so real search returns an empty, labelled result until an admin activates a market | Discovery is open to listings that would be hidden once those gates exist; a deadline passes without a notification until the worker exists | Section 6, P1-S3, P1-S4 |
 | Statuses in the matrix come from code reading and a render check, not end-to-end testing | Treat as "what the code shows" | Matrix header |
 
 ## 9. Working rules (from CLAUDE.md)
@@ -163,6 +163,8 @@ A feature is done when: the spec row has one phase; the matrix maps its web and 
 
 | Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
 |---|---|---|---|
+| 2026-12-16 13:00 | Amit | Modified: exact-location listing search | Let customers opt into radius matches with an entered search point. |
+| 2026-12-16 12:52 | Amit | Modified: radius discovery | Match declared radii when a search point is supplied. |
 | 2026-12-03 21:53 | Amit | Modified: app paths | Apps moved under the apps directory. |
 | 2026-11-23 15:22 | Sahil Soni | Modified: privileged sign-in note (Super Admin ID and password, `POST /v1/auth/admin/login`, `admin_credentials` table, migration 019) | Owner decision D-027. Same demo flag and no MFA yet; password stored only as a salted scrypt hash. |
 | 2026-11-16 16:05 | Sahil Soni | Modified: current-state summary (listing screens) | Web and mobile call the listing, publication-gate, availability and capacity APIs through `remote-listings.jsx`. |

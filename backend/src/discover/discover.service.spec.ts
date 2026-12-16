@@ -82,6 +82,14 @@ describe("SearchListingsQueryDto", () => {
     expect(ok.minPriceMinor).toBe(100);
     expect(ok.instantOnly).toBe(true);
   });
+  it("accepts only a complete, valid coordinate pair", async () => {
+    const valid = plainToInstance(SearchListingsQueryDto, { countryCode: "IN", latitude: "26.9", longitude: "75.8" });
+    expect(await validate(valid)).toEqual([]);
+    expect(valid.latitude).toBe(26.9);
+    for (const coordinates of [{ latitude: "26" }, { longitude: "75" }, { latitude: "", longitude: "0" }, { latitude: "91", longitude: "0" }, { latitude: "0", longitude: "181" }]) {
+      expect((await validate(plainToInstance(SearchListingsQueryDto, { countryCode: "IN", ...coordinates }))).length).toBeGreaterThan(0);
+    }
+  });
 });
 
 describe("DiscoverService.search", () => {
@@ -189,6 +197,18 @@ describe("DiscoverService.search", () => {
     expect(sql).toContain("h.target_id = l.id");
     // plan tier and sponsorship are not ranking signals (GM-21, GM-22)
     expect(sql).not.toMatch(/subscription|plan_tier|sponsor/i);
+  });
+
+  it("labels an explicit-coordinate radius match and binds the search point", async () => {
+    const h = harness();
+    live(h, [{ countryCode: "IN", enabled: true }]);
+    h.query.mockResolvedValueOnce(result([{ id: "l1", title: "Repair", listing_type: "service", category_id: "cat1", category_name: "Repair", vendor_id: "v1", vendor_name: "Vendor", roles: [], price_on_request: true, price_min_minor: null, price_max_minor: null, price_currency: null, price_unit: null, instant_booking_enabled: false, coverage_rank: 1, radius_matched: true }]));
+    const page = await h.service.search(query({ latitude: 26.9, longitude: 75.8 }));
+    expect(page.items[0].matchedOn).toContain("coverage:radius");
+    const [sql, values] = h.query.mock.calls[3];
+    expect(values).toEqual(expect.arrayContaining([26.9, 75.8]));
+    expect(sql).toContain("sa.coverage_type = 'radius'");
+    expect(sql).toContain("sa.radius_km::double precision");
   });
 
   it("matches listing categories and subcategories in a text search", async () => {

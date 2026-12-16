@@ -463,6 +463,12 @@ describe('discovery and booking calls (F-DSC-02/05/07, F-BKG-*)', () => {
     expect(calls[0].query).toBe('?countryCode=IN&q=electrician&minPriceMinor=0')
   })
 
+  it('sends an exact search point on subsequent listing pages', async () => {
+    const { service, calls } = setup({ 'GET /discover/listings': reply(200, { items: [], nextCursor: null, marketLive: true }) })
+    await service.searchListings({ countryCode:'IN', latitude:0, longitude:75.8, cursor:'page2' })
+    expect(calls[0].query).toBe('?countryCode=IN&latitude=0&longitude=75.8&cursor=page2')
+  })
+
   it('reads a public listing and reports a missing one', async () => {
     const { service } = setup({ 'GET /discover/listings/l1': reply(200, { id: 'l1', price: { state: 'not_provided' } }), 'GET /discover/listings/gone': reply(404, { detail: 'No such listing' }) })
     expect((await service.getPublicListing('l1')).listing.price.state).toBe('not_provided')
@@ -742,19 +748,27 @@ describe('createApiAuthService: geo, taxonomy, listings and coverage', () => {
 
   it('saves availability and capacity windows and removes them', async () => {
     const { service, calls } = signedIn({
-      'GET /listings/l1/availability': reply(200, { availabilityModel: 'weekly_slots' }),
+      'GET /listings/l1/availability': reply(200, { rule: { availabilityModel: 'weekly_slots', timeZone:'Asia/Kolkata', weeklySchedule: { mon:[{ start:'09:00', end:'12:00' }, { start:'13:00', end:'18:00' }] }, validFrom:'2026-01-01' } }),
       'PUT /listings/l1/availability': reply(200, { availabilityModel: 'weekly_slots' }),
       'DELETE /listings/l1/availability': reply(204),
       'POST /listings/l1/capacity': reply(201, { id: 'w1' }),
       'DELETE /listings/l1/capacity/w1': reply(204),
     })
     expect((await service.getListingAvailability('l1')).availability.availabilityModel).toBe('weekly_slots')
+    expect((await service.getListingAvailability('l1')).availability.weeklySchedule.mon).toHaveLength(2)
     const body = { availabilityModel: 'weekly_slots', timeZone: 'Asia/Kolkata', weeklySchedule: { mon: [{ start: '09:00', end: '18:00' }] } }
     expect((await service.saveListingAvailability('l1', body)).ok).toBe(true)
-    expect(calls[1].body).toEqual(body)
+    expect(calls[2].body).toEqual(body)
     expect((await service.clearListingAvailability('l1')).ok).toBe(true)
     expect((await service.addListingCapacity('l1', { startsAt: '2026-12-01T04:00:00Z', endsAt: '2026-12-01T06:00:00Z', capacity: 2 })).window.id).toBe('w1')
     expect((await service.removeListingCapacity('l1', 'w1')).ok).toBe(true)
+  })
+
+  it('distinguishes no availability from an invalid response', async () => {
+    const empty = signedIn({ 'GET /listings/l1/availability': reply(200, { rule:null }) })
+    expect(await empty.service.getListingAvailability('l1')).toMatchObject({ ok:true, availability:null })
+    const broken = signedIn({ 'GET /listings/l1/availability': reply(200, {}) })
+    expect(await broken.service.getListingAvailability('l1')).toMatchObject({ ok:false })
   })
 
   it('manages service areas and requests a file download link', async () => {

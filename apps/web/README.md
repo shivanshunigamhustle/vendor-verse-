@@ -17,6 +17,10 @@ npm run dev
 npm run build
 ```
 
+In API mode, vendors can edit multiple non-overlapping weekly availability ranges per day; existing validity dates are retained.
+
+In API mode, Explore offers optional manually entered coordinates for listing radius matches. Coordinates are sent with listing searches, cleared when the selected location changes and are not used in universal search.
+
 The `src/` modules are based on the reference app; `src/App.jsx` provides the website shell while retaining the shared screen implementations and workflows.
 
 ## Sync status (2026-10-30)
@@ -27,6 +31,8 @@ The web mockup follows `docs/01-feature-spec.md` and `docs/03-mockup-sync-matrix
 
 | Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
 |---|---|---|---|
+| 2026-12-16 14:50 | Amit | Modified: weekly availability ranges | Preserve and edit multiple daily ranges across clients. |
+| 2026-12-16 13:00 | Amit | Modified: exact-location listing search | Let customers opt into radius matches with an entered search point. |
 | 2026-11-05 11:11 | Shil1517 | Added: optional real auth API for sign-in (VITE_API_BASE_URL) | Backend auth/account APIs now exist; web and mobile share one client (OTP, session, refresh, logout, role from GET /me) and fall back to the mock when no API URL is set. |
 | 2026-10-31 10:37 | Shil1517 | Modified: Business account and RFQ form notes | Business is selectable at sign-up and runs eligibility, six-step company form and admin verification. Phase 2 features carry a badge. |
 | 2026-10-30 17:34 | Shil1517 | Modified: admin signs in with the single OTP | Owner request 2026-10-30; removes the 654321 second step on web. |

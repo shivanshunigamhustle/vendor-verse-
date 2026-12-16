@@ -1,4 +1,4 @@
-import { BadRequestException } from "@nestjs/common";
+import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import { AuthenticatedUser } from "../auth/authenticated-user.decorator";
 import { DatabaseService } from "../database/database.service";
 import { AuditService } from "../platform/audit.service";
@@ -98,7 +98,7 @@ describe("BookingsService", () => {
           updated_at: new Date("2098-01-01T00:00:00.000Z"),
         },
       ]),
-    );
+    ).mockResolvedValueOnce(result());
 
     const booking = await h.service.create(
       user,
@@ -126,5 +126,44 @@ describe("BookingsService", () => {
       expect.objectContaining({ action: "booking.create" }),
       expect.anything(),
     );
+  });
+
+  it("does not expose modifications for an inaccessible booking", async () => {
+    const h = harness();
+    h.query.mockResolvedValueOnce(result());
+    await expect(h.service.get(user, "booking-1")).rejects.toBeInstanceOf(NotFoundException);
+    expect(h.query).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns an open proposal with its author for a booking party", async () => {
+    const h = harness();
+    h.query.mockResolvedValueOnce(result([{ id: "booking-1", customer_user_id: user.userId }]))
+      .mockResolvedValueOnce(result([{ id: "mod-1", proposed_terms: { scope: "Repair" }, created_by_user_id: user.userId, created_at: new Date("2026-01-01") }]));
+    await expect(h.service.get(user, "booking-1")).resolves.toMatchObject({ openModification: { id: "mod-1", proposedBy: "customer", proposedTerms: { scope: "Repair" } } });
+  });
+
+  it.each([
+    ["the proposer", "customer-1", "confirmed"],
+    ["a closed booking", "vendor-owner", "closed"],
+  ])("rejects a modification decision by %s", async (_label, proposer, bookingState) => {
+    const h = harness();
+    h.clientQuery.mockResolvedValueOnce(result([{ booking_id: "booking-1", state: "proposed", customer_user_id: user.userId, vendor_id: "vendor-1", booking_state: bookingState, created_by_user_id: proposer }]))
+      .mockResolvedValueOnce(result());
+    await expect(h.service.decideModification(user, "mod-1", { accept: true })).rejects.toBeInstanceOf(ConflictException);
+    expect(h.clientQuery).toHaveBeenCalledTimes(2);
+    expect(h.record).not.toHaveBeenCalled();
+  });
+
+  it("lets the other party decline an open proposal without changing terms", async () => {
+    const h = harness();
+    h.clientQuery.mockResolvedValueOnce(result([{ booking_id: "booking-1", state: "proposed", customer_user_id: user.userId, vendor_id: "vendor-1", booking_state: "confirmed", created_by_user_id: "vendor-owner" }]))
+      .mockResolvedValueOnce(result())
+      .mockResolvedValueOnce(result())
+      .mockResolvedValueOnce(result());
+    await expect(h.service.decideModification(user, "mod-1", { accept: false })).resolves.toEqual({ id: "mod-1", state: "declined" });
+    expect(h.clientQuery.mock.calls[2][0]).toContain("UPDATE booking_modifications");
+    expect(h.clientQuery.mock.calls[2][1]).toEqual(["mod-1", "declined", user.userId]);
+    expect(h.clientQuery.mock.calls.some(([sql]) => sql.includes("UPDATE bookings SET requested_terms"))).toBe(false);
+    expect(h.record).toHaveBeenCalled();
   });
 });

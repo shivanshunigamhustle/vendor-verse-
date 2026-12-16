@@ -513,6 +513,7 @@ export function WebsiteHome() {
     const vendorCity = listing.vendor?.city || (coverageCode === 'city' ? locale?.city : '') || locale?.city
     const coverageLabel = {
       city: vendorCity ? `Serves ${vendorCity}` : 'In your city',
+      radius: 'Serves your location',
       region: 'Covers your state or region',
       country: 'Covers your country',
       remote: 'Remote service',

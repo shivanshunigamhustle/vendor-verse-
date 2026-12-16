@@ -10,6 +10,10 @@ info:
     The payment-failed state remains OPEN (O-06) and is not implemented.
   x-feature-ids: [F-GDS-03, F-GDS-04, F-GDS-06]
   x-change-log:
+    - date-time: "2026-12-16 12:04"
+      updated-by: Amit
+      change: "Modified: purchase-order dispute detail"
+      reason: "Expose order dispute status to the parties without exposing another user's case reference."
     - date-time: "2026-11-13 12:44"
       updated-by: Amit
       change: "Modified: purchase-order API contract"
@@ -49,7 +53,24 @@ paths:
         - $ref: "#/components/parameters/OrderId"
       responses:
         "200":
-          description: Order, immutable terms, line items, and shipments.
+          description: Order, immutable terms, line items, shipments, and disputes visible to an order party. A dispute includes its outcome, case resolution status, and the case ID only when the caller opened that case.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  disputes:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, supportCaseId, supportCaseResolved, outcome, createdAt, resolvedAt]
+                      properties:
+                        id: { type: string, format: uuid }
+                        supportCaseId: { type: [string, "null"], format: uuid }
+                        supportCaseResolved: { type: boolean }
+                        outcome: { type: [string, "null"], enum: [replace, credit_note, partial_refund, close, null] }
+                        createdAt: { type: string, format: date-time }
+                        resolvedAt: { type: [string, "null"], format: date-time }
         "404":
           $ref: "#/components/responses/NotFound"
   /purchase-orders/{orderId}/actions:
@@ -102,6 +123,8 @@ paths:
       responses:
         "201":
           description: Existing support case linked to the order.
+        "409":
+          description: The order is ineligible or the case is already linked to a dispute.
   /purchase-order-disputes/{disputeId}/resolve:
     post:
       operationId: resolvePurchaseOrderDispute

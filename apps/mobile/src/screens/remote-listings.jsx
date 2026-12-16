@@ -17,6 +17,7 @@ import { Badge, Banner, Button, Card, Dialog, EmptyState, Input, KV, Screen, Sec
 import { useApp } from '../store.jsx'
 import { useNav } from '../nav.jsx'
 import { authService } from '../services/authService.js'
+import { DAYS, blankRange, emptyWeek, weekFromSchedule, availabilityBody, readAvailabilityRule } from '../../../../packages/shared/weekly-availability.js'
 import { ErrorBox, Loading, fmtWhen, minorToText, priceLabel, useLoad } from './remote-discovery.jsx'
 
 const newKey = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`
@@ -30,7 +31,6 @@ const GATE_LABEL = {
   account_state: 'Account in good standing', content_review: 'Content approved by review', subscription: 'Active subscription',
   category_verification: 'Category verification', required_fields_and_service_area: 'Required fields and a service area', no_holds: 'No holds or open cases',
 }
-const DAYS = [['mon', 'Mon'], ['tue', 'Tue'], ['wed', 'Wed'], ['thu', 'Thu'], ['fri', 'Fri'], ['sat', 'Sat'], ['sun', 'Sun']]
 
 const StateBadge = ({ s }) => { const [label, tone] = LISTING_STATE[s] || [String(s).replace(/_/g, ' '), 'gray']; return <Badge tone={tone}>{label}</Badge> }
 const text = (v) => (typeof v === 'string' && v.trim() ? v : null)
@@ -266,7 +266,6 @@ export function RemoteListingGate({ params = {} }) {
 }
 
 /* ================= AVAILABILITY AND CAPACITY (F-VND-08) ================= */
-const emptyWeek = () => Object.fromEntries(DAYS.map(([k]) => [k, { on: false, start: '09:00', end: '18:00' }]))
 
 export function RemoteAvailability({ params = {} }) {
   const app = useApp()
@@ -304,31 +303,31 @@ function AvailabilityEditor({ listing, toast, country }) {
   const modelList = Array.isArray(models) ? models.map((m) => (typeof m === 'string' ? m : m.code || m.id || m.name)).filter(Boolean) : models && typeof models === 'object' ? Object.keys(models) : []
   if (!f && !rule.loading && !rule.error) {
     const r = rule.data?.availability
-    const week = emptyWeek()
-    if (r?.weeklySchedule) for (const [k] of DAYS) { const first = r.weeklySchedule[k]?.[0]; if (first) week[k] = { on: true, start: first.start, end: first.end } }
-    setF({ model: r?.availabilityModel || '', timeZone: r?.timeZone || listing.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone, week, saved: Boolean(r) })
+    const week = weekFromSchedule(r?.weeklySchedule)
+    setF({ model: r?.availabilityModel || '', timeZone: r?.timeZone || listing.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone, week, saved: Boolean(r), validFrom: r?.validFrom || null, validTo: r?.validTo || null })
   }
-  if (!f || category.loading) return <Loading />
   if (rule.error) return <ErrorBox message={rule.error} onRetry={rule.reload} />
+  if (!f || category.loading) return <Loading />
 
   const setDay = (k, patch) => setF((x) => ({ ...x, week: { ...x.week, [k]: { ...x.week[k], ...patch } } }))
   const saveRule = async () => {
-    if (!f.model) return toast('Choose an availability model', 'warn')
-    const days = DAYS.filter(([k]) => f.week[k].on)
-    if (days.some(([k]) => !(f.week[k].start < f.week[k].end))) return toast('Each day must start before it ends', 'warn')
+    if (busy) return
+    const parsed = availabilityBody(f.model, f.timeZone, f.week, f)
+    if (parsed.error) return setFailure(parsed.error)
     setBusy(true)
     setFailure('')
-    const weeklySchedule = Object.fromEntries(DAYS.map(([k]) => [k, f.week[k].on ? [{ start: f.week[k].start, end: f.week[k].end }] : []]))
-    const r = await authService.saveListingAvailability(listing.id, { availabilityModel: f.model, timeZone: f.timeZone, weeklySchedule })
+    const r = await authService.saveListingAvailability(listing.id, parsed.body)
     setBusy(false)
     if (!r.ok) return setFailure(r.message)
-    setF((x) => ({ ...x, saved: true }))
+    const checked = readAvailabilityRule({ rule:r.availability })
+    if (checked.error || !checked.rule) { setF(null); rule.reload(); return }
+    setF((x) => ({ ...x, week:weekFromSchedule(checked.rule.weeklySchedule), validFrom:checked.rule.validFrom, validTo:checked.rule.validTo, saved: true }))
     toast('Availability saved')
   }
   const clearRule = async () => {
     const r = await authService.clearListingAvailability(listing.id)
     if (!r.ok) return setFailure(r.message)
-    setF({ model: f.model, timeZone: f.timeZone, week: emptyWeek(), saved: false })
+    setF({ model: f.model, timeZone: f.timeZone, week: emptyWeek(), validFrom:null, validTo:null, saved: false })
     toast('Availability cleared')
   }
   const addWindow = async () => {
@@ -353,15 +352,23 @@ function AvailabilityEditor({ listing, toast, country }) {
       {category.error && <Banner tone="amber" title="Availability models not loaded">{category.error}</Banner>}
       <Section title="Weekly hours">
         <Card className="space-y-3">
-          <Select label="Availability model" required value={f.model} onChange={(e) => setF((x) => ({ ...x, model: e.target.value }))} options={[{ value: '', label: modelList.length ? 'Choose a model' : 'This category has no availability model configured' }, ...modelList.map((m) => ({ value: m, label: String(m).replace(/_/g, ' ') }))]} />
-          <Input label="Time zone" value={f.timeZone} onChange={(e) => setF((x) => ({ ...x, timeZone: e.target.value }))} />
+          <Select label="Availability model" required disabled={busy} value={f.model} onChange={(e) => setF((x) => ({ ...x, model: e.target.value }))} options={[{ value: '', label: modelList.length ? 'Choose a model' : 'This category has no availability model configured' }, ...modelList.map((m) => ({ value: m, label: String(m).replace(/_/g, ' ') }))]} />
+          <Input label="Time zone" disabled={busy} value={f.timeZone} onChange={(e) => setF((x) => ({ ...x, timeZone: e.target.value }))} />
+          {(f.validFrom || f.validTo) && <p className="text-sm text-ink-500">{f.validFrom ? `Valid from ${f.validFrom}` : ''}{f.validFrom && f.validTo ? ' ? ' : ''}{f.validTo ? `Valid until ${f.validTo}` : ''}</p>}
+          <p className="text-sm text-ink-500">Add separate time ranges for breaks. Times use the selected time zone.</p>
           {DAYS.map(([k, label]) => (
-            <div key={k} className="space-y-1.5">
-              <Toggle label={label} on={f.week[k].on} onChange={(v) => setDay(k, { on: v })} />
-              {f.week[k].on && <div className="flex gap-3"><Input label="From" type="time" value={f.week[k].start} onChange={(e) => setDay(k, { start: e.target.value })} /><Input label="To" type="time" value={f.week[k].end} onChange={(e) => setDay(k, { end: e.target.value })} /></div>}
+            <div key={k} className="space-y-2 border-b border-ink-100 py-2">
+              <Toggle label={label} on={f.week[k].enabled} onChange={(v) => { if (!busy) setDay(k, { enabled:v, ranges:f.week[k].ranges.length ? f.week[k].ranges : [blankRange()] }) }} />
+              {f.week[k].enabled && <>
+                {f.week[k].ranges.map((range,index) => <div key={index} className="space-y-1">
+                  <div className="flex gap-3"><Input label={`${label} range ${index + 1} from`} type="time" disabled={busy} value={range.start} onChange={(e) => setF(x => ({ ...x, week:{ ...x.week, [k]:{ ...x.week[k], ranges:x.week[k].ranges.map((item,i) => i === index ? { ...item, start:e.target.value } : item) } } }))} /><Input label={`${label} range ${index + 1} to`} type="time" disabled={busy} value={range.end} onChange={(e) => setF(x => ({ ...x, week:{ ...x.week, [k]:{ ...x.week[k], ranges:x.week[k].ranges.map((item,i) => i === index ? { ...item, end:e.target.value } : item) } } }))} /></div>
+                  <button type="button" disabled={busy} aria-label={`Remove ${label} range ${index + 1}`} className="text-sm font-semibold text-brand-700 underline" onClick={() => setF(x => { const ranges=x.week[k].ranges.filter((_,i) => i !== index); return { ...x, week:{ ...x.week, [k]:{ enabled:ranges.length > 0, ranges } } } })}>Remove time range</button>
+                </div>)}
+                <button type="button" disabled={busy} aria-label={`Add ${label} time range`} className="text-sm font-semibold text-brand-700 underline" onClick={() => setF(x => ({ ...x, week:{ ...x.week, [k]:{ ...x.week[k], ranges:[...x.week[k].ranges, blankRange()] } } }))}>Add time range</button>
+              </>}
             </div>
           ))}
-          <div className="flex gap-2"><Button full disabled={busy} onClick={saveRule}>{busy ? 'Saving…' : 'Save hours'}</Button>{f.saved && <Button full variant="secondary" onClick={clearRule}>Clear</Button>}</div>
+          <div className="flex gap-2"><Button full disabled={busy} onClick={saveRule}>{busy ? 'Saving…' : 'Save hours'}</Button>{f.saved && <Button full variant="secondary" disabled={busy} onClick={clearRule}>Clear</Button>}</div>
         </Card>
       </Section>
       <Section title="Capacity windows" action="Add" onAction={() => setWin({ startsAt: '', endsAt: '', capacity: '1' })}>

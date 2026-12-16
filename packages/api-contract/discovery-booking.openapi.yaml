@@ -37,6 +37,14 @@ info:
     - F-BKG-09
     - F-BKG-10
   x-change-log:
+    - date-time: "2026-12-16 13:00"
+      updated-by: Amit
+      change: "Modified: radius search clients"
+      reason: "Record the optional customer-entered search point in listing search."
+    - date-time: "2026-12-16 12:50"
+      updated-by: Amit
+      change: "Modified: coordinate-based radius discovery"
+      reason: "Match declared radii only when the caller supplies a search point."
     - date-time: "2026-11-12 14:30"
       updated-by: Sahil Soni
       change: "Added: discovery, favourites and booking API"
@@ -52,11 +60,14 @@ paths:
       operationId: searchListings
       tags: [Discover]
       summary: Search listings (public)
+      description: "Latitude and longitude must be supplied together for radius matching. The caller is responsible for choosing a point appropriate for the selected market."
       parameters:
         - { name: countryCode, in: query, required: true, schema: { type: string, pattern: "^[A-Z]{2}$" } }
         - { name: cityId, in: query, schema: { type: string, format: uuid } }
         - { name: regionId, in: query, schema: { type: string, format: uuid } }
         - { name: postalCode, in: query, schema: { type: string, maxLength: 16 } }
+        - { name: latitude, in: query, description: "Latitude of the search point; longitude is also required. Used to match radius coverage.", schema: { type: number, minimum: -90, maximum: 90 } }
+        - { name: longitude, in: query, description: "Longitude of the search point; latitude is also required. Used to match radius coverage.", schema: { type: number, minimum: -180, maximum: 180 } }
         - { name: q, in: query, schema: { type: string, maxLength: 120 } }
         - { name: industryId, in: query, schema: { type: string, format: uuid } }
         - { name: categoryId, in: query, schema: { type: string, format: uuid } }
@@ -400,7 +411,7 @@ components:
         instantBooking: { type: boolean }
         matchedOn:
           type: array
-          description: "Why it matched, e.g. coverage:city, coverage:country, title, description, vendor, category, subcategory. A coverage level wider than the searched place is a broader-area match."
+          description: "Why it matched, e.g. coverage:city, coverage:radius, coverage:country, title, description, vendor, category, subcategory. A coverage level wider than the searched place is a broader-area match."
           items: { type: string }
     ListingDetail:
       allOf:
@@ -504,4 +515,4 @@ x-draft-notes:
   - "Deadlines (response deadline, 7-day confirmation) are applied when a booking is read until the scheduler worker exists."
   - "Reporting an issue after completion needs the trust-cases module (not built); a customer who does not confirm closes the booking after 7 days."
   - "Subscription, category-verification and no-holds publication gates are not applied to search yet (modules not built)."
-  - "Radius coverage is not matched in search yet."
+  - "Radius coverage requires caller-supplied coordinates; the clients accept an optional user-entered point for listing search. Universal search does not use that point."
