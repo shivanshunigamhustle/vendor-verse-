@@ -72,5 +72,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/contract/*.test.mjs tests/contract/native-*.test.cjs
+      - run: node --test tests/contract/*.test.mjs tests/contract/native-*.test.cjs tests/contract/deploy-check.test.cjs
       - run: python3 docs/tools/check_docs.py
