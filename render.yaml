@@ -8,7 +8,7 @@ services:
     name: vendorverse-web
     envVars:
       - key: VITE_API_BASE_URL
-        value: https://vendor-verse-api.onrender.com/v1
+        value: https://vendor-verse-backend-server.onrender.com/v1
     buildCommand: npm ci --prefix apps/web && npm run build --prefix apps/web
     staticPublishPath: apps/web/dist
     routes:
@@ -20,6 +20,6 @@ services:
     name: vendorverse-mobile
     envVars:
       - key: VITE_API_BASE_URL
-        value: https://vendor-verse-api.onrender.com/v1
+        value: https://vendor-verse-backend-server.onrender.com/v1
     buildCommand: npm ci --prefix apps/mobile && npm run build --prefix apps/mobile
     staticPublishPath: apps/mobile/dist
