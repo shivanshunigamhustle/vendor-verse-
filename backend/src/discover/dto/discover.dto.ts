@@ -4,6 +4,9 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
+  IsLatitude,
+  IsLongitude,
+  IsNumber,
   IsOptional,
   IsString,
   IsUUID,
@@ -11,6 +14,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
 } from "class-validator";
 
 export const SEARCH_MAX_LIMIT = 50;
@@ -21,6 +25,8 @@ const trim = ({ value }: { value: unknown }): unknown =>
 
 const toBoolean = ({ value }: { value: unknown }): unknown =>
   value === "true" ? true : value === "false" ? false : value;
+const coordinate = ({ value }: { value: unknown }): unknown =>
+  typeof value === "string" && value.trim() !== "" ? Number(value) : value;
 
 /** F-DSC-02 / F-DSC-04. "Where" is a market plus an optional city or postcode. */
 export class SearchListingsQueryDto {
@@ -48,6 +54,20 @@ export class SearchListingsQueryDto {
   @IsString()
   @MaxLength(16)
   postalCode?: string;
+
+  @ApiPropertyOptional({ description: "Search point latitude; requires longitude. Used for radius coverage." })
+  @ValidateIf((o: SearchListingsQueryDto) => o.latitude !== undefined || o.longitude !== undefined)
+  @Transform(coordinate)
+  @IsNumber()
+  @IsLatitude()
+  latitude?: number;
+
+  @ApiPropertyOptional({ description: "Search point longitude; requires latitude. Used for radius coverage." })
+  @ValidateIf((o: SearchListingsQueryDto) => o.latitude !== undefined || o.longitude !== undefined)
+  @Transform(coordinate)
+  @IsNumber()
+  @IsLongitude()
+  longitude?: number;
 
   @ApiPropertyOptional({ description: "Free text, matched on listing title, description, vendor name, category and subcategory." })
   @IsOptional()

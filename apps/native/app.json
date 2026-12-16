@@ -5,7 +5,18 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "ios": { "supportsTablet": true },
-    "android": { "package": "com.adrstechno.vendorverse", "softwareKeyboardLayoutMode": "resize" }
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.adrstechno.vendorverse",
+      "softwareKeyboardLayoutMode": "resize"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "ce5d4094-05c0-4e8a-9e86-2ebdac0a83cc"
+      }
+    },
+    "owner": "convxo2"
   }
 }

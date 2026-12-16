@@ -74,11 +74,11 @@ The user selected `apps/native` (React Native/Expo) as the Android and iOS desti
 | `v_listings` | vendor | My listings & plan limit | Partial - native listing management |
 | `v_listing_gate` | vendor | Publication checklist (6 gates) | Partial - native checklist |
 | `v_listing_edit` | vendor | Add / edit listing | Partial - native listing edit |
-| `v_areas` | vendor | Service areas | Partial - native city and pincode coverage |
-| `v_avail` | vendor | Availability | Partial - native weekly hours and capacity; multi-range schedules read-only |
+| `v_areas` | vendor | Service areas | Partial - native business-level city, pincode, region, country, radius and remote declarations; customers can optionally enter coordinates for listing radius matches; listing-specific coverage remains unavailable |
+| `v_avail` | vendor | Availability | Partial - native weekly hours support multiple non-overlapping daily ranges, and capacity windows are editable |
 | `v_work` | vendor | Work: bookings & RFQs | Partial - direct bookings only |
-| `v_booking` | vendor | Booking request & actions | Partial - direct and accepted-quote bookings with supported vendor actions; modifications and cancellation remain |
-| `v_booking_mod` | vendor | Booking — change requested | Not assessed |
+| `v_booking` | vendor | Booking request & actions | Partial - direct and accepted-quote bookings with vendor actions, occurrence cancellation and decisions on customer change requests; proposing changes remains |
+| `v_booking_mod` | vendor | Booking — change requested | Partial - native inbox shows open proposed terms and lets vendors accept or decline eligible customer requests; proposing changes remains |
 | `v_rfq` | vendor | Submit / revise quotation | Partial - native requests and supported quotes; multi-line revisions need web |
 | `v_sub` | vendor | Subscription & billing events | Partial - native shows the selected business's subscription and lead usage; billing events are unavailable. |
 | `v_plans` | vendor | Compare plans (sample) | Partial - native displays the live plan catalog and entitlements; paid checkout is unavailable. |
@@ -142,8 +142,8 @@ The user selected `apps/native` (React Native/Expo) as the Android and iOS desti
 | `c_order_failed` | customer | Purchase order — payment failed | Not assessed |
 | `c_order_exc` | customer | Purchase order — delivery exception | Not assessed |
 | `v_leads` | vendor | Leads: requests, RFQs, orders | Not assessed |
-| `v_orders` | vendor | Purchase orders received | Partial - native supplier order list |
-| `v_order` | vendor | Order — accept, process, ship | Not assessed |
+| `v_orders` | vendor | Purchase orders received | Partial - native supplier orders include lifecycle actions, issue reports, support-case linkage and dispute outcomes |
+| `v_order` | vendor | Order — accept, process, ship | Partial - supplier actions, reports, case linkage and dispute outcome recording are available in native |
 | `vb_home` | customer | Buy hub (vendor owner, Customer mode) | Not assessed |
 | `vb_explore` | customer | Buyer mode — find a supplier | Not assessed |
 | `vb_rfq` | customer | Buyer mode — bulk RFQ | Not assessed |
@@ -178,6 +178,13 @@ The user selected `apps/native` (React Native/Expo) as the Android and iOS desti
 
 | Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
 |---|---|---|---|
+| 2026-12-16 14:50 | Amit | Modified: weekly availability ranges | Preserve and edit multiple daily ranges across clients. |
+| 2026-12-16 13:00 | Amit | Modified: exact-location listing search | Let customers opt into radius matches with an entered search point. |
+| 2026-12-16 12:52 | Amit | Modified: radius discovery | Match declared radii when a search point is supplied. |
+| 2026-12-16 12:23 | Amit | Modified: native vendor coverage | Add the remaining business-level coverage declarations. |
+| 2026-12-16 12:04 | Amit | Modified: vendor order disputes | Connect reports, support cases and order dispute outcomes. |
+| 2026-12-16 10:58 | Amit | Modified: booking change review | Enable vendors to review and decide customer proposals. |
+| 2026-12-16 10:27 | Amit | Modified: native vendor booking cancellation | Connect eligible booking cancellation for vendors. |
 | 2026-12-15 13:04 | Amit | Modified: vendor and agent plan access | Add plan selection and plan review from agent lead details; activation remains unavailable. |
 | 2026-12-15 13:01 | Amit | Modified: native checkout assessment | Record the checkout-unavailable page in the plan flow. |
 | 2026-12-15 13:00 | Amit | Modified: subscription and plan screen assessments | Record live native plan and subscription reads and their limits. |

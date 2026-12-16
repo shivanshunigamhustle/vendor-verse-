@@ -345,7 +345,27 @@ export class BookingsService {
       [bookingId, user.userId],
     );
     if (!result.rows[0]) throw new NotFoundException("No such booking");
-    return toView(result.rows[0]);
+    const booking = result.rows[0];
+    const modifications = await this.database.query<{
+      id: string;
+      proposed_terms: Record<string, unknown>;
+      created_by_user_id: string;
+      created_at: Date;
+    }>(
+      `SELECT id, proposed_terms, created_by_user_id, created_at
+       FROM booking_modifications WHERE booking_id = $1 AND state = 'proposed'`,
+      [bookingId],
+    );
+    const open = modifications.rows[0];
+    return {
+      ...toView(booking),
+      openModification: open ? {
+        id: open.id,
+        proposedTerms: open.proposed_terms,
+        proposedBy: open.created_by_user_id === booking.customer_user_id ? "customer" : "vendor",
+        createdAt: open.created_at,
+      } : null,
+    };
   }
 
   async events(user: AuthenticatedUser, bookingId: string) {
@@ -505,10 +525,11 @@ export class BookingsService {
         vendor_id: string;
         listing_id: string;
         booking_state: string;
+        created_by_user_id: string;
       }>(
         `SELECT modification.booking_id, modification.proposed_terms,
            modification.state, booking.customer_user_id, booking.vendor_id,
-           booking.listing_id, booking.state AS booking_state
+           booking.listing_id, booking.state AS booking_state, modification.created_by_user_id
          FROM booking_modifications AS modification
          JOIN bookings AS booking ON booking.id = modification.booking_id
          WHERE modification.id = $1 FOR UPDATE OF modification, booking`,
@@ -520,7 +541,13 @@ export class BookingsService {
       if (vendor === (row.customer_user_id === user.userId)) {
         throw new NotFoundException("No such booking modification for this user");
       }
+      if (row.created_by_user_id === user.userId) {
+        throw new ConflictException("Only the other party can decide a modification");
+      }
       if (row.state !== "proposed") throw new ConflictException("This modification was already decided");
+      if (!["requested", "confirmed", "in_progress"].includes(row.booking_state)) {
+        throw new ConflictException("This booking can no longer be modified");
+      }
       const nextState = request.accept ? "accepted" : "declined";
       await client.query(
         `UPDATE booking_modifications

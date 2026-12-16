@@ -78,12 +78,12 @@ Presence in the mockup does not establish release scope: Phase 2, OPEN decisions
 | `v_listings` | vendor | My listings & plan limit | Partial | VendorListings.js and VendorListingEdit.js: listing lifecycle and publication checks exist; media and full edit fields remain. |
 | `v_listing_gate` | vendor | Publication checklist (6 gates) | Partial | VendorListings.js and VendorListingEdit.js: listing lifecycle and publication checks exist; media and full edit fields remain. |
 | `v_listing_edit` | vendor | Add / edit listing | Partial | VendorListings.js and VendorListingEdit.js: listing lifecycle and publication checks exist; media and full edit fields remain. |
-| `v_areas` | vendor | Service areas | Partial | VendorAreas.js: business-level city and pincode areas work; other coverage types and listing-specific areas are missing. |
-| `v_avail` | vendor | Availability | Partial | VendorAvailability.js: weekly hours and capacity exist; multiple ranges are read-only. |
-| `v_work` | vendor | Work: bookings & RFQs | Partial | VendorBookings.js and VendorRfqs.js: booking and RFQ inboxes exist; modification/cancellation and some quote capabilities remain. |
-| `v_booking` | vendor | Booking request & actions | Partial | VendorBookings.js and VendorRfqs.js: booking and RFQ inboxes exist; modification/cancellation and some quote capabilities remain. |
-| `v_booking_mod` | vendor | Booking — change requested | Missing | No equivalent dedicated native page was found. |
-| `v_rfq` | vendor | Submit / revise quotation | Partial | VendorBookings.js and VendorRfqs.js: booking and RFQ inboxes exist; modification/cancellation and some quote capabilities remain. |
+| `v_areas` | vendor | Service areas | Partial | VendorAreas.js: all six business-level coverage types are supported; native listing searches can use an optional customer-entered point for radius matches; listing-specific areas remain unavailable. |
+| `v_avail` | vendor | Availability | Partial | VendorAvailability.js: multiple daily time ranges and capacity windows can be edited; existing validity dates are retained. |
+| `v_work` | vendor | Work: bookings & RFQs | Partial | VendorBookings.js and VendorRfqs.js: booking and RFQ inboxes support vendor actions and eligible occurrence cancellation; vendor-initiated changes and some quote capabilities remain. |
+| `v_booking` | vendor | Booking request & actions | Partial | VendorBookings.js and VendorRfqs.js: booking and RFQ inboxes support vendor actions and eligible occurrence cancellation; vendor-initiated changes and some quote capabilities remain. |
+| `v_booking_mod` | vendor | Booking — change requested | Partial | VendorBookings.js: shows open proposed terms and supports eligible vendor acceptance or decline; creating changes remains unavailable. |
+| `v_rfq` | vendor | Submit / revise quotation | Partial | VendorBookings.js and VendorRfqs.js: booking and RFQ inboxes support vendor actions and eligible occurrence cancellation; vendor-initiated changes and some quote capabilities remain. |
 | `v_sub` | vendor | Subscription & billing events | Partial | VendorSubscription.js: current subscription and plan catalogue exist; billing events and paid activation are unavailable. |
 | `v_plans` | vendor | Compare plans (sample) | Partial | VendorSubscription.js: current subscription and plan catalogue exist; billing events and paid activation are unavailable. |
 | `v_sponsor` | vendor | Sponsored visibility | Missing | No equivalent dedicated native page was found. |
@@ -145,9 +145,9 @@ Presence in the mockup does not establish release scope: Phase 2, OPEN decisions
 | `c_order` | customer | Purchase order — status timeline | Partial | AccountScreens.js: activity and transaction details exist; some actions and timelines are incomplete. |
 | `c_order_failed` | customer | Purchase order — payment failed | Missing | No equivalent dedicated native page was found. |
 | `c_order_exc` | customer | Purchase order — delivery exception | Partial | AccountScreens.js: activity and transaction details exist; some actions and timelines are incomplete. |
-| `v_leads` | vendor | Leads: requests, RFQs, orders | Partial | VendorBookings.js and VendorRfqs.js: booking and RFQ inboxes exist; modification/cancellation and some quote capabilities remain. |
-| `v_orders` | vendor | Purchase orders received | Partial | VendorOrders.js: supplier purchase-order list and lifecycle actions exist; dispute handling is incomplete. |
-| `v_order` | vendor | Order — accept, process, ship | Partial | VendorOrders.js: supplier purchase-order list and lifecycle actions exist; dispute handling is incomplete. |
+| `v_leads` | vendor | Leads: requests, RFQs, orders | Partial | VendorBookings.js and VendorRfqs.js: booking and RFQ inboxes support vendor actions and eligible occurrence cancellation; vendor-initiated changes and some quote capabilities remain. |
+| `v_orders` | vendor | Purchase orders received | Partial | VendorOrders.js: supplier purchase-order lifecycle, report submission, support-case linkage and dispute outcome recording exist; support triage remains an admin process. |
+| `v_order` | vendor | Order — accept, process, ship | Partial | VendorOrders.js: supplier purchase-order lifecycle, report submission, support-case linkage and dispute outcome recording exist; support triage remains an admin process. |
 | `vb_home` | customer | Buy hub (vendor owner, Customer mode) | Partial | AccountScreens.js: customer mode and discovery are available to business owners; no dedicated buy hub. |
 | `vb_explore` | customer | Buyer mode — find a supplier | Partial | AccountScreens.js: customer mode and discovery are available to business owners; no dedicated buy hub. |
 | `vb_rfq` | customer | Buyer mode — bulk RFQ | Partial | Customer activity has purchase orders and single-listing RFQs; dedicated business buyer bulk/compare flow is missing. |
@@ -182,4 +182,11 @@ Presence in the mockup does not establish release scope: Phase 2, OPEN decisions
 
 | Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
 |---|---|---|---|
+| 2026-12-16 14:50 | Amit | Modified: weekly availability ranges | Preserve and edit multiple daily ranges across clients. |
+| 2026-12-16 13:00 | Amit | Modified: exact-location listing search | Let customers opt into radius matches with an entered search point. |
+| 2026-12-16 12:52 | Amit | Modified: radius discovery | Match declared radii when a search point is supplied. |
+| 2026-12-16 12:23 | Amit | Modified: native vendor coverage | Add the remaining business-level coverage declarations. |
+| 2026-12-16 12:04 | Amit | Modified: vendor order disputes | Connect reports, support cases and order dispute outcomes. |
+| 2026-12-16 10:58 | Amit | Modified: booking change review | Enable vendors to review and decide customer proposals. |
+| 2026-12-16 10:27 | Amit | Modified: native vendor booking cancellation | Connect eligible booking cancellation for vendors. |
 | 2026-12-15 14:19 | Amit | Added: native parity audit | Assess every registered mobile mockup screen before migration. |

@@ -11,6 +11,10 @@ info:
     confirmation uses the specified seven-calendar-day period.
   x-feature-ids: [F-BKG-01, F-BKG-02, F-BKG-03, F-BKG-04, F-BKG-05, F-BKG-06, F-BKG-07, F-BKG-08, F-BKG-09]
   x-change-log:
+    - date-time: "2026-12-16 10:58"
+      updated-by: Amit
+      change: "Modified: booking modification detail and decisions"
+      reason: "Expose the open proposal to booking parties and enforce other-party decisions."
     - date-time: "2026-11-13 12:44"
       updated-by: Amit
       change: "Modified: booking API contract"
@@ -90,7 +94,22 @@ paths:
         - $ref: "#/components/parameters/BookingId"
       responses:
         "200":
-          description: Booking visible to either party.
+          description: Booking visible to either party, including an openModification object or null.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  openModification:
+                    oneOf:
+                      - type: "null"
+                      - type: object
+                        required: [id, proposedTerms, proposedBy, createdAt]
+                        properties:
+                          id: { type: string, format: uuid }
+                          proposedTerms: { type: object, additionalProperties: true }
+                          proposedBy: { type: string, enum: [customer, vendor] }
+                          createdAt: { type: string, format: date-time }
         "404":
           $ref: "#/components/responses/NotFound"
   /bookings/{bookingId}/events:
@@ -191,6 +210,8 @@ paths:
       responses:
         "200":
           description: Modification accepted or declined by the other party.
+        "409":
+          description: The proposal was already decided, the booking is no longer changeable, or the proposer attempted the decision.
   /bookings/{bookingId}/confirm-completion:
     post:
       operationId: confirmBookingCompletion

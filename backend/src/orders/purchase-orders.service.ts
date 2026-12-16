@@ -171,7 +171,34 @@ export class PurchaseOrdersService {
        FROM shipments WHERE purchase_order_id = $1 ORDER BY created_at, id`,
       [orderId],
     );
-    return { ...toView(result.rows[0]), lines: lines.rows, shipments: shipments.rows };
+    const disputes = await this.database.query<{
+      id: string;
+      support_case_id: string;
+      opened_by_user_id: string;
+      case_resolved: boolean;
+      outcome: string | null;
+      created_at: Date;
+      resolved_at: Date | null;
+    }>(
+      `SELECT dispute.id, dispute.support_case_id, support_case.opened_by_user_id,
+         (support_case.resolved_at IS NOT NULL) AS case_resolved,
+         dispute.outcome, dispute.created_at, dispute.resolved_at
+       FROM po_disputes AS dispute
+       JOIN support_cases AS support_case ON support_case.id = dispute.support_case_id
+       WHERE dispute.purchase_order_id = $1 ORDER BY dispute.created_at, dispute.id`,
+      [orderId],
+    );
+    return {
+      ...toView(result.rows[0]), lines: lines.rows, shipments: shipments.rows,
+      disputes: disputes.rows.map((dispute) => ({
+        id: dispute.id,
+        supportCaseId: dispute.opened_by_user_id === user.userId ? dispute.support_case_id : null,
+        supportCaseResolved: dispute.case_resolved,
+        outcome: dispute.outcome,
+        createdAt: dispute.created_at,
+        resolvedAt: dispute.resolved_at,
+      })),
+    };
   }
 
   async act(user: AuthenticatedUser, orderId: string, request: PurchaseOrderActionDto) {
@@ -281,6 +308,11 @@ export class PurchaseOrdersService {
       if (supportCase.rowCount !== 1) {
         throw new BadRequestException("supportCaseId is not linked to this purchase order");
       }
+      const existing = await client.query(
+        `SELECT 1 FROM po_disputes WHERE support_case_id = $1`,
+        [request.supportCaseId],
+      );
+      if (existing.rowCount) throw new ConflictException("This support case is already linked to a dispute");
       const inserted = await client.query<{ id: string }>(
         `INSERT INTO po_disputes (purchase_order_id, support_case_id)
          VALUES ($1, $2) RETURNING id`,

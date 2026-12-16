@@ -12,6 +12,7 @@ import VendorAvailability from './VendorAvailability'
 import VendorVerification from './VendorVerification'
 import VendorAccount from './VendorAccount'
 import VendorAreas from './VendorAreas'
+import { appendSearchPoint } from '../../packages/shared/search-point.js'
 import VendorBookings from './VendorBookings'
 import VendorListings from './VendorListings'
 import VendorSetup from './VendorSetup'
@@ -129,7 +130,7 @@ function priceText(price) {
   return `${lo && hi && lo !== hi ? `${lo} to ${hi}` : lo || hi || 'Price not provided'}${price.unit ? ` / ${price.unit}` : ''}`
 }
 function MarketplaceHeader({ city, onLocation, onNotifications }) {
-  const location = city?.postalCode ? `${city.name} - ${city.postalCode}` : city?.name || 'All India'
+  const location = `${city?.postalCode ? `${city.name} - ${city.postalCode}` : city?.name || 'All India'}${city?.latitude != null ? ' (exact)' : ''}`
   return <View style={styles.exploreTop}><View style={styles.exploreBrand}><Image source={require('./assets/vendorverse-logo.png')} style={styles.appLogo} resizeMode="contain"/></View><Pressable accessibilityRole="button" accessibilityLabel={`Choose location, currently ${location}`} onPress={onLocation} style={styles.exploreLocation}><MapPin size={14} color="#315f83"/><Text numberOfLines={1} style={styles.exploreLocationText}>{location}</Text><ChevronDown size={14} color="#315f83"/></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Notifications" onPress={onNotifications} style={styles.appIconButton}><Bell size={20} color="#315f83"/></Pressable></View>
 }
 function AppButton({ children, onPress }) { return <Pressable accessibilityRole="button" onPress={onPress} style={styles.retry}><Text style={styles.retryText}>{children}</Text></Pressable> }
@@ -201,6 +202,7 @@ export default function App() {
   const [citiesError, setCitiesError] = useState('')
   const [cities, setCities] = useState([]), [city, setCity] = useState(null), [showCities, setShowCities] = useState(false), [showAuth, setShowAuth] = useState(false)
   const [results, setResults] = useState(null), [loading, setLoading] = useState(true), [error, setError] = useState(''), [reload, setReload] = useState(0), [moreLoading, setMoreLoading] = useState(false), [moreError, setMoreError] = useState('')
+  const searchRevision = useRef(0)
   const [quoteChatIntent, setQuoteChatIntent] = useState(null)
   const [selected, setSelected] = useState(null), [detail, setDetail] = useState(null), [tab, setTab] = useState('Home'), [session, setSession] = useState(null), [booking, setBooking] = useState(null), [quote, setQuote] = useState(null), [vendorProfile, setVendorProfile] = useState(null)
   const [customerExtra, setCustomerExtra] = useState(''), [vendorInsight, setVendorInsight] = useState(''), [activityStartGroup, setActivityStartGroup] = useState('Bookings')
@@ -316,6 +318,7 @@ export default function App() {
     const params = new URLSearchParams({ countryCode: 'IN' })
     if (city?.id) params.set('cityId', city.id)
     if (city?.postalCode) params.set('postalCode', city.postalCode)
+    appendSearchPoint(params, city)
     if (homeRole) params.set('vendorRole', homeRole)
     get(`/discover/listings?${params}`).then(data => { if (active) setHomeResults(data) }).catch(() => { if (active) setHomeError('Could not load vendors. Please try again.') }).finally(() => { if (active) setHomeLoading(false) })
     return () => { active = false }
@@ -326,16 +329,18 @@ export default function App() {
     const params = new URLSearchParams({ countryCode: 'IN' })
     if (city?.id) params.set('cityId', city.id)
     if (city?.postalCode) params.set('postalCode', city.postalCode)
+    appendSearchPoint(params, city)
     get(`/discover/listings?${params}`).then(data => { if (active) setLocalListings(data.items || []) }).catch(() => { if (active) setLocalError(true) }).finally(() => { if (active) setLocalLoading(false) })
     return () => { active = false }
   }, [city, reload])
-  useEffect(() => { let active = true; setLoading(true); setError(''); setMoreError(''); const params = new URLSearchParams({ countryCode: 'IN' }); if (search) params.set('q', search); if (category) params.set('categoryId', category.categoryId); if (subcategory) params.set('subcategoryId', subcategory.subcategoryId); if (industry) params.set('industryId', industry.industryId); if (city?.id) params.set('cityId', city.id); if (city?.postalCode) params.set('postalCode', city.postalCode); if (vendorRole) params.set('vendorRole', vendorRole)
+  useEffect(() => { let active = true; searchRevision.current += 1; setLoading(true); setError(''); setMoreError(''); const params = new URLSearchParams({ countryCode: 'IN' }); if (search) params.set('q', search); if (category) params.set('categoryId', category.categoryId); if (subcategory) params.set('subcategoryId', subcategory.subcategoryId); if (industry) params.set('industryId', industry.industryId); if (city?.id) params.set('cityId', city.id); if (city?.postalCode) params.set('postalCode', city.postalCode); if (vendorRole) params.set('vendorRole', vendorRole); appendSearchPoint(params, city)
     get(`/discover/listings?${params}`).then(data => { if (active) setResults(data) }).catch(e => { if (active) { setResults(null); setError(e.message) } }).finally(() => { if (active) setLoading(false) }); return () => { active = false }
   }, [search, category, subcategory, industry, city, vendorRole, reload])
   async function loadMore() {
     if (!results?.nextCursor || moreLoading) return
-    setMoreLoading(true); setMoreError(''); const params = new URLSearchParams({ countryCode: 'IN', cursor: results.nextCursor }); if (search) params.set('q', search); if (category) params.set('categoryId', category.categoryId); if (subcategory) params.set('subcategoryId', subcategory.subcategoryId); if (industry) params.set('industryId', industry.industryId); if (city?.id) params.set('cityId', city.id); if (city?.postalCode) params.set('postalCode', city.postalCode); if (vendorRole) params.set('vendorRole', vendorRole)
-    try { const page = await get(`/discover/listings?${params}`); setResults(current => current?.nextCursor === results.nextCursor ? { ...page, items: [...current.items, ...page.items] } : current) } catch (e) { setMoreError(e.message) } finally { setMoreLoading(false) }
+    const revision = searchRevision.current
+    setMoreLoading(true); setMoreError(''); const params = new URLSearchParams({ countryCode: 'IN', cursor: results.nextCursor }); if (search) params.set('q', search); if (category) params.set('categoryId', category.categoryId); if (subcategory) params.set('subcategoryId', subcategory.subcategoryId); if (industry) params.set('industryId', industry.industryId); if (city?.id) params.set('cityId', city.id); if (city?.postalCode) params.set('postalCode', city.postalCode); if (vendorRole) params.set('vendorRole', vendorRole); appendSearchPoint(params, city)
+    try { const page = await get(`/discover/listings?${params}`); if (revision === searchRevision.current) setResults(current => current?.nextCursor === results.nextCursor ? { ...page, items: [...current.items, ...page.items] } : current) } catch (e) { if (revision === searchRevision.current) setMoreError(e.message) } finally { setMoreLoading(false) }
   }
   useEffect(() => { if (!selected) { setDetail(null); return }; let active = true; setDetail({ loading: true }); get(`/discover/listings/${encodeURIComponent(selected.id)}`).then(data => { if (active) setDetail({ data }) }).catch(e => { if (active) setDetail({ error: e.message }) }); return () => { active = false } }, [selected, reload])
   useEffect(() => { if (quoteChatIntent && session) setTab('Messages') }, [quoteChatIntent, session])

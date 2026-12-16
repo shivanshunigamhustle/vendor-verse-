@@ -9,6 +9,10 @@ npm run dev      # http://localhost:5173
 npm run build
 ```
 
+In API mode, vendors can edit multiple non-overlapping weekly availability ranges per day; existing validity dates are retained.
+
+In API mode, Explore offers optional manually entered coordinates for listing radius matches. Coordinates are sent with listing searches, cleared when the selected location changes and are not used in universal search.
+
 Demo OTP `123456` · admin authenticator `654321`. Deep links: `/#/c_home`, `/#/v_listing_gate`, `/#/ad_case` …
 
 ## Global marketplace vision (latest brief)
@@ -45,4 +49,6 @@ Product checkout, platform-held payments, vendor staff accounts, enterprise proc
 
 | Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
 |---|---|---|---|
+| 2026-12-16 14:50 | Amit | Modified: weekly availability ranges | Preserve and edit multiple daily ranges across clients. |
+| 2026-12-16 13:00 | Amit | Modified: exact-location listing search | Let customers opt into radius matches with an entered search point. |
 | 2026-11-05 11:11 | Shil1517 | Added: optional real auth API for sign-in (VITE_API_BASE_URL) | Backend auth/account APIs now exist; web and mobile share one client (OTP, session, refresh, logout, role from GET /me) and fall back to the mock when no API URL is set. |

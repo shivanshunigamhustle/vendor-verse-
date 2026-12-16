@@ -1,7 +1,7 @@
 // Checks that deployed web and mobile can reach the deployed backend.
 // Usage: node infra/check-deploy.cjs <api base> <site origin> [<site origin> ...]
-// e.g.   node infra/check-deploy.cjs https://vendor-verse-api.onrender.com https://vendor-verse-hlba.onrender.com https://vendor-verse-web.onrender.com
-// Checks: backend health, then for each site: the browser CORS preflight for the OTP call, and that the
+// e.g.   node infra/check-deploy.cjs https://vendor-verse-backend-server.onrender.com https://vendor-verse-hlba.onrender.com https://vendor-verse-web.onrender.com
+// Checks: backend liveness and database readiness, then for each site: the browser CORS preflight for the OTP call, and that the
 // site's built JavaScript contains the API URL (otherwise it is running on the in-memory mock).
 const [api, ...sites] = process.argv.slice(2).map((v) => v.replace(/\/+$/, ""));
 if (!api || sites.length === 0) {
@@ -16,11 +16,13 @@ const report = (ok, text) => {
 const get = (url, init) => fetch(url, { signal: AbortSignal.timeout(90000), ...init });
 
 (async () => {
-  try {
-    const health = await get(`${api}/v1/health/live`);
-    report(health.ok, `backend health ${api}/v1/health/live -> ${health.status}`);
-  } catch (e) {
-    report(false, `backend unreachable (${e.message}); a sleeping free instance can need a retry`);
+  for (const endpoint of ["live", "ready"]) {
+    try {
+      const health = await get(`${api}/v1/health/${endpoint}`);
+      report(health.ok, `backend ${endpoint} ${api}/v1/health/${endpoint} -> ${health.status}`);
+    } catch (e) {
+      report(false, `backend ${endpoint} unreachable (${e.message}); a sleeping free instance can need a retry`);
+    }
   }
   for (const site of sites) {
     try {

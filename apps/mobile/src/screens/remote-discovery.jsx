@@ -13,6 +13,8 @@ import { useApp } from '../store.jsx'
 import { useNav } from '../nav.jsx'
 import { authService } from '../services/authService.js'
 import { RemotePaymentRecords } from './remote-payment-records.jsx'
+import SearchPointControl from './SearchPointControl.jsx'
+import { pointForLocation } from '../../../../packages/shared/search-point.js'
 
 const newKey = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`
 const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -39,7 +41,7 @@ export function priceLabel(price) {
   return price.unit ? `${range} / ${price.unit}` : range
 }
 
-const COVERAGE_LABEL = { city: 'In your city', region: 'Covers your state or region', country: 'Wider area: covers the whole country', remote: 'Remote service' }
+const COVERAGE_LABEL = { city: 'In your city', radius: 'Serves your location', region: 'Covers your state or region', country: 'Wider area: covers the whole country', remote: 'Remote service' }
 /** "Why this matched" (F-DSC-02). A wider coverage than the searched place is labelled as such (F-DSC-03). */
 export function matchLabels(matchedOn = []) {
   const out = []
@@ -153,6 +155,11 @@ export function RemoteExplore({ params = {} }) {
   const [max, setMax] = useState('')
   const [state, setState] = useState({ loading: true, error: '', items: [], nextCursor: null, marketLive: true })
   const country = locale.country || 'IN'
+  const locationKey = JSON.stringify([country, locale.city || '', locale.pincode || ''])
+  const [savedPoint, setSavedPoint] = useState(null)
+  const point = pointForLocation(savedPoint, locationKey)
+  const searchSequence = useRef(0)
+  useEffect(() => { setSavedPoint(null) }, [locationKey])
 
   // Resolve the saved city name to a geography id once.
   const cities = useLoad(() => authService.listCities(country), [country])
@@ -160,14 +167,16 @@ export function RemoteExplore({ params = {} }) {
   const categories = useLoad(() => authService.listCategories({ countryCode: country, cityId }), [country, cityId])
 
   const filters = useMemo(() => ({
-    countryCode: country, cityId, q: q.trim() || undefined, categoryId: categoryId === 'all' ? undefined : categoryId,
+    countryCode: country, cityId, postalCode: locale.pincode || undefined, latitude: point?.latitude, longitude: point?.longitude, q: q.trim() || undefined, categoryId: categoryId === 'all' ? undefined : categoryId,
     listingType: type === 'all' ? undefined : type, instantOnly: instantOnly || undefined,
     minPriceMinor: min ? Number(min) * 100 : undefined, maxPriceMinor: max ? Number(max) * 100 : undefined,
-  }), [country, cityId, q, categoryId, type, instantOnly, min, max])
+  }), [country, cityId, locale.pincode, point?.latitude, point?.longitude, q, categoryId, type, instantOnly, min, max])
 
   const search = useCallback(async (cursor) => {
+    const sequence = ++searchSequence.current
     setState((s) => ({ ...s, loading: true, error: '', ...(cursor ? {} : { items: [] }) }))
     const r = await authService.searchListings({ ...filters, cursor })
+    if (sequence !== searchSequence.current) return
     if (!r.ok) return setState((s) => ({ ...s, loading: false, error: r.message || 'Search failed. Check your connection and try again.' }))
     setState((s) => ({ loading: false, error: '', items: cursor ? [...s.items, ...r.items] : r.items, nextCursor: r.nextCursor, marketLive: r.marketLive }))
   }, [filters])
@@ -176,13 +185,14 @@ export function RemoteExplore({ params = {} }) {
   useEffect(() => {
     if (cities.loading) return undefined
     const t = setTimeout(() => search(), 300)
-    return () => clearTimeout(t)
+    return () => { clearTimeout(t); searchSequence.current += 1 }
   }, [search, cities.loading])
 
   return (
     <Screen title="Explore" back={false} pad={false}>
       <div className="space-y-3 bg-white px-4 pb-3 pt-3 shadow-sm">
         <SearchBar value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search vendors, products, services" />
+        <SearchPointControl key={locationKey} point={point} onChange={next => setSavedPoint(next ? { locationKey, point:next } : null)} />
         <Segmented value={type} onChange={setType} options={[{ id: 'all', label: 'All' }, { id: 'product', label: 'Products' }, { id: 'service', label: 'Services' }]} />
         {categories.data?.categories?.length > 0 && (
           <Chips value={categoryId} onChange={setCategoryId} options={[{ id: 'all', label: 'All categories' }, ...categories.data.categories.map((c) => ({ id: c.categoryId, label: c.name }))]} />

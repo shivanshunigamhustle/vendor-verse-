@@ -15,6 +15,7 @@
  */
 
 import { createSessionStore } from './session.js'
+import { readAvailabilityRule } from '../../../../packages/shared/weekly-availability.js'
 
 export const OTP_POLICY = {
   expirySeconds: null, // CFG: OTP lifetime
@@ -1016,7 +1017,9 @@ export function createApiAuthService({ baseUrl, fetchImpl = (...args) => globalT
   }
   async function getListingAvailability(listingId) {
     const r = await authed(`/listings/${encodeURIComponent(listingId)}/availability`, { method: 'GET' })
-    return r.status === 200 ? { ok: true, availability: r.data } : bad(r)
+    if (r.status !== 200) return bad(r)
+    const parsed = readAvailabilityRule(r.data)
+    return parsed.error ? { ok:false, message:parsed.error } : { ok:true, availability:parsed.rule }
   }
   /** body: { availabilityModel, timeZone, weeklySchedule: { mon: [{ start: 'HH:MM', end: 'HH:MM' }] }, validFrom?, validTo? } */
   async function saveListingAvailability(listingId, body) {

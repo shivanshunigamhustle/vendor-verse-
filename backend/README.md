@@ -74,7 +74,7 @@ These routes are also listed in Swagger UI at `/docs`.
 - `GET /v1/admin/vendor-profile-images?limit=&cursor=`, `POST /v1/admin/vendors/{vendorId}/profile-images/decision`, `GET /v1/admin/vendors/{vendorId}/profile-images/{imageType}/{fileId}/download-url` (F-VND-07; requires `listing.review`; private clean files only)
 - `GET /v1/vendors/{vendorId}/publication-gates?listingId=` (F-VND-05; computed live, never stored; gates whose module is missing report `met: null`)
 - `GET|PUT|DELETE /v1/listings/{listingId}/availability`, `GET|POST /v1/listings/{listingId}/capacity`, `DELETE /v1/listings/{listingId}/capacity/{windowId}` (F-VND-08)
-- `GET /v1/discover/listings?countryCode=&cityId=&q=&categoryId=&listingType=&minPriceMinor=&maxPriceMinor=&instantOnly=&limit=&cursor=`, `GET /v1/discover/listings/{listingId}` (F-DSC-02, F-DSC-03, F-DSC-05; public; only eligible listings in a live market, organic ranking, `not_provided` instead of zero)
+- `GET /v1/discover/listings?countryCode=&cityId=&latitude=&longitude=&q=&categoryId=&listingType=&minPriceMinor=&maxPriceMinor=&instantOnly=&limit=&cursor=`, `GET /v1/discover/listings/{listingId}` (F-DSC-02, F-DSC-03, F-DSC-05; public; only eligible listings in a live market, organic ranking, optional paired coordinates for radius matching, `not_provided` instead of zero)
 - `GET /v1/search?q=&countryCode=&cityId=&types=&limit=&cursor=` (F-DSC-02, D-025; optional bearer. Anonymous: vendors, products, services, categories in a live market. Signed in: also the caller's own RFQs, bookings, contracts and purchase orders, only where the caller is a party; a bad token is 401, a private type without a token is 401; several types return a short page per section, one type can be paged with `cursor`; module `backend/src/search/`, contract `packages/api-contract/search.openapi.yaml`)
 - `GET /v1/me/favorites`, `PUT|DELETE /v1/me/favorites/{vendorId}` (F-DSC-07; public vendors only)
 - `GET|POST /v1/payment-records` (F-PAY-01, F-PAY-02; scoped to a booking, purchase order, contract or accepted terms; parties can view records, vendors may note a Mode A direct receipt, either party may record Mode B invoice or offline terms; informational records only, no funds movement)
@@ -96,9 +96,9 @@ These routes are also listed in Swagger UI at `/docs`.
 - `POST /v1/rfqs`, `GET /v1/me/rfqs`, `GET /v1/vendors/{vendorId}/rfqs`, `GET /v1/rfqs/{rfqId}`, `POST /v1/rfqs/{rfqId}/open|revisions|extend-deadline` (F-RFQ-01, F-RFQ-05, F-RFQ-06; customer-owned; RFQ revisions are immutable and the caller supplies the deadline and recipient vendor IDs)
 - `GET|POST /v1/rfqs/{rfqId}/quotes`, `POST /v1/quotes/{quoteId}/revisions|withdraw`, `POST /v1/rfqs/{rfqId}/quotes/{quoteId}/accept` (F-RFQ-02 to F-RFQ-04; invited vendors only; goods quotes include validated line items; acceptance is serialized, snapshots accepted terms, marks competing submitted quotes unsuccessful, and atomically creates the configured fulfillment)
 - `POST /v1/rfqs/{rfqId}/expire`, `GET /v1/rfqs/{rfqId}/vendor-suggestions`, `GET /v1/me/work-orders`, `GET /v1/vendors/{vendorId}/work-orders`, `GET /v1/work-orders/{workOrderId}`, `POST /v1/work-orders/{workOrderId}/actions` (RFQ deadline/no-quote and work-order operations)
-- `POST /v1/bookings`, `POST /v1/booking-series`, `GET /v1/me/bookings`, `GET /v1/vendors/{vendorId}/bookings`, `GET /v1/bookings/{bookingId}` and its events/actions/cancel/modification/completion/conflict routes (F-BKG-01 to F-BKG-09; idempotency key required for creation)
+- `POST /v1/bookings`, `POST /v1/booking-series`, `GET /v1/me/bookings`, `GET /v1/vendors/{vendorId}/bookings`, `GET /v1/bookings/{bookingId}` and its events/actions/cancel/modification/completion/conflict routes (booking detail includes an open modification; only the other party may decide it while the booking is changeable; F-BKG-01 to F-BKG-09; idempotency key required for creation)
 - `POST /v1/contracts`, `GET /v1/me/contracts`, `GET /v1/vendors/{vendorId}/contracts`, `GET /v1/contracts/{contractId}` and version/accept/decline/milestone routes (F-CON-01, F-CON-02; contract proposals require category configuration)
-- `GET /v1/me/purchase-orders`, `GET /v1/vendors/{vendorId}/purchase-orders`, `GET /v1/purchase-orders/{orderId}`, `POST /v1/purchase-orders/{orderId}/actions`, and dispute routes (F-GDS-03, F-GDS-04, F-GDS-06; orders arise from accepted goods RFQs; no funds movement)
+- `GET /v1/me/purchase-orders`, `GET /v1/vendors/{vendorId}/purchase-orders`, `GET /v1/purchase-orders/{orderId}`, `POST /v1/purchase-orders/{orderId}/actions`, and dispute routes (F-GDS-03, F-GDS-04, F-GDS-06; orders arise from accepted goods RFQs; no funds movement). Order details expose linked dispute outcomes and case resolution status to the parties; case IDs are returned only to the case owner.
 - `GET /v1/taxonomy/industries?countryCode=`
 - `GET /v1/taxonomy/categories?countryCode=&industryId=`
 - `GET /v1/taxonomy/categories/{categoryId}?countryCode=`
@@ -167,7 +167,7 @@ The backend refuses to start if any of these is missing, so a failed deploy usua
 | `IDEMPOTENCY_TTL_SECONDS`, `IDEMPOTENCY_LOCK_SECONDS` | no code defaults; omitting them failed an earlier deploy |
 | `FILE_STORAGE_PROVIDER`, `FILE_MAX_BYTES`, `FILE_ALLOWED_CONTENT_TYPES`, `FILE_UPLOAD_URL_TTL_SECONDS`, `FILE_DOWNLOAD_URL_TTL_SECONDS` | **optional**, owner decisions not made. While any is unset the files API answers 503 (fail closed). `FILE_STORAGE_PROVIDER=local-test` is the only provider and stores no bytes; local/test only. Types are comma-separated MIME types. |
 
-The web and mobile static sites need `VITE_API_BASE_URL=https://<backend>.onrender.com/v1`. Vite reads it **at build time**, so set it, then redeploy (Clear build cache & deploy). Without it the app runs on the in-memory mock: screens look fine, but nothing is saved and a reload loses it. After changing `CORS_ORIGINS`, redeploy the backend. `render.yaml` already sets it for both sites. After any deploy run `node infra/check-deploy.cjs https://<backend>.onrender.com https://<mobile site> https://<web site>`: it checks backend health, the CORS preflight for each site, and that each site's bundle contains the API URL (exit code 1 on any failure).
+The web and mobile static sites need `VITE_API_BASE_URL=https://<backend>.onrender.com/v1`. Vite reads it **at build time**, so set it, then redeploy (Clear build cache & deploy). Without it the app runs on the in-memory mock: screens look fine, but nothing is saved and a reload loses it. After changing `CORS_ORIGINS`, redeploy the backend. `render.yaml` already sets it for both sites. After any deploy run `node infra/check-deploy.cjs https://<backend>.onrender.com https://<mobile site> https://<web site>`: it checks backend liveness and database readiness, the CORS preflight for each site, and that each site's bundle contains the API URL (exit code 1 on any failure). See the [operations guide](../infra/README.md) for monitoring and troubleshooting.
 
 ## Checks
 
@@ -228,6 +228,9 @@ Contract details include each milestone's stored terms, amount and currency. Con
 
 | Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
 |---|---|---|---|
+| 2026-12-16 12:52 | Amit | Modified: radius discovery | Match declared radii when a search point is supplied. |
+| 2026-12-16 12:04 | Amit | Modified: vendor order disputes | Connect reports, support cases and order dispute outcomes. |
+| 2026-12-16 10:58 | Amit | Modified: booking change review | Enable vendors to review and decide customer proposals. |
 | 2026-12-15 10:21 | Amit | Modified: agent onboarding task routes | Persist assigned tasks and their completion state. |
 | 2026-12-15 10:09 | Amit | Modified: agent follow-up API | Expose dated activities assigned to the active agent. |
 | 2026-12-10 16:33 | Amit | Modified: contract milestone details | Return stored milestone terms and amounts to contract parties. |

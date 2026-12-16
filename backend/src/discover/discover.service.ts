@@ -24,7 +24,7 @@ export interface PriceView {
   unit: string | null;
 }
 
-export type CoverageLevel = "city" | "region" | "country" | "remote";
+export type CoverageLevel = "city" | "radius" | "region" | "country" | "remote";
 
 export interface SearchItem {
   id: string;
@@ -63,6 +63,7 @@ interface SearchRow {
   price_unit: string | null;
   instant_booking_enabled: boolean;
   coverage_rank: number;
+  radius_matched: boolean;
   title_hit: boolean;
   description_hit: boolean;
   vendor_hit: boolean;
@@ -153,12 +154,26 @@ export class DiscoverService {
     const region = bind(market.regionId);
     const postal = bind(query.postalCode ?? null);
     const categories = bind(categoryIds);
+    const latitude = bind(query.latitude ?? null);
+    const longitude = bind(query.longitude ?? null);
+
+    // Great-circle distance in kilometres, using the mean Earth radius. The
+    // clamp handles floating-point rounding at coincident or antipodal points.
+    const radiusMatch = `(${latitude}::double precision IS NOT NULL
+      AND ${longitude}::double precision IS NOT NULL
+      AND sa.coverage_type = 'radius'
+      AND 2 * 6371.0088 * asin(sqrt(least(1.0, greatest(0.0,
+        power(sin(radians((${latitude}::double precision - sa.center_latitude::double precision) / 2)), 2)
+        + cos(radians(sa.center_latitude::double precision)) * cos(radians(${latitude}::double precision))
+          * power(sin(radians((${longitude}::double precision - sa.center_longitude::double precision) / 2)), 2)
+      )))) <= sa.radius_km::double precision)`;
 
     // Best coverage match for this listing in the searched place.
     const coverage = `(
       SELECT min(CASE
           WHEN sa.coverage_type = 'city' THEN 1
           WHEN sa.coverage_type = 'pincode' THEN 1
+          WHEN sa.coverage_type = 'radius' THEN 1
           WHEN sa.coverage_type = 'region' THEN 2
           WHEN sa.coverage_type = 'country' THEN 3
           ELSE 4 END)
@@ -168,7 +183,8 @@ export class DiscoverService {
       WHERE sa.vendor_id = l.vendor_id
         AND (sa.listing_id = l.id OR sa.listing_id IS NULL)
         AND (
-          (${postal}::text IS NULL AND (
+          ${radiusMatch}
+          OR (${postal}::text IS NULL AND (
           sa.coverage_type = 'remote'
           OR (sa.coverage_type = 'city'
               AND (
@@ -271,6 +287,12 @@ export class DiscoverService {
                l.price_currency, l.price_unit, l.instant_booking_enabled,
                l.updated_at,
                ${coverage} AS coverage_rank,
+               EXISTS (
+                 SELECT 1 FROM service_areas AS sa
+                 WHERE sa.vendor_id = l.vendor_id
+                   AND (sa.listing_id = l.id OR sa.listing_id IS NULL)
+                   AND ${radiusMatch}
+               ) AS radius_matched,
                (${titleHit}) AS title_hit,
                (${descriptionHit}) AS description_hit,
                (${vendorHit}) AS vendor_hit,
@@ -308,7 +330,7 @@ export class DiscoverService {
         price: priceView(row),
         instantBooking: row.instant_booking_enabled,
         matchedOn: [
-          `coverage:${COVERAGE_BY_RANK[row.coverage_rank]}`,
+          `coverage:${row.coverage_rank === 1 && row.radius_matched ? "radius" : COVERAGE_BY_RANK[row.coverage_rank]}`,
           ...(row.title_hit ? ["title"] : []),
           ...(row.description_hit ? ["description"] : []),
           ...(row.vendor_hit ? ["vendor"] : []),
