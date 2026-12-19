@@ -97,15 +97,18 @@ export class AgentsService {
     return { ...leadView(found.rows[0]), activities: activities.rows.map(activityView) };
   }
 
-  async followUps(user: AuthenticatedUser) {
+  async followUps(user: AuthenticatedUser, offset = 0) {
     const found = await this.database.query<ActivityRow & { prospect_name: string; business_name: string | null }>(
       `SELECT a.*, l.prospect_name, l.business_name FROM lead_activities a
        JOIN sales_leads l ON l.id = a.lead_id
        JOIN sales_agent_profiles p ON p.user_id = l.assigned_agent_user_id
        WHERE l.assigned_agent_user_id = $1 AND p.status = 'active' AND a.follow_up_at IS NOT NULL
-       ORDER BY a.follow_up_at DESC, a.id DESC LIMIT 100`, [user.userId],
+       ORDER BY (a.follow_up_at < CURRENT_TIMESTAMP),
+                CASE WHEN a.follow_up_at >= CURRENT_TIMESTAMP THEN a.follow_up_at END ASC,
+                CASE WHEN a.follow_up_at < CURRENT_TIMESTAMP THEN a.follow_up_at END DESC,
+                a.id DESC LIMIT 101 OFFSET $2`, [user.userId, offset],
     );
-    return { items: found.rows.map(r => ({ ...activityView(r), prospectName: r.prospect_name, businessName: r.business_name })) };
+    return { items: found.rows.slice(0, 100).map(r => ({ ...activityView(r), prospectName: r.prospect_name, businessName: r.business_name })), nextOffset: found.rows.length > 100 ? offset + 100 : null };
   }
 
   async update(user: AuthenticatedUser, id: string, body: UpdateLeadDto) {

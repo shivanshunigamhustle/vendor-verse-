@@ -98,7 +98,7 @@ export class NotificationsService {
 
   async list(
     user: AuthenticatedUser,
-    options: { unreadOnly: boolean; limit: number; before?: Date },
+    options: { unreadOnly: boolean; limit: number; before?: Date; beforeId?: string },
   ): Promise<NotificationView[]> {
     const result = await this.database.query<NotificationRow>(
       `SELECT ${VIEW_COLUMNS}
@@ -106,6 +106,8 @@ export class NotificationsService {
        WHERE recipient_user_id = $1
          AND ($2::boolean = false OR read_at IS NULL)
          AND ($3::timestamptz IS NULL OR created_at < $3)
+         AND ($5::uuid IS NULL OR (created_at, id) <
+              (SELECT created_at, id FROM notifications WHERE id = $5 AND recipient_user_id = $1))
        ORDER BY created_at DESC, id DESC
        LIMIT $4`,
       [
@@ -113,6 +115,7 @@ export class NotificationsService {
         options.unreadOnly,
         options.before ?? null,
         Math.min(options.limit, INBOX_MAX_LIMIT),
+        options.beforeId ?? null,
       ],
     );
     return result.rows.map(toView);

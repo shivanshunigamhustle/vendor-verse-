@@ -17,6 +17,7 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 import { PoolClient } from "pg";
+import { OAuth2Client } from "google-auth-library";
 import { AppEnvironmentConfig } from "../config/environment";
 import { DatabaseService } from "../database/database.service";
 import { RateLimitService } from "../platform/rate-limit.service";
@@ -51,6 +52,7 @@ type VerificationResult =
 
 @Injectable()
 export class AuthService {
+  private readonly google = new OAuth2Client();
   constructor(
     private readonly database: DatabaseService,
     private readonly config: ConfigService<AppEnvironmentConfig, true>,
@@ -59,6 +61,65 @@ export class AuthService {
     private readonly otpDelivery: OtpDeliveryProvider,
     private readonly rateLimit: RateLimitService,
   ) {}
+
+  async googleLogin(credential: string, intent: "login" | "register"): Promise<SessionCredentials> {
+    const clientId = this.config.get("GOOGLE_CLIENT_ID", { infer: true });
+    if (!clientId) throw new ServiceUnavailableException("Google sign-in is not configured");
+    let payload;
+    try {
+      const ticket = await this.google.verifyIdToken({ idToken: credential, audience: clientId });
+      payload = ticket.getPayload();
+    } catch {
+      throw new UnauthorizedException("Invalid Google credential");
+    }
+    if (!payload?.sub || !payload.email || payload.email_verified !== true) {
+      throw new UnauthorizedException("Google account must have a verified email");
+    }
+    const subject = payload.sub;
+    const email = payload.email.trim().toLowerCase();
+    const displayName = typeof payload.name === "string" ? payload.name.trim().slice(0, 120) || null : null;
+    return this.database.transaction(async (client) => {
+      await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`google:${subject}`]);
+      const identity = await client.query<{ user_id: string; account_status: string }>(
+        `SELECT g.user_id, u.account_status FROM google_identities g
+         JOIN users u ON u.id = g.user_id WHERE g.subject = $1 FOR UPDATE OF u`, [subject],
+      );
+      let userId = identity.rows[0]?.user_id;
+      if (userId && intent === "register") throw new ConflictException("Account already exists. Please sign in.");
+      if (!userId && intent === "login") throw new NotFoundException("Google account not found. Please sign up first.");
+      if (userId && identity.rows[0].account_status !== "active") throw new UnauthorizedException("Account is not eligible to sign in");
+      if (!userId) {
+        const existing = await client.query("SELECT 1 FROM user_identifiers WHERE channel = 'email' AND normalized_value = $1", [email]);
+        if (existing.rowCount) throw new ConflictException("An account already uses this email. Sign in with your existing method.");
+        userId = randomUUID();
+        await client.query("INSERT INTO users (id, account_status, current_mode) VALUES ($1, 'active', 'customer')", [userId]);
+        const inserted = await client.query(
+          "INSERT INTO user_identifiers (id, user_id, channel, normalized_value, verified_at) VALUES ($1, $2, 'email', $3, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING RETURNING id",
+          [randomUUID(), userId, email],
+        );
+        if (!inserted.rowCount) throw new ConflictException("An account already uses this email. Sign in with your existing method.");
+        await client.query("INSERT INTO google_identities (subject, user_id) VALUES ($1, $2)", [subject, userId]);
+        await client.query("INSERT INTO user_role_assignments (id, user_id, role_code, grant_reason) VALUES ($1, $2, 'CUSTOMER', 'Google verified sign-up')", [randomUUID(), userId]);
+      }
+      // Populate only missing profile fields. The stored verified identifier is
+      // authoritative for this account even if Google later reports a new email.
+      await client.query(
+        `INSERT INTO customer_profiles (user_id, display_name, contact_email)
+         VALUES ($1, $2, (SELECT normalized_value FROM user_identifiers
+                          WHERE user_id = $1 AND channel = 'email' AND verified_at IS NOT NULL
+                          ORDER BY created_at LIMIT 1))
+         ON CONFLICT (user_id) DO UPDATE SET
+           display_name = COALESCE(customer_profiles.display_name, EXCLUDED.display_name),
+           contact_email = COALESCE(customer_profiles.contact_email, EXCLUDED.contact_email)`,
+        [userId, displayName],
+      );
+      const roles = await client.query<{ role_code: string }>("SELECT role_code FROM user_role_assignments WHERE user_id = $1 AND revoked_at IS NULL", [userId]);
+      if (!this.config.get("ALLOW_PRIVILEGED_OTP_SIGNIN", { infer: true }) && roles.rows.some((role) => ["SALES_AGENT", "SUPER_ADMIN"].includes(role.role_code))) {
+        throw new ServiceUnavailableException("Privileged sign-in is blocked until MFA is implemented");
+      }
+      return this.createSession(client, userId);
+    });
+  }
 
   async requestOtp(
     request: OtpRequestDto,

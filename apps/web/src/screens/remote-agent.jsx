@@ -14,6 +14,7 @@ function useResource(path) {
   useEffect(() => {
     if (!path) return
     let live = true
+    setState({ loading: true, data: null, error: '' })
     authService.apiRequest(path).then((result) => {
       if (live) setState(result.ok ? { loading: false, data: result.data, error: '' } : { loading: false, data: null, error: message(result) })
     })
@@ -231,11 +232,12 @@ export function RemoteAgentLogActivity({ params = {} }) {
 
 export function RemoteAgentFollowups() {
   const nav = useNav()
-  const leads = useResource('/agent/follow-ups')
+  const [offset, setOffset] = useState(0)
+  const leads = useResource(`/agent/follow-ups?offset=${offset}`)
   return <Screen scrollClass="vv-agent-full-list-scroll" title="Follow-ups" subtitle="Recorded follow-up dates; completion is not tracked" back={false}>
     <div className="vv-agent-leads-panel">
       <div className="vv-agent-leads-panel-head">
-        <div><h2>Recorded follow-ups</h2><p>Showing up to 100 activities, ordered by follow-up date</p></div>
+        <div><h2>Recorded follow-ups</h2><p>Upcoming dates first; past dates follow. Showing 100 activities per page.</p></div>
         {leads.data && <span className="vv-agent-leads-count">{leads.data.items?.length || 0} activities</span>}
       </div>
       {leads.loading && <div className="vv-agent-leads-loading" role="status" aria-label="Loading follow-ups">
@@ -248,6 +250,7 @@ export function RemoteAgentFollowups() {
         <ChevronRight size={18} />
       </button>)}
       {leads.data?.items?.length === 0 && <EmptyState icon={CalendarClock} title="No recorded follow-ups" body="Add a follow-up time when logging a lead activity." />}
+      <div className="flex gap-2"><Button size="sm" disabled={leads.loading || offset === 0} onClick={() => setOffset(Math.max(0, offset - 100))}>Previous page</Button><span>Page {Math.floor(offset / 100) + 1}</span><Button size="sm" disabled={leads.loading || leads.data?.nextOffset == null} onClick={() => setOffset(leads.data.nextOffset)}>Next page</Button></div>
     </div>
   </Screen>
 }

@@ -272,3 +272,7 @@ Contract details include each milestone's stored terms, amount and currency. Con
 | 2026-11-05 16:52 | Shil1517 | Added: Render required-variables checklist | A deploy failed on missing idempotency variables and the deployed apps ran on the mock without the API URL. |
 | 2026-11-06 11:37 | Shil1517 | Modified: CORS_ORIGINS parsing ignores trailing slashes | Entries copied from a browser address bar ended in "/" and silently blocked every request from the deployed apps. |
 | 2026-11-06 11:50 | Shil1517 | Added: infra/check-deploy.cjs and the API URL pinned in render.yaml | Web and mobile deploys must reach the backend consistently, and the dashboard-only setting had silently left them on the mock or blocked by CORS. |
+# Google sign-in (web)
+
+Set `GOOGLE_CLIENT_ID` in the backend environment and set `VITE_GOOGLE_CLIENT_ID` to the same web client ID in `apps/web/.env`. Register the frontend origin in Google Cloud's OAuth client, restart both servers, and run `npm run db:migrate` in `backend` before testing. The backend verifies Google ID tokens and stores the Google subject as a separate identity. Google sign-up verifies the Google email, not a phone number. Existing accounts are not automatically linked by email; use the existing sign-in method for those accounts. The API currently remains restricted to local/test environments.
+

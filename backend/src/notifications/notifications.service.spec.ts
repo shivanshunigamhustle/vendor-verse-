@@ -90,6 +90,14 @@ describe("NotificationsService", () => {
     expect(values[3]).toBe(INBOX_MAX_LIMIT);
   });
 
+  it("uses a recipient-scoped ID cursor and the same ordering key as the inbox", async () => {
+    query.mockResolvedValue({ rows: [] });
+    await service.list(user, { unreadOnly: false, limit: 50, beforeId: "00000000-0000-4000-8000-000000000001" });
+    expect(query.mock.calls[0][0]).toContain("(created_at, id) <");
+    expect(query.mock.calls[0][0]).toContain("recipient_user_id = $1");
+    expect(query.mock.calls[0][1][4]).toBe("00000000-0000-4000-8000-000000000001");
+  });
+
   it("reports 404 when marking someone else's notification read", async () => {
     query.mockResolvedValue({ rows: [], rowCount: 0 });
 

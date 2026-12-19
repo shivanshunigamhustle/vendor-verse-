@@ -151,11 +151,11 @@ export function RemoteRfqNew({ params = {} }) {
     if (cities.loading) return undefined
     let live = true
     setListings((l) => ({ ...l, loading: true }))
-    authService.searchListings({ countryCode: country, cityId, limit: 50 }).then((r) => {
+    authService.searchListings({ countryCode: country, cityId, postalCode: locale.pincode || undefined, limit: 50 }).then((r) => {
       if (live) setListings({ loading: false, error: r.ok ? '' : r.message, items: r.ok ? r.items : [] })
     })
     return () => { live = false }
-  }, [country, cityId, cities.loading])
+  }, [country, cityId, locale.pincode, cities.loading])
 
   // Arriving with a listing (from a listing page) preselects its category.
   useEffect(() => {

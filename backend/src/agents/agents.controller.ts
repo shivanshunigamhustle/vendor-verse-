@@ -1,9 +1,9 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from "@nestjs/common";
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { AuthenticatedUser, CurrentUser } from "../auth/authenticated-user.decorator";
 import { RequirePermission } from "../rbac/permission.guard";
 import { AgentsService } from "./agents.service";
-import { AddLeadActivityDto, CreateAgentTaskDto, CreateLeadDto, UpdateAgentTaskDto, UpdateLeadDto } from "./dto/agent.dto";
+import { AddLeadActivityDto, CreateAgentTaskDto, CreateLeadDto, FollowUpsQueryDto, UpdateAgentTaskDto, UpdateLeadDto } from "./dto/agent.dto";
 
 @Controller("agent")
 @ApiTags("Sales agents")
@@ -14,7 +14,7 @@ export class AgentsController {
   list(@CurrentUser() user: AuthenticatedUser) { return this.agents.list(user); }
 
   @Get("follow-ups") @RequirePermission("agent.leads")
-  followUps(@CurrentUser() user: AuthenticatedUser) { return this.agents.followUps(user); }
+  followUps(@CurrentUser() user: AuthenticatedUser, @Query() query: FollowUpsQueryDto) { return this.agents.followUps(user, query.offset); }
 
   @Get("tasks") @RequirePermission("agent.leads")
   tasks(@CurrentUser() user: AuthenticatedUser) { return this.agents.tasks(user); }

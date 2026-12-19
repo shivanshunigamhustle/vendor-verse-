@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { useNav } from '../nav.jsx'
 import { useApp } from '../store.jsx'
-import { isEmail, isPhone, normalizePhone } from '../services/authService.js'
+import { authService, isEmail, isPhone, normalizePhone, roleForAccount } from '../services/authService.js'
 import { Otp } from '../screens/auth.jsx'
+import { HOME } from '../roles.js'
 
 const CALLING_CODES = [
   ['+91', 'India'], ['+971', 'UAE'], ['+44', 'UK'], ['+1', 'USA'], ['+81', 'Japan'], ['+46', 'Sweden'],
@@ -12,7 +13,7 @@ const CALLING_CODES = [
 const nationalDigits = (value) => String(value).replace(/\D/g, '').slice(0, 10)
 
 function PhoneField({ countryCode, onCountryChange, value, onChange, autoFocus }) {
-  return <div className="vv-market-auth-field"><label htmlFor="vv-auth-phone"><b>Mobile phone</b></label><div className="vv-market-auth-phone"><select aria-label="Country calling code" value={countryCode} onChange={(event) => onCountryChange(event.target.value)}>{CALLING_CODES.map(([code, country]) => <option key={code} value={code}>{code} ? {country}</option>)}</select><input id="vv-auth-phone" type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={10} autoFocus={autoFocus} value={value} onChange={(event) => onChange(nationalDigits(event.target.value))} placeholder="10-digit mobile number" /></div></div>
+  return <div className="vv-market-auth-field"><label htmlFor="vv-auth-phone"><b>Mobile phone</b></label><div className="vv-market-auth-phone"><select aria-label="Country calling code" value={countryCode} onChange={(event) => onCountryChange(event.target.value)}>{CALLING_CODES.map(([code, country]) => <option key={code} value={code}>{code} {country}</option>)}</select><input id="vv-auth-phone" type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={10} autoFocus={autoFocus} value={value} onChange={(event) => onChange(nationalDigits(event.target.value))} placeholder="10-digit mobile number" /></div></div>
 }
 
 /* Lets any screen open the marketplace sign-in / sign-up popup (hosted in WebHeader). */
@@ -22,15 +23,45 @@ export const openAuthDialog = (mode = 'signin', role = 'customer', after = {}) =
 
 export function MarketplaceAuthDialog({ mode, initialRole = 'customer', next, nextParams, onClose, onChangeMode }) {
   const nav = useNav()
-  const { toast } = useApp()
+  const { toast, setMe } = useApp()
   const dialogRef = useRef(null)
   const [loginMethod, setLoginMethod] = useState('phone')
   const [selectedRole, setSelectedRole] = useState(initialRole === 'vendor' ? 'vendor' : 'customer')
   const [countryCode, setCountryCode] = useState('+91')
   const [loginContact, setLoginContact] = useState('')
-  const [form, setForm] = useState({ name: '', phone: '', email: '', biz: '', agree: false })
+  const [form, setForm] = useState({ name: '', phone: '', email: '', biz: '' })
   const [error, setError] = useState('')
   const [otpParams, setOtpParams] = useState(null)
+  const [googleBusy, setGoogleBusy] = useState(false)
+
+  const handleGoogle = async (credential) => {
+    if (googleBusy) return
+    if (mode === 'signup' && selectedRole === 'vendor' && form.biz.trim().length < 3) { setError('Enter your business name.'); return }
+    setGoogleBusy(true); setError('')
+    const result = await authService.googleLogin(credential, mode === 'signup' ? 'register' : 'login')
+    if (!result.ok) { setGoogleBusy(false); setError(result.message); return }
+    const accountRole = roleForAccount(result.account)
+    const privileged = accountRole === 'admin' || accountRole === 'agent'
+    if (mode === 'signin' && !privileged && !result.account.availableModes?.includes(selectedRole.toUpperCase())) {
+      await authService.endSession(); setGoogleBusy(false)
+      setError(selectedRole === 'vendor' ? 'No vendor account exists for this sign-in.' : 'No customer account exists for this sign-in.'); return
+    }
+    if (mode === 'signin' && !privileged && result.account.currentMode !== selectedRole.toUpperCase()) {
+      const switched = await authService.switchMode(selectedRole.toUpperCase())
+      if (!switched.ok) { await authService.endSession(); setGoogleBusy(false); setError(switched.message); return }
+    }
+    if (mode === 'signup' && form.name.trim()) {
+      const saved = await authService.saveProfile({ displayName: form.name.trim() })
+      if (!saved.ok) toast('Your account was created, but your entered name could not be saved. Update it in your profile.')
+    }
+    const profile = await authService.getProfile()
+    const role = mode === 'signup' ? selectedRole : roleForAccount({ ...result.account, currentMode: selectedRole.toUpperCase() })
+    const name = profile.profile?.displayName || form.name.trim() || 'Customer'
+    setMe({ role, loggedIn: true, guest: false, userId: result.account.userId, vendorId: role === 'vendor' && mode === 'signup' ? 'v-new' : 'v-me', name, ...(role === 'vendor' && mode === 'signup' ? { biz: form.biz.trim(), isNew: true } : {}) })
+    toast(mode === 'signup' ? 'Account created successfully' : 'Signed in successfully')
+    onClose()
+    nav.reset(mode === 'signup' && role === 'vendor' ? 'v_register' : privileged ? HOME[role] : next || HOME[role], mode === 'signup' && role === 'vendor' ? { biz: form.biz.trim() } : privileged ? {} : nextParams || {})
+  }
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -98,7 +129,6 @@ export function MarketplaceAuthDialog({ mode, initialRole = 'customer', next, ne
     if (!isPhone(phone)) { setError('Enter a valid 10-digit mobile number.'); return }
     if (!isEmail(form.email)) { setError('Enter a valid email address.'); return }
     if (selectedRole === 'vendor' && form.biz.trim().length < 3) { setError('Enter your business name.'); return }
-    if (!form.agree) { setError('Please accept the Terms and Privacy Policy.'); return }
     setOtpParams({ contact: `${countryCode} ${phone}`, role: selectedRole, mode: 'register', name: form.name.trim(), email: form.email.trim(), biz: form.biz.trim() })
   }
 
@@ -120,7 +150,7 @@ export function MarketplaceAuthDialog({ mode, initialRole = 'customer', next, ne
         <button className="vv-market-auth-submit" type="submit">Continue with OTP</button>
         <p className="vv-market-auth-note">We’ll send a one-time code to verify your account.</p>
         <div className="vv-market-auth-or" aria-hidden="true"><span>or</span></div>
-        <button className="vv-market-auth-google" type="button" onClick={() => toast('Google sign-in is not configured yet. Continue with an email or phone OTP.')}><GoogleMark/>Sign in with Google</button>
+        <GoogleButton onCredential={handleGoogle} disabled={googleBusy} onError={setError} />
         <div className="vv-market-auth-links"><span>New to VendorVerse? <button type="button" onClick={() => onChangeMode('signup')}>Get started</button></span></div>
       </form> : <form onSubmit={submitSignup}>
         <div className="vv-market-auth-roles" role="group" aria-label="Account type"><button type="button" aria-pressed={selectedRole === 'customer'} className={selectedRole === 'customer' ? 'is-active' : ''} onClick={() => { setSelectedRole('customer'); setError('') }}>Customer</button><button type="button" aria-pressed={selectedRole === 'vendor'} className={selectedRole === 'vendor' ? 'is-active' : ''} onClick={() => { setSelectedRole('vendor'); setError('') }}>Vendor</button></div>
@@ -128,17 +158,39 @@ export function MarketplaceAuthDialog({ mode, initialRole = 'customer', next, ne
         {selectedRole === 'vendor' && <label className="vv-market-auth-field"><b>Business name</b><input autoComplete="organization" value={form.biz} onChange={update('biz')} placeholder="Registered business name" /></label>}
         <label className="vv-market-auth-field"><b>Email</b><input type="email" autoComplete="email" value={form.email} onChange={update('email')} placeholder="you@company.com" /></label>
         <PhoneField countryCode={countryCode} onCountryChange={(code) => { setCountryCode(code); setError('') }} value={form.phone} onChange={(value) => { setForm((current) => ({ ...current, phone: value })); setError('') }} />
-        <label className="vv-market-auth-consent"><input type="checkbox" checked={form.agree} onChange={update('agree')}/><span>By proceeding, you agree to our <b>Terms</b> and <b>Privacy Policy</b>.</span></label>
         {error && <p className="vv-market-auth-error" role="alert">{error}</p>}
         <button className="vv-market-auth-submit" type="submit">Create {selectedRole} account</button>
-        <button className="vv-market-auth-google" type="button" onClick={() => toast('Google sign-up is not configured yet. Continue with an email or phone OTP.')}><GoogleMark/>Sign up with Google</button>
-        <p className="vv-market-auth-note">We’ll verify your phone and email with separate one-time codes.</p>
+        <GoogleButton onCredential={handleGoogle} disabled={googleBusy} onError={setError} />
         <div className="vv-market-auth-links"><span>Have an account? <button type="button" onClick={() => onChangeMode('signin')}>Sign in</button></span></div>
       </form>}
     </div>}
   </dialog>
 }
 
-function GoogleMark() {
-  return <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+function GoogleButton({ onCredential, disabled, onError }) {
+  const container = useRef(null)
+  const callback = useRef(onCredential)
+  callback.current = onCredential
+  useEffect(() => {
+    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
+    if (!clientId || !authService.isRemote) return
+    let active = true
+    const render = () => {
+      if (!active || !container.current || !window.google?.accounts?.id) return
+      window.google.accounts.id.initialize({ client_id: clientId, callback: (response) => callback.current(response.credential) })
+      container.current.replaceChildren()
+      window.google.accounts.id.renderButton(container.current, { theme: 'outline', size: 'large', width: 300 })
+    }
+    let script = document.querySelector('script[data-google-identity]')
+    if (!script) {
+      script = document.createElement('script'); script.src = 'https://accounts.google.com/gsi/client'; script.async = true; script.dataset.googleIdentity = 'true'; document.head.appendChild(script)
+    }
+    script.addEventListener('load', render)
+    const failed = () => { if (active) onError('Could not load Google sign-in. Please try again.') }
+    script.addEventListener('error', failed)
+    render()
+    return () => { active = false; script.removeEventListener('load', render); script.removeEventListener('error', failed) }
+  }, [])
+  if (!import.meta.env.VITE_GOOGLE_CLIENT_ID || !authService.isRemote) return <p className="vv-market-auth-note">Google sign-in is unavailable until the API and Google client ID are configured.</p>
+  return <div className="vv-market-auth-google-container" aria-busy={disabled} style={{ pointerEvents: disabled ? 'none' : undefined, opacity: disabled ? 0.6 : 1 }} ref={container} />
 }

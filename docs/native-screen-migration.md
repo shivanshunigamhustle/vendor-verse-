@@ -1,6 +1,8 @@
 # Native app migration inventory
 
-The user selected `apps/native` (React Native/Expo) as the Android and iOS destination and `apps/mobile` as the existing screen reference. The native agent follow-up page displays up to 100 recorded dated activities; completion is not tracked. Each registered mockup screen is listed below so it can be assessed and migrated. A mockup screen may contain sample data or later-phase/open scope; its presence does not authorize implementing that scope. The feature spec and decisions log remain authoritative.
+The former `apps/mobile` mockup was removed; its screen registry and reference documents are preserved in `docs/archive/mobile-mockup/`. The inventory below is historical and does not assert native parity.
+
+The user selected `apps/native` (React Native/Expo) as the Android and iOS destination and `apps/mobile` as the existing screen reference. The native agent follow-up page pages through recorded dated activities, with upcoming dates first and past dates afterward, and can search names, activity types and notes on the current page; completion is not tracked. Each registered mockup screen is listed below so it can be assessed and migrated. A mockup screen may contain sample data or later-phase/open scope; its presence does not authorize implementing that scope. The feature spec and decisions log remain authoritative.
 
 `Partial` identifies a related native flow, not complete parity. `Not assessed` means no screen-by-screen comparison has been completed, not necessarily that no related native UI exists. Several mockup IDs represent states of one native screen.
 
@@ -55,7 +57,7 @@ The user selected `apps/native` (React Native/Expo) as the Android and iOS desti
 | `c_rfq_edit` | customer | Edit RFQ (revision) | Not assessed |
 | `messages` | shared | Messages (customer & vendor) | Partial - conversations |
 | `chat` | shared | Chat — linked, private | Partial - messages |
-| `notifications` | shared | Notifications | Partial - inbox |
+| `notifications` | shared | Notifications | Partial - paged inbox, server-wide unread count and mark all read; live integration remains unverified. |
 | `c_review` | customer | Rate a vendor (eligible only) | Partial - native supported completed transactions |
 | `c_review_no` | customer | Review — not eligible | Not assessed |
 | `c_report` | customer | Report / raise an issue | Not assessed |
@@ -110,8 +112,8 @@ The user selected `apps/native` (React Native/Expo) as the Android and iOS desti
 | `ad_role_reviews` | admin | Vendor role reviews | Not assessed |
 | `ad_role_defs` | admin | Vendor roles catalogue | Not assessed |
 | `ad_vendor` | admin | Review vendor evidence | Not assessed |
-| `ad_listings` | admin | Listing review queue | Not assessed |
-| `ad_listing` | admin | Review listing & duplicates | Not assessed |
+| `ad_listings` | admin | Listing review queue | Partial - native Super Admin can page through listing, duplicate and profile-image queues; live integration remains unverified. |
+| `ad_listing` | admin | Review listing & duplicates | Partial - native supports reasoned listing, media, duplicate and profile-image decisions; live integration remains unverified. |
 | `ad_cases` | admin | Trust & support cases | Not assessed |
 | `ad_case` | admin | Resolve case | Not assessed |
 | `ad_reviews` | admin | Review moderation & appeals | Not assessed |
@@ -219,3 +221,17 @@ The user selected `apps/native` (React Native/Expo) as the Android and iOS desti
 | 2026-12-10 15:09 | Amit | Modified: native vendor profile and role status | Migrate owner profile and role management into the native app. |
 | 2026-12-10 15:05 | Amit | Modified: v_areas migration status | Add native city and pincode coverage based on the mobile reference. |
 | 2026-12-10 15:03 | Amit | Added: native screen migration inventory | Preserve every registered mobile mockup screen as a migration reference. |
+
+
+## Change Log
+
+| Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
+|---|---|---|---|
+| 2026-12-18 12:25 | Amit | Removed: mobile mockup application | Native is the mobile app; historical migration references are archived. |
+
+| 2026-12-18 15:47 | Amit | Added: native listing review | Let Super Admin review listing content, media, duplicates and profile images. |
+| 2026-12-18 16:03 | Amit | Modified: native follow-up search | Find activities by their type and notes. |
+| 2026-12-18 16:08 | Amit | Modified: follow-up ordering | Show upcoming activities first and most recent past activities afterward. |
+| 2026-12-18 16:13 | Amit | Modified: follow-up queue paging | Let agents access activities beyond the first page. |
+| 2026-12-18 16:19 | Amit | Modified: notification unread count | Show the total unread count and allow marking older notifications read. |
+| 2026-12-18 16:22 | Amit | Modified: notification history | Allow loading older inbox items with an ID-based cursor. |
