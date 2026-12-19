@@ -1,4 +1,4 @@
-export type AppEnvironment = "local" | "test";
+export type AppEnvironment = "local" | "test" | "production";
 
 export interface AppEnvironmentConfig {
   GOOGLE_CLIENT_ID?: string;
@@ -9,7 +9,8 @@ export interface AppEnvironmentConfig {
   JWT_ISSUER: string;
   JWT_SECRET: string;
   OTP_CHALLENGE_TTL_SECONDS: number;
-  OTP_PROVIDER: "local-test";
+  OTP_PROVIDER: "local-test" | "disabled";
+  ALLOW_PRIVILEGED_GOOGLE_SIGNIN: boolean;
   OTP_REQUEST_MAX: number;
   OTP_REQUEST_WINDOW_SECONDS: number;
   OTP_VERIFIER_SECRET: string;
@@ -117,23 +118,35 @@ export function validateEnvironment(
   environment: Record<string, unknown>,
 ): AppEnvironmentConfig {
   const appEnvironment = requiredString(environment, "APP_ENV");
-  if (appEnvironment !== "local" && appEnvironment !== "test") {
+  if (appEnvironment !== "local" && appEnvironment !== "test" && appEnvironment !== "production") {
     throw new Error(
       "Authentication is disabled outside local/test until OTP delivery and MFA are implemented",
     );
   }
-  if (environment.NODE_ENV === "production") {
+  if (environment.NODE_ENV === "production" && appEnvironment !== "production") {
     throw new Error(
       "Local/test authentication cannot run with NODE_ENV=production",
     );
   }
 
   const otpProvider = requiredString(environment, "OTP_PROVIDER");
-  if (otpProvider !== "local-test") {
+  if (otpProvider !== "local-test" && otpProvider !== "disabled") {
     throw new Error(`Unsupported OTP_PROVIDER: ${otpProvider}`);
+  }
+  if (appEnvironment === "production" && otpProvider !== "disabled") {
+    throw new Error("Production requires OTP_PROVIDER=disabled until real OTP delivery is implemented");
+  }
+  if (appEnvironment === "production" && isBlank(environment.GOOGLE_CLIENT_ID)) {
+    throw new Error("GOOGLE_CLIENT_ID is required in production");
+  }
+  if (appEnvironment === "production" && !isBlank(environment.ALLOW_PRIVILEGED_OTP_SIGNIN) && requiredBoolean(environment, "ALLOW_PRIVILEGED_OTP_SIGNIN")) {
+    throw new Error("ALLOW_PRIVILEGED_OTP_SIGNIN is restricted to local/test");
   }
 
   const fileStorage = environment.FILE_STORAGE_PROVIDER;
+  if (appEnvironment === "production" && !isBlank(fileStorage)) {
+    throw new Error("Local-test file storage is unavailable in production");
+  }
   if (!isBlank(fileStorage) && String(fileStorage).trim() !== "local-test") {
     throw new Error(
       `Unsupported FILE_STORAGE_PROVIDER: ${String(fileStorage)}`,
@@ -156,6 +169,7 @@ export function validateEnvironment(
       "OTP_CHALLENGE_TTL_SECONDS",
     ),
     OTP_PROVIDER: otpProvider,
+    ALLOW_PRIVILEGED_GOOGLE_SIGNIN: isBlank(environment.ALLOW_PRIVILEGED_GOOGLE_SIGNIN) ? false : requiredBoolean(environment, "ALLOW_PRIVILEGED_GOOGLE_SIGNIN"),
     OTP_REQUEST_MAX: positiveInteger(environment, "OTP_REQUEST_MAX"),
     OTP_REQUEST_WINDOW_SECONDS: positiveInteger(
       environment,

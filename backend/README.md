@@ -3,8 +3,9 @@
 The backend is a TypeScript/NestJS modular monolith (D-016). Implemented slices
 include authentication/accounts, geography, taxonomy, vendor onboarding,
 listings/availability, files, notifications and vendor verification. It is not
-production-ready: OTP delivery is not integrated, the fixed OTP adapter is
-local/test-only, and privileged accounts fail closed until MFA exists.
+not fully production-ready: OTP delivery is not integrated and the fixed OTP
+adapter is local/test-only. Google-only production mode can allow linked
+privileged accounts without MFA when explicitly configured.
 BUSINESS mode still requires business-account persistence. Platform audit,
 outbox, rate-limit and Idempotency-Key plumbing exists in `src/platform/`;
 writes use audit selectively, notifications enqueue outbox events, and an
@@ -155,9 +156,11 @@ The backend refuses to start if any of these is missing, so a failed deploy usua
 
 | Variable | Value on Render |
 |---|---|
-| `APP_ENV` | `local` or `test` (the only values accepted while the fixed OTP provider is the only one) |
-| `NODE_ENV` | **not** `production` while `OTP_PROVIDER=local-test` (the app refuses to start) |
-| `OTP_PROVIDER` | `local-test` until a real provider is chosen |
+| `APP_ENV` | `production` for Google-only production mode |
+| `NODE_ENV` | `production` for production; `local-test` OTP is restricted to local/test |
+| `OTP_PROVIDER` | `disabled` in production; `local-test` only for local/test |
+| `GOOGLE_CLIENT_ID` | Production Google web client ID |
+| `ALLOW_PRIVILEGED_GOOGLE_SIGNIN` | `true` to allow linked admin and agent accounts without MFA; otherwise `false` |
 | `DATABASE_URL`, `DATABASE_SSL` | the Render Postgres URL; `DATABASE_SSL=true` |
 | `CORS_ORIGINS` | comma-separated `https://` origins of the deployed web **and** mobile sites (a trailing slash is ignored; a missing origin makes every browser call fail) |
 | `HOST` | `0.0.0.0` |
@@ -274,5 +277,7 @@ Contract details include each milestone's stored terms, amount and currency. Con
 | 2026-11-06 11:50 | Shil1517 | Added: infra/check-deploy.cjs and the API URL pinned in render.yaml | Web and mobile deploys must reach the backend consistently, and the dashboard-only setting had silently left them on the mock or blocked by CORS. |
 # Google sign-in (web)
 
-Set `GOOGLE_CLIENT_ID` in the backend environment and set `VITE_GOOGLE_CLIENT_ID` to the same web client ID in `apps/web/.env`. Register the frontend origin in Google Cloud's OAuth client, restart both servers, and run `npm run db:migrate` in `backend` before testing. The backend verifies Google ID tokens and stores the Google subject as a separate identity. Google sign-up verifies the Google email, not a phone number. Existing accounts are not automatically linked by email; use the existing sign-in method for those accounts. The API currently remains restricted to local/test environments.
+Set `GOOGLE_CLIENT_ID` in the backend environment and set `VITE_GOOGLE_CLIENT_ID` to the same web client ID in `apps/web/.env`. Register the frontend origin in Google Cloud's OAuth client, restart both servers, and run `npm run db:migrate` in `backend` before testing. The backend verifies Google ID tokens and stores the Google subject as a separate identity. Google sign-up verifies the Google email, not a phone number. Existing accounts are not automatically linked by email.
+
+Google-only production configuration: set `APP_ENV=production`, `OTP_PROVIDER=disabled`, `GOOGLE_CLIENT_ID` to the production web client ID, and `ALLOW_PRIVILEGED_GOOGLE_SIGNIN=true` if linked admin and agent accounts should sign in without MFA. Leave `ALLOW_PRIVILEGED_OTP_SIGNIN` false and `FILE_STORAGE_PROVIDER` unset. Set `VITE_GOOGLE_ONLY_SIGNIN=true` on the web build and use the same Google client ID there. Production OTP request, verification, and email linking are unavailable, including previously issued OTP challenges. Users without a linked Google identity cannot use Google sign-in; a secure account-linking or recovery flow is not implemented. The native app does not yet support Google sign-in. Apply migrations before deploying and configure production database, CORS origins, HTTPS and secrets separately.
 

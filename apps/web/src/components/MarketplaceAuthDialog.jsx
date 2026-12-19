@@ -11,6 +11,7 @@ const CALLING_CODES = [
 ]
 
 const nationalDigits = (value) => String(value).replace(/\D/g, '').slice(0, 10)
+const googleOnly = import.meta.env.VITE_GOOGLE_ONLY_SIGNIN === 'true'
 
 function PhoneField({ countryCode, onCountryChange, value, onChange, autoFocus }) {
   return <div className="vv-market-auth-field"><label htmlFor="vv-auth-phone"><b>Mobile phone</b></label><div className="vv-market-auth-phone"><select aria-label="Country calling code" value={countryCode} onChange={(event) => onCountryChange(event.target.value)}>{CALLING_CODES.map(([code, country]) => <option key={code} value={code}>{code} {country}</option>)}</select><input id="vv-auth-phone" type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={10} autoFocus={autoFocus} value={value} onChange={(event) => onChange(nationalDigits(event.target.value))} placeholder="10-digit mobile number" /></div></div>
@@ -142,24 +143,25 @@ export function MarketplaceAuthDialog({ mode, initialRole = 'customer', next, ne
       <img className="vv-market-auth-logo" src="/vendorverse-logo.png" alt="VendorVerse" />
       <h2 id="vv-market-auth-title">{mode === 'signin' ? 'Welcome back' : 'Get started with VendorVerse'}</h2>
 
-      {mode === 'signin' ? <form onSubmit={submitLogin}>
+      {mode === 'signin' ? <form onSubmit={googleOnly ? (event) => event.preventDefault() : submitLogin}>
         <div className="vv-market-auth-roles" role="group" aria-label="Account type"><button type="button" aria-pressed={selectedRole === 'customer'} className={selectedRole === 'customer' ? 'is-active' : ''} onClick={() => { setSelectedRole('customer'); setError('') }}>Customer</button><button type="button" aria-pressed={selectedRole === 'vendor'} className={selectedRole === 'vendor' ? 'is-active' : ''} onClick={() => { setSelectedRole('vendor'); setError('') }}>Vendor</button></div>
-        <div className="vv-market-auth-switch" role="group" aria-label="Sign in method"><button type="button" aria-pressed={loginMethod === 'email'} className={loginMethod === 'email' ? 'is-active' : ''} onClick={() => { setLoginMethod('email'); setLoginContact(''); setError('') }}>Email</button><button type="button" aria-pressed={loginMethod === 'phone'} className={loginMethod === 'phone' ? 'is-active' : ''} onClick={() => { setLoginMethod('phone'); setLoginContact(''); setError('') }}>Phone</button></div>
+        {!googleOnly && <><div className="vv-market-auth-switch" role="group" aria-label="Sign in method"><button type="button" aria-pressed={loginMethod === 'email'} className={loginMethod === 'email' ? 'is-active' : ''} onClick={() => { setLoginMethod('email'); setLoginContact(''); setError('') }}>Email</button><button type="button" aria-pressed={loginMethod === 'phone'} className={loginMethod === 'phone' ? 'is-active' : ''} onClick={() => { setLoginMethod('phone'); setLoginContact(''); setError('') }}>Phone</button></div>
         {loginMethod === 'email' ? <label className="vv-market-auth-field"><b>Email</b><input type="email" autoComplete="email" autoFocus value={loginContact} onChange={(event) => { setLoginContact(event.target.value); setError('') }} placeholder="you@company.com" /></label> : <PhoneField countryCode={countryCode} onCountryChange={(code) => { setCountryCode(code); setError('') }} value={loginContact} onChange={(value) => { setLoginContact(value); setError('') }} autoFocus />}
-        {error && <p className="vv-market-auth-error" role="alert">{error}</p>}
         <button className="vv-market-auth-submit" type="submit">Continue with OTP</button>
         <p className="vv-market-auth-note">We’ll send a one-time code to verify your account.</p>
-        <div className="vv-market-auth-or" aria-hidden="true"><span>or</span></div>
+        <div className="vv-market-auth-or" aria-hidden="true"><span>or</span></div></>}
+        {error && <p className="vv-market-auth-error" role="alert">{error}</p>}
         <GoogleButton onCredential={handleGoogle} disabled={googleBusy} onError={setError} />
         <div className="vv-market-auth-links"><span>New to VendorVerse? <button type="button" onClick={() => onChangeMode('signup')}>Get started</button></span></div>
-      </form> : <form onSubmit={submitSignup}>
+      </form> : <form onSubmit={googleOnly ? (event) => event.preventDefault() : submitSignup}>
         <div className="vv-market-auth-roles" role="group" aria-label="Account type"><button type="button" aria-pressed={selectedRole === 'customer'} className={selectedRole === 'customer' ? 'is-active' : ''} onClick={() => { setSelectedRole('customer'); setError('') }}>Customer</button><button type="button" aria-pressed={selectedRole === 'vendor'} className={selectedRole === 'vendor' ? 'is-active' : ''} onClick={() => { setSelectedRole('vendor'); setError('') }}>Vendor</button></div>
-        <label className="vv-market-auth-field"><b>Full name</b><input autoComplete="name" autoFocus value={form.name} onChange={update('name')} placeholder="Your name" /></label>
+        {!googleOnly && <label className="vv-market-auth-field"><b>Full name</b><input autoComplete="name" autoFocus value={form.name} onChange={update('name')} placeholder="Your name" /></label>}
         {selectedRole === 'vendor' && <label className="vv-market-auth-field"><b>Business name</b><input autoComplete="organization" value={form.biz} onChange={update('biz')} placeholder="Registered business name" /></label>}
-        <label className="vv-market-auth-field"><b>Email</b><input type="email" autoComplete="email" value={form.email} onChange={update('email')} placeholder="you@company.com" /></label>
+        {!googleOnly && <><label className="vv-market-auth-field"><b>Email</b><input type="email" autoComplete="email" value={form.email} onChange={update('email')} placeholder="you@company.com" /></label>
         <PhoneField countryCode={countryCode} onCountryChange={(code) => { setCountryCode(code); setError('') }} value={form.phone} onChange={(value) => { setForm((current) => ({ ...current, phone: value })); setError('') }} />
+        </>}
         {error && <p className="vv-market-auth-error" role="alert">{error}</p>}
-        <button className="vv-market-auth-submit" type="submit">Create {selectedRole} account</button>
+        {!googleOnly && <button className="vv-market-auth-submit" type="submit">Create {selectedRole} account</button>}
         <GoogleButton onCredential={handleGoogle} disabled={googleBusy} onError={setError} />
         <div className="vv-market-auth-links"><span>Have an account? <button type="button" onClick={() => onChangeMode('signin')}>Sign in</button></span></div>
       </form>}

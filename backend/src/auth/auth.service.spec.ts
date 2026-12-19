@@ -90,9 +90,28 @@ describe("AuthService", () => {
       expect(profile?.[0]).toContain("COALESCE(customer_profiles.display_name");
       expect(profile?.[0]).toContain("verified_at IS NOT NULL");
     });
+
+    it("allows a linked privileged identity only when Google privileged sign-in is enabled", async () => {
+      verify();
+      SETTINGS.ALLOW_PRIVILEGED_GOOGLE_SIGNIN = true;
+      try {
+        clientQuery.mockResolvedValueOnce(result()).mockResolvedValueOnce(result([{ user_id: "agent-1", account_status: "active" }])).mockResolvedValueOnce(result()).mockResolvedValueOnce(result([{ role_code: "SALES_AGENT" }])).mockResolvedValueOnce(result());
+        await expect(service.googleLogin("token", "login")).resolves.toHaveProperty("accessToken", "jwt");
+      } finally { delete SETTINGS.ALLOW_PRIVILEGED_GOOGLE_SIGNIN; }
+    });
   });
 
   describe("requestOtp", () => {
+    it("rejects OTP requests and verification when OTP is disabled", async () => {
+      SETTINGS.OTP_PROVIDER = "disabled";
+      try {
+        await expect(service.requestOtp({ channel: "email", identifier: "a@b.com" })).rejects.toBeInstanceOf(ServiceUnavailableException);
+        await expect(service.verifyOtp({ challengeId: "c1", code: "123456" })).rejects.toBeInstanceOf(ServiceUnavailableException);
+        await expect(service.verifyEmailLink({ userId: "u1", sessionId: "s1" }, { challengeId: "c1", code: "123456" })).rejects.toBeInstanceOf(ServiceUnavailableException);
+        expect(query).not.toHaveBeenCalled();
+        expect(clientQuery).not.toHaveBeenCalled();
+      } finally { delete SETTINGS.OTP_PROVIDER; }
+    });
     it("rejects sign-in for an unknown identifier before creating a challenge", async () => {
       query.mockResolvedValueOnce(result([{ request_count: 1 }])).mockResolvedValue(result());
       await expect(service.requestOtp({ channel: "email", identifier: "missing@example.com", intent: "login", mode: "CUSTOMER" })).rejects.toMatchObject({ status: 404 });

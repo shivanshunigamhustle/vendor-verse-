@@ -8,8 +8,9 @@ export interface OtpDeliveryProvider {
 
 @Injectable()
 export class LocalTestOtpDeliveryProvider implements OtpDeliveryProvider {
-  constructor(config: ConfigService<AppEnvironmentConfig, true>) {
+  constructor(private readonly config: ConfigService<AppEnvironmentConfig, true>) {
     if (
+      config.get("OTP_PROVIDER", { infer: true }) !== "disabled" &&
       config.get("APP_ENV", { infer: true }) !== "local" &&
       config.get("APP_ENV", { infer: true }) !== "test"
     ) {
@@ -18,6 +19,9 @@ export class LocalTestOtpDeliveryProvider implements OtpDeliveryProvider {
   }
 
   async issue(): Promise<string> {
+    if (this.config.get("OTP_PROVIDER", { infer: true }) === "disabled") {
+      throw new Error("OTP delivery is disabled");
+    }
     return "123456";
   }
 }

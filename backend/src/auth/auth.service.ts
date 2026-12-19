@@ -114,7 +114,7 @@ export class AuthService {
         [userId, displayName],
       );
       const roles = await client.query<{ role_code: string }>("SELECT role_code FROM user_role_assignments WHERE user_id = $1 AND revoked_at IS NULL", [userId]);
-      if (!this.config.get("ALLOW_PRIVILEGED_OTP_SIGNIN", { infer: true }) && roles.rows.some((role) => ["SALES_AGENT", "SUPER_ADMIN"].includes(role.role_code))) {
+      if (!this.config.get("ALLOW_PRIVILEGED_OTP_SIGNIN", { infer: true }) && !this.config.get("ALLOW_PRIVILEGED_GOOGLE_SIGNIN", { infer: true }) && roles.rows.some((role) => ["SALES_AGENT", "SUPER_ADMIN"].includes(role.role_code))) {
         throw new ServiceUnavailableException("Privileged sign-in is blocked until MFA is implemented");
       }
       return this.createSession(client, userId);
@@ -124,6 +124,7 @@ export class AuthService {
   async requestOtp(
     request: OtpRequestDto,
   ): Promise<{ challengeId: string; expiresAt: string; devCode?: string }> {
+    this.requireOtpEnabled();
     const identifier = this.normalizeIdentifier(
       request.channel,
       request.identifier,
@@ -198,6 +199,7 @@ export class AuthService {
   }
 
   async requestEmailLink(user: AuthenticatedUser, email: string) {
+    this.requireOtpEnabled();
     const identifier = this.normalizeIdentifier("email", email);
     const existing = await this.database.query<{ user_id: string }>(
       `SELECT user_id FROM user_identifiers WHERE channel = 'email' AND normalized_value = $1`,
@@ -215,6 +217,7 @@ export class AuthService {
   }
 
   async verifyEmailLink(user: AuthenticatedUser, request: { challengeId: string; code: string }) {
+    this.requireOtpEnabled();
     const result = await this.database.transaction<"ok" | "invalid" | "locked">(async (client) => {
       const challenge = await client.query<ChallengeRow>(
         `SELECT id, user_id, channel, identifier_value, verifier_hash,
@@ -255,6 +258,7 @@ export class AuthService {
     challengeId: string;
     code: string;
   }): Promise<SessionCredentials> {
+    this.requireOtpEnabled();
     const result = await this.database.transaction<VerificationResult>(
       async (client) => {
         const challenge = await client.query<ChallengeRow>(
@@ -622,6 +626,12 @@ export class AuthService {
   ): string {
     const trimmed = identifier.trim();
     return channel === "email" ? trimmed.toLowerCase() : trimmed;
+  }
+
+  private requireOtpEnabled(): void {
+    if (this.config.get("OTP_PROVIDER", { infer: true }) === "disabled") {
+      throw new ServiceUnavailableException("OTP sign-in is unavailable");
+    }
   }
 
   private signValue(value: string, secret: string): string {
