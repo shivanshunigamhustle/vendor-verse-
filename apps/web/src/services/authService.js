@@ -630,9 +630,10 @@ export function createApiAuthService({ baseUrl, fetchImpl = (...args) => globalT
     return r.status === 200 ? { ok: true, cities: r.data.cities } : profileFail(r)
   }
 
-  async function listCategories({ countryCode, cityId } = {}) {
+  async function listCategories({ countryCode, cityId, industryId } = {}) {
     const q = new URLSearchParams({ countryCode })
     if (cityId) q.set('cityId', cityId)
+    if (industryId) q.set('industryId', industryId)
     const r = await call(`/taxonomy/categories?${q}`, { method: 'GET' })
     return r.status === 200 ? { ok: true, categories: r.data.items } : profileFail(r)
   }

@@ -928,7 +928,7 @@ export function VendorWorkspace({ children, variant = 'vendor', header }) {
                 else nav.go('v_listings')
               }}>
                 {customer ? <button type="button" className="vx-customer-search-icon" aria-label="Open search options" aria-expanded={customerSearchOpen} onClick={() => setCustomerSearchOpen((open) => !open)}><Search size={16} /></button> : <Search size={16} />}
-                <input name="q" placeholder={customer ? 'Search services, vendors, products…' : 'Search listings, quotes, messages…'} aria-label="Search" onFocus={() => customer && setCustomerSearchOpen(true)} />
+                <input name="q" placeholder={customer ? 'Search marketplace' : 'Search listings, quotes, messages…'} aria-label="Search" onFocus={() => customer && setCustomerSearchOpen(true)} />
                 <button type="submit" className="vx-search-submit" aria-label="Search"><ArrowRight size={14} /></button>
                 {customer && customerSearchOpen && <div className="vx-customer-search-menu"><span>Explore marketplace</span>{[['Services', 'services'], ['Vendors', 'vendors'], ['Products', 'products']].map(([label, mode]) => <button key={mode} type="button" onClick={() => { setCustomerSearchOpen(false); nav.go('c_explore', { mode }) }}>{label}<ArrowRight size={14} aria-hidden="true" /></button>)}</div>}
               </form>
@@ -1846,8 +1846,16 @@ export function VendorMore() {
     nav.reset('welcome')
   }
   const go = (route) => () => nav.go(route)
+  const nativeSections = [
+    { title:'Overview', items:[{ icon:LayoutDashboard, title:'Dashboard', subtitle:'Your business overview', onClick:go('v_dash') }, { icon:BarChart3, title:'Analytics', subtitle:'Business activity and metrics', onClick:go('v_perf') }, { icon:Star, title:'Reviews & ratings', subtitle:'Customer feedback', onClick:go('v_reviews') }, { icon:Package, title:'Subscription & plans', subtitle:'View your plan and available options', onClick:go('v_sub') }, { icon:MessageCircle, title:'Messages', subtitle:'Conversations with customers', onClick:go('messages') }] },
+    { title:'Work & orders', items:[{ icon:FileText, title:'Contracts', subtitle:'Agreements and milestones', onClick:() => nav.go('v_work', { tab:'contracts' }) }, { icon:Briefcase, title:'Work orders', subtitle:'Track work from accepted quotes', onClick:() => nav.go('v_work', { tab:'work' }) }, { icon:Package, title:'Purchase orders', subtitle:'Manage orders and shipments', onClick:go('v_orders') }, { icon:ClipboardList, title:'Quote requests', subtitle:'View requests and send quotes', onClick:() => nav.go('v_work', { tab:'rfqs' }) }, { icon:CalendarCheck, title:'Booking requests', subtitle:'Manage service bookings', onClick:() => nav.go('v_work', { tab:'bookings' }) }] },
+    { title:'Your business', items:[{ icon:Package, title:'My listings', subtitle:'Manage products and services', onClick:go('v_listings') }, { icon:Store, title:'Supplier shop', subtitle:'Browse suppliers and products', onClick:go('v_explore') }, { icon:CalendarClock, title:'Availability', subtitle:'Set hours and capacity', onClick:go('v_avail') }, { icon:MapPin, title:'Service areas', subtitle:'Choose where you work', onClick:go('v_areas') }, { icon:Store, title:'Business profile', subtitle:'Edit your business details', onClick:go('v_profile') }, { icon:BadgeCheck, title:'Vendor roles', subtitle:'Manage your business roles', onClick:go('v_roles') }, { icon:ShieldCheck, title:'Verification', subtitle:'Review your verification status', onClick:go('v_verify') }, { icon:Settings, title:'Account settings', subtitle:'Sessions and account requests', onClick:go('c_settings') }] },
+  ]
   const moreSections = [
     { title: 'Business', description: 'Manage your presence and day-to-day work', icon: Store, items: [
+      { icon: LayoutDashboard, title: 'Dashboard', subtitle: 'Your business overview', onClick: go('v_dash') },
+      { icon: Package, title: 'My listings', subtitle: 'Manage products and services', onClick: go('v_listings') },
+      { icon: FileText, title: 'Quote requests', subtitle: 'View requests and send quotes', onClick: go('v_work') },
       { icon: Store, title: 'Public profile & trust', subtitle: 'How customers see you', onClick: go('v_public') },
       { icon: MapPin, title: 'Service areas & availability', subtitle: 'Where and when you work', onClick: go('v_areas') },
       { icon: CalendarCheck, title: 'Booking requests', subtitle: 'Service bookings from customers', onClick: go('v_booking') },
@@ -1877,6 +1885,12 @@ export function VendorMore() {
   return (
     <VendorWorkspace>
     <Screen title="Account settings" headerless pad={false}>
+      <div className="vv-native-vendor-profile">
+        <h1>Profile</h1><div className="vv-native-vendor-profile-hero"><span>{(me.name || 'U').trim().charAt(0).toUpperCase()}</span><strong>{me.name || 'Your profile'}</strong><small>Vendor workspace</small></div>
+        <h2>Account details</h2><div className="vv-native-vendor-profile-group"><button type="button" onClick={async () => { const result = await authService.switchMode?.('CUSTOMER'); if (result && !result.ok) { toast(result.message, 'warn'); return }; setMe({ ...me, role:'customer', name:me.customerName || me.name, buyerMode:true }); nav.reset('c_profile') }}><span><UserRound size={20}/></span><div><strong>Switch to customer</strong><small>Browse and manage your purchases</small></div><ChevronRight size={18}/></button><button type="button" onClick={go('c_profile_edit')}><span><UserRound size={20}/></span><div><strong>Personal details</strong><small>Name, phone and email</small></div><ChevronRight size={18}/></button></div>
+        {nativeSections.map(section => <section key={section.title}><h2>{section.title}</h2><div className="vv-native-vendor-profile-group">{section.items.map(({icon:Icon,title,subtitle,onClick}) => <button type="button" key={title} onClick={onClick}><span><Icon size={20}/></span><div><strong>{title}</strong><small>{subtitle}</small></div><ChevronRight size={18}/></button>)}</div></section>)}
+        <button type="button" className="vv-native-vendor-profile-signout" onClick={async () => { if (authService.isRemote) await authService.endSession(); setMe({ role:'customer', loggedIn:false, guest:true, vendorId:'v-me', name:'Guest' }); nav.reset('c_home') }}><LogOut size={18}/> Sign out</button>
+      </div>
       <div className="vx-more">
         <div className="vv-admin-reference-heading">
           <div>

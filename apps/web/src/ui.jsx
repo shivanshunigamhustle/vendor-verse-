@@ -152,7 +152,7 @@ export function Screen({ title, subtitle, back = true, right, children, footer, 
     <div className="vv-screen-layout relative flex h-full flex-col bg-white">
       {!headerless && (
         <header className={cx('z-10 flex h-14 shrink-0 items-center gap-1 border-b bg-white/95 px-2 backdrop-blur transition-shadow duration-200', scrolled ? 'border-transparent shadow-[0_6px_16px_-8px_rgba(20,40,75,0.28)]' : 'border-ink-100', headerClass)}>
-          {back ? (
+          {(back || nav.depth > 1) ? (
             <IconBtn label={onBack ? 'Back to home' : 'Back'} data-home={onBack ? 'true' : undefined} onClick={onBack || nav.back}><ArrowLeft size={21} /></IconBtn>
           ) : <div className="w-2" />}
           <div className="min-w-0 flex-1">
@@ -162,6 +162,7 @@ export function Screen({ title, subtitle, back = true, right, children, footer, 
           <div className="flex items-center">{right}</div>
         </header>
       )}
+      {headerless && nav.depth > 1 && <div className="vv-screen-mobile-back"><IconBtn label="Back" onClick={nav.back}><ArrowLeft size={21} /></IconBtn></div>}
       <div onScroll={(e) => { const s = e.currentTarget.scrollTop > 4; if (s !== scrolled) setScrolled(s) }} className={cx('vv-screen-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-smooth no-scrollbar', bg, scrollClass)}>
         <div className={cx(pad && 'space-y-4 p-4')}>{children}</div>
       </div>

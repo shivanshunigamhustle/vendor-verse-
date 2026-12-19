@@ -9,7 +9,7 @@
  * always chosen by the user, and a missing value is labelled, never zero.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { CalendarDays, ClipboardList, FileSignature, FileText, Send } from 'lucide-react'
+import { CalendarDays, ClipboardList, FileSignature, FileText, Send, Package, Store, ArrowRight } from 'lucide-react'
 import { Badge, Banner, Button, Card, CategorySelect, Checkbox, Dialog, EmptyState, Input, KV, Screen, Section, Segmented, Select } from '../ui.jsx'
 import { useApp } from '../store.jsx'
 import { useNav } from '../nav.jsx'
@@ -62,7 +62,8 @@ const ACTIVITY_META = {
 
 function ActivityHub({ side, tab, setTab, counts, children, action }) {
   const meta = ACTIVITY_META[tab]
-  return <div className="vv-activity-page">
+  return <div className={`vv-activity-page${side === 'vendor' ? ' vv-vendor-native-work' : ''}`}>
+    {side === 'vendor' && <div className="vv-vendor-work-mobile"><h1>Work</h1><p>Manage requests and work in one place.</p><div role="tablist" aria-label="Work categories">{Object.entries(ACTIVITY_META).map(([id, item]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{item.label}</button>)}</div></div>}
     <div className="vv-activity-heading"><div><p className="vv-activity-eyebrow">{side === 'vendor' ? 'BUSINESS WORKSPACE' : 'YOUR ACCOUNT'}</p><h1>{side === 'vendor' ? 'Work' : 'Activity'}</h1><p>{side === 'vendor' ? 'Manage requests and work in one place.' : 'Keep track of your requests and ongoing work.'}</p></div>{action}</div>
     <div className="vv-activity-tabs" role="tablist" aria-label="Activity categories">{Object.entries(ACTIVITY_META).map(([id, item]) => { const Icon = item.icon; return <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}><span className="vv-activity-tab-icon"><Icon size={19} aria-hidden="true" /></span><span className="vv-activity-tab-copy"><small>{item.label}</small><b>{counts[id] ?? '?'}</b></span><span className="vv-activity-tab-arrow" aria-hidden="true">?</span></button> })}</div>
     <section className="vv-activity-panel" aria-label={meta.label}><div className="vv-activity-panel-heading"><div><h2>{meta.label}</h2><p>{meta[side]}</p></div><span>{counts[tab] == null ? 'Updating' : `${counts[tab]} ${counts[tab] === 1 ? 'record' : 'records'}`}</span></div>{children}</section>
@@ -86,19 +87,44 @@ export function RemoteActivity() {
   const rfqs = useLoad(() => authService.listMyRfqs(), [])
   const work = useLoad(() => authService.listMyWorkOrders(), [])
   const contracts = useLoad(() => authService.listMyContracts(), [])
+  const localBookings = useLoad(() => authService.listMyLocalBookings(), [])
+  const orders = useLoad(() => authService.listMyPurchaseOrders(), [])
+  const [mobileTab, setMobileTab] = useState(() => ({ rfqs:'rfqs', work:'work', contracts:'contracts' }[nav.params?.tab] || 'local'))
+  const [localDetail, setLocalDetail] = useState(null)
   const directoryRfqs = useMemo(() => (localRfqs || []).filter((r) => r.source === 'directory').map((r) => ({ id: r.id, kind: r.kind || 'service', state: r.status || 'submitted', quoteDeadlineAt: null, requirements: { title: r.title } })), [localRfqs])
   const allRfqs = useMemo(() => [...directoryRfqs, ...(rfqs.data?.rfqs || [])], [directoryRfqs, rfqs.data])
   const counts = { bookings: bookings.data?.bookings?.length, rfqs: rfqs.data ? allRfqs.length : undefined, work: work.data?.workOrders?.length, contracts: contracts.data?.contracts?.length }
-  return <Screen title="Activity" back={false} headerless pad={false} scrollClass="vv-activity-scroll"><ActivityHub side="customer" tab={tab} setTab={setTab} counts={counts} action={<Button size="sm" onClick={() => nav.go('c_rfq_new')}>New quote request</Button>}>
+  const mobileGroups = [{ label:'Bookings', items:[['local','Bookings'], ['bookings','Marketplace bookings']] }, { label:'Requests', items:[['rfqs','RFQs'], ['work','Work orders']] }, { label:'Orders', items:[['orders','Orders'], ['contracts','Contracts']] }]
+  const mobileGroup = mobileGroups.find(group => group.items.some(([id]) => id === mobileTab))
+  const mobileContent = {
+    local: { icon:CalendarDays, label:'bookings', resource:localBookings, items:localBookings.data?.bookings || [] },
+    bookings: { icon:Store, label:'marketplace bookings', resource:bookings, items:bookings.data?.bookings || [] },
+    rfqs: { icon:FileText, label:'RFQs', resource:rfqs, items:allRfqs },
+    work: { icon:ClipboardList, label:'work orders', resource:work, items:work.data?.workOrders || [] },
+    orders: { icon:Package, label:'orders', resource:orders, items:orders.data?.purchaseOrders || [] },
+    contracts: { icon:FileSignature, label:'contracts', resource:contracts, items:contracts.data?.contracts || [] },
+  }[mobileTab]
+  const MobileIcon = mobileContent.icon
+  return <Screen title="Activity" back={false} headerless pad={false} scrollClass="vv-activity-scroll"><div className="vv-native-activity">
+    <h1>Activity</h1>
+    <div className="vv-native-activity-groups" role="tablist" aria-label="Activity categories">{mobileGroups.map(group => <button key={group.label} type="button" role="tab" aria-selected={group === mobileGroup} onClick={() => { setMobileTab(group.items[0][0]); setLocalDetail(null) }}>{group.label}</button>)}</div>
+    <div className="vv-native-activity-segments" role="group" aria-label={`${mobileGroup.label} types`}>{mobileGroup.items.map(([id,label]) => <button key={id} type="button" aria-pressed={mobileTab === id} onClick={() => { setMobileTab(id); setLocalDetail(null) }}>{label}</button>)}</div>
+    {localDetail ? <div className="vv-native-activity-detail"><button type="button" onClick={() => setLocalDetail(null)}>‹ Back to bookings</button><h2>{localDetail.title || localDetail.listingTitle || 'Booking'}</h2><p>Status: {String(localDetail.state || localDetail.status || 'Not provided').replace(/_/g,' ')}</p><p>Reference: {localDetail.id}</p></div> : <>
+      {mobileContent.resource.loading && !mobileContent.resource.data && <Loading variant="rows" />}
+      {mobileContent.resource.error && <ErrorBox message={mobileContent.resource.error} onRetry={mobileContent.resource.reload} />}
+      {mobileContent.resource.data && !mobileContent.resource.error && (!mobileContent.items.length ? <div className="vv-native-activity-empty"><span><MobileIcon size={30}/></span><h2>No {mobileContent.label.toLowerCase()} yet</h2><p>Your {mobileContent.label.toLowerCase()} will appear here when you get started.</p><button type="button" onClick={() => nav.go('c_explore')}>Explore vendors <ArrowRight size={17}/></button></div> : <div className="vv-native-activity-rows">{mobileContent.items.map(item => <button type="button" key={item.id} onClick={() => mobileTab === 'local' ? setLocalDetail(item) : nav.go(({ bookings:'c_booking', rfqs:'c_rfq', work:'c_work_order', orders:'c_order', contracts:'c_contract' })[mobileTab], { id:item.id })}><strong>{item.requirements?.title || item.title || item.listingTitle || item.scope?.scope || `${mobileContent.label} · ${item.id.slice(0,8)}`}</strong><small>{String(item.state || item.status || '').replace(/_/g,' ')}</small><span>View details ›</span></button>)}</div>)}
+    </>}
+  </div><div className="vv-desktop-activity"><ActivityHub side="customer" tab={tab} setTab={setTab} counts={counts} action={<Button size="sm" onClick={() => nav.go('c_rfq_new')}>New quote request</Button>}>
     {tab === 'bookings' && <BookingRows state={bookings} detail="c_booking" empty="When you book a service it shows up here." />}
     {tab === 'rfqs' && <div className="vv-activity-list">{rfqs.loading && !rfqs.data && !directoryRfqs.length && <Loading variant="rows" />}{rfqs.error && <ErrorBox message={rfqs.error} onRetry={rfqs.reload} />}{(rfqs.data || directoryRfqs.length > 0) && (allRfqs.length ? <RfqRows rfqs={allRfqs} detail="c_rfq" /> : <ActivityEmpty icon={FileText} title="No quote requests yet" body="Ask vendors for quotes and compare their responses here." action="New quote request" onAction={() => nav.go('c_rfq_new')} />)}</div>}
     {tab === 'work' && <ActivityResource resource={work} items={work.data?.workOrders || []} empty={<ActivityEmpty icon={ClipboardList} title="No work orders yet" body="Work orders created from accepted quotes will appear here." />}><WorkOrderRows items={work.data?.workOrders || []} detail="c_work_order" /></ActivityResource>}
     {tab === 'contracts' && <ActivityResource resource={contracts} items={contracts.data?.contracts || []} empty={<ActivityEmpty icon={FileSignature} title="No contracts yet" body="Contracts you propose or accept will appear here." />}><ContractRows items={contracts.data?.contracts || []} detail="c_contract" /></ActivityResource>}
-  </ActivityHub></Screen>
+  </ActivityHub></div></Screen>
 }
 
 export function RemoteVendorWork() {
-  const [tab, setTab] = useState('bookings')
+  const nav = useNav()
+  const [tab, setTab] = useState(() => ACTIVITY_META[nav.params?.tab] ? nav.params.tab : 'bookings')
   const mine = useLoad(() => authService.listMyVendors(), [])
   const vendorId = mine.data?.vendors?.[0]?.id
   const rfqs = useLoad(() => vendorId ? authService.listVendorRfqs(vendorId) : Promise.resolve({ ok: true, rfqs: [] }), [vendorId])

@@ -174,8 +174,17 @@ export function RemoteMessages() {
   if (state.loading && !state.data && directoryThreads.length === 0) return <MessagesLoadingShell />
   if (state.error && directoryThreads.length === 0) return <Screen title="Messages" back={false} scrollClass="vv-customer-messages-scroll"><ErrorBox message={state.error} onRetry={state.reload} /></Screen>
   const firstId = remoteList[0]?.id || directoryThreads[0]?.id
-  if (!firstId) return <Screen title="Messages" back={false} scrollClass="vv-customer-messages-scroll"><EmptyState icon={MessageCircle} title="No conversations yet" body={me.role === 'vendor' ? 'Customer conversations will appear here.' : 'Open a vendor profile to start one.'} />{me.role !== 'vendor' && <div className="vv-conversation-empty-action"><Button icon={UserRoundPlus} onClick={() => nav.go('c_explore', { mode: 'vendors' })}>Start a conversation</Button></div>}</Screen>
-  return <RemoteChat params={{ id: firstId }} initialConversations={remoteList} />
+  return <><div className="vv-native-messages-wrap"><NativeMessagesList remoteList={remoteList} directoryThreads={directoryThreads} role={me.role} /></div><div className="vv-desktop-messages-wrap">{!firstId ? <Screen title="Messages" back={false} scrollClass="vv-customer-messages-scroll"><EmptyState icon={MessageCircle} title="No conversations yet" body={me.role === 'vendor' ? 'Customer conversations will appear here.' : 'Open a vendor profile to start one.'} />{me.role !== 'vendor' && <div className="vv-conversation-empty-action"><Button icon={UserRoundPlus} onClick={() => nav.go('c_explore', { mode: 'vendors' })}>Start a conversation</Button></div>}</Screen> : <RemoteChat params={{ id: firstId }} initialConversations={remoteList} />}</div></>
+}
+
+function NativeMessagesList({ remoteList, directoryThreads, role }) {
+  const nav = useNav()
+  const [query, setQuery] = useState('')
+  const conversations = [...remoteList.map(item => ({ ...item, displayName: item.viewerRole === 'vendor' ? item.customerName || 'Customer conversation' : item.vendorName || 'Vendor' })), ...directoryThreads.map(item => ({ ...item, displayName: item.name || 'Vendor' }))]
+  const filtered = conversations.filter(item => item.displayName.toLowerCase().includes(query.trim().toLowerCase()))
+  return <Screen title="Messages" back={false} headerless pad={false} scrollClass="vv-native-messages-scroll"><div className="vv-native-messages"><h1>Messages</h1><label className="vv-native-message-search"><Search size={18}/><input aria-label="Search conversations" placeholder="Search conversations" value={query} onChange={event => setQuery(event.target.value)} />{query && <button type="button" aria-label="Clear conversation search" onClick={() => setQuery('')}><X size={18}/></button>}</label>
+    {!conversations.length ? <div className="vv-native-message-empty"><span><MessageCircle size={29}/></span><h2>Start a conversation</h2><p>{role === 'vendor' ? 'Your conversations with customers will appear here.' : 'Your messages with vendors will appear here. Explore vendors and contact one to get started.'}</p>{role !== 'vendor' && <button type="button" onClick={() => nav.go('c_explore')}>Explore vendors</button>}</div> : <><h2 className="vv-native-message-section">Conversations</h2>{!filtered.length && <p className="vv-native-message-no-match">No conversations match your search.</p>}{filtered.map(item => <button type="button" key={item.id} className="vv-native-message-row" onClick={() => nav.go('chat', { id:item.id })}><span className="vv-native-message-avatar">{item.displayName.trim().charAt(0).toUpperCase()}</span><span className="vv-native-message-copy"><strong>{item.displayName}</strong><small>{item.lastMessageAt ? new Date(item.lastMessageAt).toLocaleString() : 'Start the conversation'}</small></span><ChevronRight size={18}/></button>)}</>}
+  </div></Screen>
 }
 
 function MessagesLoadingShell() {
