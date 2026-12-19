@@ -78,7 +78,14 @@ describe("validateEnvironment", () => {
   it("refuses fixed OTP outside local and test environments", () => {
     expect(() =>
       validateEnvironment({ ...validEnvironment, APP_ENV: "production" }),
-    ).toThrow("Authentication is disabled outside local/test");
+    ).toThrow("Production requires OTP_PROVIDER=disabled");
+  });
+
+  it("accepts production only with OTP disabled and a Google client", () => {
+    expect(validateEnvironment({ ...validEnvironment, APP_ENV: "production", NODE_ENV: "production", OTP_PROVIDER: "disabled", GOOGLE_CLIENT_ID: "client.apps.googleusercontent.com", ALLOW_PRIVILEGED_GOOGLE_SIGNIN: "true" })).toMatchObject({ APP_ENV: "production", OTP_PROVIDER: "disabled", ALLOW_PRIVILEGED_GOOGLE_SIGNIN: true });
+    expect(() => validateEnvironment({ ...validEnvironment, APP_ENV: "production", OTP_PROVIDER: "disabled" })).toThrow("GOOGLE_CLIENT_ID is required in production");
+    expect(() => validateEnvironment({ ...validEnvironment, APP_ENV: "production", OTP_PROVIDER: "disabled", GOOGLE_CLIENT_ID: "client", ALLOW_PRIVILEGED_OTP_SIGNIN: "true" })).toThrow("ALLOW_PRIVILEGED_OTP_SIGNIN is restricted");
+    expect(() => validateEnvironment({ ...validEnvironment, APP_ENV: "production", OTP_PROVIDER: "disabled", GOOGLE_CLIENT_ID: "client", FILE_STORAGE_PROVIDER: "local-test" })).toThrow("Local-test file storage is unavailable in production");
   });
 
   it("refuses production node mode even when local auth is selected", () => {
