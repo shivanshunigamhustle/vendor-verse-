@@ -132,8 +132,10 @@ async function invariants(client) {
   live === 0 ? passed++ : failures.push("seed activated a market");
   const cfg = (await q(`SELECT count(*)::int n FROM config_register_items WHERE status = 'open'`)).rows[0].n;
   cfg === 19 ? passed++ : failures.push(`expected 19 open CFG items, got ${cfg}`);
-  const cities = (await q(`SELECT count(*)::int n FROM cities`)).rows[0].n;
-  cities === 4 ? passed++ : failures.push(`expected 4 seeded cities, got ${cities}`);
+  const cities = (await q(`SELECT city.name, region.name AS region FROM cities AS city JOIN regions AS region ON region.id = city.region_id`)).rows;
+  cities.length === 1 && cities[0].name === "Jabalpur" && cities[0].region === "Madhya Pradesh"
+    ? passed++
+    : failures.push("expected Jabalpur, Madhya Pradesh as the only seeded city");
 
   // --- immutability --------------------------------------------------------
   await mustFail(client, "config version is immutable", `UPDATE category_config_versions SET name = 'x'`, [], "23000");

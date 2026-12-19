@@ -1,0 +1,325 @@
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [NestFactory] Starting Nest application...
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] ConfigHostModule dependencies initialized +29ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] ConfigModule dependencies initialized +2ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] DatabaseModule dependencies initialized +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] AppModule dependencies initialized +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] PlatformModule dependencies initialized +2ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] JwtModule dependencies initialized +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] GeoModule dependencies initialized +12ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] InvoicesModule dependencies initialized +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] DiscoverModule dependencies initialized +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] AuthModule dependencies initialized +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] AccountsModule dependencies initialized +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] AdminModule dependencies initialized +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] AgentsModule dependencies initialized +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] CasesModule dependencies initialized +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] RbacModule dependencies initialized +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] TaxonomyModule dependencies initialized +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] VendorsModule dependencies initialized +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] PaymentRecordsModule dependencies initialized +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] SponsoredModule dependencies initialized +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] SubscriptionsModule dependencies initialized +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] BookingsModule dependencies initialized +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] ContractsModule dependencies initialized +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] PurchaseOrdersModule dependencies initialized +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] FilesModule dependencies initialized +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] NotificationsModule dependencies initialized +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] VendorRolesModule dependencies initialized +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] SearchModule dependencies initialized +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] ListingsModule dependencies initialized +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] VerificationModule dependencies initialized +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] MessagesModule dependencies initialized +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] ReviewsModule dependencies initialized +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] RemoteBookingsModule dependencies initialized +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [InstanceLoader] RfqModule dependencies initialized +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] HealthController {/v1/health}: +105ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/health/live, GET} route +3ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/health/ready, GET} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] AuthController {/v1/auth}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/auth/google, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/auth/otp/request, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/auth/otp/verify, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/auth/admin/login, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/auth/email-link/request, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/auth/email-link/verify, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/auth/mfa/verify, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/auth/refresh, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/auth/logout, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] AccountsController {/v1/me}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/me, GET} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/me/mode, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] ProfileController {/v1/me}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/me/profile, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/me/profile, PATCH} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/me/locations, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/me/locations, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/me/locations/:locationId, PATCH} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/me/locations/:locationId, DELETE} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] SettingsController {/v1/me}: +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/me/sessions, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/me/sessions/:sessionId, DELETE} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/me/notification-preferences, GET} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/me/notification-preferences, PUT} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/me/data-requests, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/me/data-requests, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/me/data-requests/:requestId/cancel, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] AdminController {/v1/admin}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/dashboard, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/audit, GET} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/config, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/config/:code, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/config/:code, PATCH} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/settings, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/settings/:key, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/settings/:key, PUT} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] AgentsController {/v1/agent}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/agent/leads, GET} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/agent/follow-ups, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/agent/tasks, GET} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/agent/tasks/:taskId, PATCH} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/agent/leads, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/agent/leads/:leadId, GET} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/agent/leads/:leadId, PATCH} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/agent/leads/:leadId/activities, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/agent/performance, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] AdminAgentsController {/v1/admin/agents}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/agents/leads, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/agents/tasks, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] BookingsController {/v1}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/bookings, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/booking-series, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/me/bookings, GET} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendors/:vendorId/bookings, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/bookings/:bookingId, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/bookings/:bookingId/events, GET} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/bookings/:bookingId/actions, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/bookings/:bookingId/cancel, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/bookings/:bookingId/modifications, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/booking-modifications/:modificationId/decision, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/bookings/:bookingId/confirm-completion, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/bookings/:bookingId/report-completion, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/bookings/conflicts/resolve, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] CasesController {/v1}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/reports, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/me/reports, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/me/cases, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/cases/:caseId, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/cases/:caseId/appeals, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] AdminCasesController {/v1/admin}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/reports, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/reports/:reportId/case, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/cases, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/cases/:caseId, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/cases/:caseId, PATCH} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/appeals, GET} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/appeals/:appealId/decision, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] ContractsController {/v1}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/contracts, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/me/contracts, GET} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendors/:vendorId/contracts, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/contracts/:contractId, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/contracts/:contractId/versions, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/contracts/:contractId/accept, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/contracts/:contractId/decline, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/contracts/:contractId/milestones, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/milestones/:milestoneId/actions, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/contracts/:contractId/complete, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] PurchaseOrdersController {/v1}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/me/purchase-orders, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendors/:vendorId/purchase-orders, GET} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/purchase-orders/:orderId, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/purchase-orders/:orderId/actions, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/purchase-orders/:orderId/disputes, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/purchase-order-disputes/:disputeId/resolve, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] RbacController {/v1/admin}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/roles, GET} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/users/:userId/roles, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/users/:userId/roles, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/users/:userId/roles/:roleCode, DELETE} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] RfqController {/v1}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/rfqs, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/me/rfqs, GET} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendors/:vendorId/rfqs, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/rfqs/:rfqId, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/rfqs/:rfqId/open, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/rfqs/:rfqId/revisions, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/rfqs/:rfqId/extend-deadline, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/rfqs/:rfqId/quotes, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/rfqs/:rfqId/quotes, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/quotes/:quoteId/revisions, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/quotes/:quoteId/withdraw, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/rfqs/:rfqId/quotes/:quoteId/accept, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/rfqs/:rfqId/expire, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/rfqs/:rfqId/vendor-suggestions, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/me/work-orders, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendors/:vendorId/work-orders, GET} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/work-orders/:workOrderId, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/work-orders/:workOrderId/actions, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] FilesController {/v1/files}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/files, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/files/:fileId/complete, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/files/:fileId, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/files/:fileId/download-url, GET} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] GeoController {/v1/geo}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/geo/countries, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/geo/regions, GET} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/geo/cities, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/geo/localities, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/geo/pincodes/:pincode, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] WaitlistController {/v1}: +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/me/waitlist, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/geo/cities/:cityId/waitlist, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/geo/cities/:cityId/waitlist, DELETE} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] VendorInvoicesController {/v1/vendors/:vendorId/invoices}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendors/:vendorId/invoices, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendors/:vendorId/invoices/:invoiceId, GET} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] AdminInvoicesController {/v1/admin/invoices}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/invoices, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/invoices/:invoiceId, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] TaxonomyController {/v1/taxonomy}: +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/taxonomy/industries, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/taxonomy/categories, GET} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/taxonomy/categories/:categoryId, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] AdminTaxonomyController {/v1/admin/taxonomy}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/taxonomy/categories, GET} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/taxonomy/categories/:categoryId, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/taxonomy/categories, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/taxonomy/categories/:categoryId, PATCH} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/taxonomy/categories/:categoryId/lifecycle, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/taxonomy/categories/:categoryId/merge, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/taxonomy/industries/:industryId/category-order, PUT} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/taxonomy/categories/:categoryId/subcategories, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/taxonomy/subcategories/:subcategoryId, PATCH} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] CategorySuggestionsController {/v1/taxonomy/suggestions}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/taxonomy/suggestions/mine, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/taxonomy/suggestions, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] AdminCategorySuggestionsController {/v1/admin/taxonomy/suggestions}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/taxonomy/suggestions, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/taxonomy/suggestions/:suggestionId/decision, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] PublicVendorsController {/v1/vendors/:vendorId/public}: +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendors/:vendorId/public, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] VendorsController {/v1/vendors}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendors, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendors/mine, GET} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendors/:vendorId, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendors/:vendorId, PATCH} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] ServiceAreasController {/v1/vendors/:vendorId/service-areas}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendors/:vendorId/service-areas, GET} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendors/:vendorId/service-areas, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendors/:vendorId/service-areas/:areaId, DELETE} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] VendorRoleCatalogueController {/v1/vendor-roles}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendor-roles, GET} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] AdminVendorRoleDefinitionsController {/v1/admin/vendor-roles}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/vendor-roles, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/vendor-roles, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/vendor-roles/:code, PATCH} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] VendorRolesController {/v1/vendors/:vendorId/roles}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendors/:vendorId/roles, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendors/:vendorId/roles, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendors/:vendorId/roles/:roleCode, DELETE} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] AdminVendorRoleReviewController {/v1/admin/vendor-role-reviews}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/vendor-role-reviews, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/vendor-role-reviews/:vendorId/:roleCode/decision, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] ListingsController {/v1}: +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendors/:vendorId/listings, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendors/:vendorId/listings, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendors/:vendorId/publication-gates, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/listings/:listingId, GET} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/listings/:listingId, PATCH} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/listings/:listingId/submit, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/listings/:listingId/pause, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/listings/:listingId/resume, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/listings/:listingId/unpublish, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/listings/:listingId/media, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/listings/:listingId/media/:mediaId, DELETE} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/listings/:listingId/availability, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/listings/:listingId/availability, PUT} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/listings/:listingId/availability, DELETE} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/listings/:listingId/capacity, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/listings/:listingId/capacity, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/listings/:listingId/capacity/:windowId, DELETE} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] AdminListingReviewController {/v1/admin}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/listings, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/listings/:listingId/decision, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/listings/:listingId/media/:mediaId/decision, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/listings/:listingId/media/:mediaId/download-url, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/listing-duplicates, GET} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/listing-duplicates/:flagId/decision, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/vendor-profile-images, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/vendors/:vendorId/profile-images/decision, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/vendors/:vendorId/profile-images/:imageType/:fileId/download-url, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] MessagesController {/v1/conversations}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/conversations, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/conversations, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/conversations/:conversationId, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/conversations/:conversationId/messages, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/conversations/:conversationId/contact-consents, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/conversations/:conversationId/contact-consents, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/conversations/:conversationId/contact-consents/:scope, DELETE} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] NotificationsController {/v1/me/notifications}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/me/notifications, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/me/notifications/unread-count, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/me/notifications/read-all, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/me/notifications/:notificationId/read, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] PaymentRecordsController {/v1/payment-records}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/payment-records, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/payment-records, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] ReviewsController {/v1/reviews}: +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/reviews, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/reviews/mine, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/reviews/:reviewId/response, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] PublicVendorReviewsController {/v1/vendors/:vendorId/reviews}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendors/:vendorId/reviews, GET} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] VendorVerificationController {/v1/vendors/:vendorId}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendors/:vendorId/documents, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendors/:vendorId/documents, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendors/:vendorId/verifications, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendors/:vendorId/verifications, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] AdminVerificationController {/v1/admin}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/verifications, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/verifications/:verificationId/decision, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/verifications/:verificationId/evidence/:fileId/download-url, GET} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] DiscoverController {/v1/discover}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/discover/listings, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/discover/listings/:listingId, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] FavoritesController {/v1/me/favorites}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/me/favorites, GET} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/me/favorites/:vendorId, PUT} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/me/favorites/:vendorId, DELETE} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] RemoteBookingsController {/v1}: +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/remote-bookings, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/remote-bookings, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendors/:vendorId/remote-bookings, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/remote-bookings/:bookingId, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/remote-bookings/:bookingId/accept, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/remote-bookings/:bookingId/decline, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/remote-bookings/:bookingId/start, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/remote-bookings/:bookingId/complete, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/remote-bookings/:bookingId/confirm, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/remote-bookings/:bookingId/cancel, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/remote-bookings/:bookingId/modifications, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/remote-bookings/:bookingId/modifications/:modificationId/accept, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/remote-bookings/:bookingId/modifications/:modificationId/decline, POST} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/remote-bookings/:bookingId/modifications/:modificationId/withdraw, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] SearchController {/v1/search}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/search, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] VendorSponsoredController {/v1/vendors/:vendorId/sponsored-campaigns}: +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendors/:vendorId/sponsored-campaigns, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendors/:vendorId/sponsored-campaigns, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendors/:vendorId/sponsored-campaigns/:campaignId/status, PATCH} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] AdminSponsoredController {/v1/admin/sponsored-campaigns}: +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/sponsored-campaigns, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/sponsored-campaigns/:campaignId/status, PATCH} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] PlansController {/v1/plans}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/plans, GET} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/plans/:planId, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] VendorSubscriptionsController {/v1/vendors/:vendorId}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendors/:vendorId/subscription, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/vendors/:vendorId/lead-usage, GET} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RoutesResolver] AdminSubscriptionsController {/v1/admin}: +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/plans, GET} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/plans, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/plans/:planId/versions, POST} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/plans/:planId/status, PATCH} route +0ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [RouterExplorer] Mapped {/v1/admin/subscriptions, GET} route +1ms
+[Nest] 8540  - 19/12/2026, 1:58:28 pm     LOG [NestApplication] Nest application successfully started +3ms
