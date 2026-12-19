@@ -301,6 +301,7 @@
 .vv-market-auth-submit:hover { border-color:#2563eb; background:#2563eb; }
 .vv-market-auth-google { display:flex; width:100%; min-height:44px; align-items:center; justify-content:center; gap:10px; padding:0 14px; border:1px solid #cfe2ff; border-radius:999px; background:#fff; color:#0e1b2c; font-weight:500; }
 .vv-market-auth-google:hover { background:#eff6ff; }
+.vv-market-auth-google-container { display:flex; width:100%; justify-content:center; }
 .vv-market-auth-note { margin:-5px 0 0; color:#5b5f6b; font-size:12px; text-align:center; }
 .vv-market-auth-error { margin:-4px 0 0; color:#9b2c2c; font-size:12px; }
 .vv-market-auth-links { display:grid; gap:5px; justify-items:center; margin-top:3px; padding-top:12px; border-top:1px solid #cfe2ff; color:#5b5f6b; font-size:12px; text-align:center; }

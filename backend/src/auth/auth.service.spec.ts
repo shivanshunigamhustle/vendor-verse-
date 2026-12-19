@@ -22,6 +22,7 @@ const SETTINGS: Record<string, string | number | boolean> = {
   ACCESS_TOKEN_TTL_SECONDS: 900,
   REFRESH_TOKEN_TTL_SECONDS: 3600,
   JWT_ISSUER: "test",
+  GOOGLE_CLIENT_ID: "test-client.apps.googleusercontent.com",
 };
 
 const sign = (value: string, secret: string) =>
@@ -58,6 +59,37 @@ describe("AuthService", () => {
       { issue: async () => "123456" },
       new RateLimitService(database),
     );
+  });
+
+  describe("googleLogin", () => {
+    const googlePayload = { sub: "google-subject", email: "User@example.com", email_verified: true, name: "Google Name" };
+    function verify(payload: unknown = googlePayload) {
+      return jest.spyOn((service as any).google, "verifyIdToken").mockResolvedValue({ getPayload: () => payload });
+    }
+
+    it("rejects invalid and unverified Google credentials", async () => {
+      verify({ ...googlePayload, email_verified: false });
+      await expect(service.googleLogin("token", "register")).rejects.toMatchObject({ status: 401 });
+      expect(clientQuery).not.toHaveBeenCalled();
+    });
+
+    it("does not automatically link an existing email account", async () => {
+      const verifier = verify();
+      clientQuery.mockResolvedValueOnce(result()).mockResolvedValueOnce(result()).mockResolvedValueOnce(result([{ id: "existing" }]));
+      await expect(service.googleLogin("token", "register")).rejects.toMatchObject({ status: 409 });
+      expect(verifier).toHaveBeenCalledWith({ idToken: "token", audience: SETTINGS.GOOGLE_CLIENT_ID });
+      expect(clientQuery.mock.calls.some(([sql]) => String(sql).includes("INSERT INTO auth_sessions"))).toBe(false);
+    });
+
+    it("creates a session for an active linked identity", async () => {
+      verify();
+      clientQuery.mockResolvedValueOnce(result()).mockResolvedValueOnce(result([{ user_id: "user-1", account_status: "active" }])).mockResolvedValueOnce(result()).mockResolvedValueOnce(result([{ role_code: "CUSTOMER" }])).mockResolvedValueOnce(result());
+      await expect(service.googleLogin("token", "login")).resolves.toHaveProperty("accessToken", "jwt");
+      const profile = clientQuery.mock.calls.find(([sql]) => String(sql).includes("INSERT INTO customer_profiles"));
+      expect(profile?.[1]).toEqual(["user-1", "Google Name"]);
+      expect(profile?.[0]).toContain("COALESCE(customer_profiles.display_name");
+      expect(profile?.[0]).toContain("verified_at IS NOT NULL");
+    });
   });
 
   describe("requestOtp", () => {

@@ -1,6 +1,6 @@
-# Render Blueprint: both static sites build from the repository root to access packages/.
-# VITE_API_BASE_URL is read at BUILD time (Vite bakes it in) and .env.local is not committed, so it is set here for both
-# apps. It is a public URL, not a secret. Unset, an app silently runs on the in-memory mock.
+# Render Blueprint: the static site builds from the repository root to access packages/.
+# VITE_API_BASE_URL is read at BUILD time (Vite bakes it in) and .env.local is not committed, so it is set here for the web
+# app. It is a public URL, not a secret. Unset, an app silently runs on the in-memory mock.
 # The backend is not part of this Blueprint; its required variables are listed in backend/README.md.
 services:
   - type: web
@@ -15,11 +15,3 @@ services:
       - type: rewrite
         source: /*
         destination: /index.html
-  - type: web
-    runtime: static
-    name: vendorverse-mobile
-    envVars:
-      - key: VITE_API_BASE_URL
-        value: https://vendor-verse-backend-server.onrender.com/v1
-    buildCommand: npm ci --prefix apps/mobile && npm run build --prefix apps/mobile
-    staticPublishPath: apps/mobile/dist

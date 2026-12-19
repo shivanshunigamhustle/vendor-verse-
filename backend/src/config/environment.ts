@@ -1,6 +1,7 @@
 export type AppEnvironment = "local" | "test";
 
 export interface AppEnvironmentConfig {
+  GOOGLE_CLIENT_ID?: string;
   APP_ENV: AppEnvironment;
   DATABASE_URL: string;
   DATABASE_SSL: boolean;
@@ -143,6 +144,7 @@ export function validateEnvironment(
     : requiredList(environment, "FILE_ALLOWED_CONTENT_TYPES");
 
   return {
+    GOOGLE_CLIENT_ID: isBlank(environment.GOOGLE_CLIENT_ID) ? undefined : String(environment.GOOGLE_CLIENT_ID).trim(),
     APP_ENV: appEnvironment,
     DATABASE_URL: requiredString(environment, "DATABASE_URL"),
     DATABASE_SSL: requiredBoolean(environment, "DATABASE_SSL"),

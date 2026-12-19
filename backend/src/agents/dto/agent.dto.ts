@@ -1,5 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsBoolean, IsDateString, IsIn, IsObject, IsOptional, IsString, IsUUID, Length } from "class-validator";
+import { Type } from "class-transformer";
+import { IsBoolean, IsDateString, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Length, Min } from "class-validator";
+
+export class FollowUpsQueryDto {
+  @ApiPropertyOptional({ minimum: 0, default: 0 }) @IsOptional() @Type(() => Number) @IsInt() @Min(0)
+  offset?: number;
+}
 
 export class CreateAgentTaskDto {
   @ApiProperty() @IsUUID() leadId!: string;

@@ -40,7 +40,7 @@ export class NotificationsController {
   @ApiOperation({ summary: "Notification inbox, newest first (F-MSG-04)" })
   @ApiOkResponse({
     description:
-      "Notifications with their deep-link target (linkedResource). Page with `before`.",
+      "Notifications with their deep-link target (linkedResource). Page with `beforeId`.",
   })
   async list(
     @CurrentUser() user: AuthenticatedUser,
@@ -51,6 +51,7 @@ export class NotificationsController {
         unreadOnly: query.unreadOnly ?? false,
         limit: query.limit ?? INBOX_DEFAULT_LIMIT,
         before: query.before,
+        beforeId: query.beforeId,
       }),
     };
   }

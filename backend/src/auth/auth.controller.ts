@@ -26,11 +26,18 @@ import { MfaVerificationDto } from "./dto/mfa-verification.dto";
 import { OtpRequestDto } from "./dto/otp-request.dto";
 import { OtpVerificationDto } from "./dto/otp-verification.dto";
 import { RefreshDto } from "./dto/refresh.dto";
+import { GoogleLoginDto } from "./dto/google-login.dto";
 
 @Controller("auth")
 @ApiTags("Authentication")
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
+
+  @Post("google")
+  @HttpCode(HttpStatus.OK)
+  googleLogin(@Body() request: GoogleLoginDto) {
+    return this.auth.googleLogin(request.credential, request.intent);
+  }
 
   @Post("otp/request")
   @HttpCode(HttpStatus.ACCEPTED)

@@ -27,13 +27,46 @@ jobs:
       - run: npm test
       - run: npm run test:contracts
 
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: vendorverse
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: vendorverse_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vendorverse -d vendorverse_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: postgresql://vendorverse:ci-only-password@127.0.0.1:5432/vendorverse_ci
+      DATABASE_SSL: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: node scripts/verify-schema.cjs
+
   web:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        app: [web, mobile]
+        app: [web]
     defaults:
       run:
         working-directory: apps/${{ matrix.app }}
@@ -72,5 +105,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/contract/*.test.mjs tests/contract/native-*.test.cjs
+      - run: node --test tests/contract/*.test.mjs tests/contract/native-*.test.cjs tests/contract/deploy-check.test.cjs
       - run: python3 docs/tools/check_docs.py

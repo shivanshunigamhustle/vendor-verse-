@@ -34,9 +34,22 @@ describe("AgentsService", () => {
     const h = harness();
     h.query.mockResolvedValueOnce(rows([{ id: "activity", lead_id: "lead", activity_type: "call", follow_up_at: new Date("2026-12-15T10:00:00Z"), prospect_name: "Prospect", business_name: null }]));
     const result = await h.service.followUps(user);
-    expect(h.query.mock.calls[0][1]).toEqual(["agent"]);
+    expect(h.query.mock.calls[0][1]).toEqual(["agent", 0]);
     expect(h.query.mock.calls[0][0]).toContain("l.assigned_agent_user_id = $1 AND p.status = 'active'");
+    expect(h.query.mock.calls[0][0]).toContain("CASE WHEN a.follow_up_at >= CURRENT_TIMESTAMP THEN a.follow_up_at END ASC");
+    expect(h.query.mock.calls[0][0]).toContain("CASE WHEN a.follow_up_at < CURRENT_TIMESTAMP THEN a.follow_up_at END DESC");
     expect(result.items[0]).toMatchObject({ id: "activity", leadId: "lead", prospectName: "Prospect" });
+  });
+  it("returns a next page only when another follow-up exists", async () => {
+    const h = harness();
+    h.query.mockResolvedValueOnce(rows(Array.from({ length: 101 }, (_, id) => ({ id: String(id) }))));
+    const first = await h.service.followUps(user, 100);
+    expect(first.items).toHaveLength(100);
+    expect(first.nextOffset).toBe(200);
+    expect(h.query.mock.calls[0][1]).toEqual(["agent", 100]);
+    h.query.mockResolvedValueOnce(rows([{ id: "last" }]));
+    const last = await h.service.followUps(user, 200);
+    expect(last.nextOffset).toBeNull();
   });
   it("does not create a lead for an inactive profile", async () => {
     const h = harness();
