@@ -14,8 +14,6 @@ import { useApp } from '../store.jsx'
 import { useNav } from '../nav.jsx'
 import { authService } from '../services/authService.js'
 import { RemotePaymentRecords } from './remote-payment-records.jsx'
-import SearchPointControl from '../components/SearchPointControl.jsx'
-import { pointForLocation } from '../../../../packages/shared/search-point.js'
 import { openAuthDialog } from '../components/MarketplaceAuthDialog.jsx'
 import { openVendorDm } from './directQuote.js'
 import { SAMPLE_GROUPS, SAMPLE_LISTINGS } from '../data/exploreSamples.js'
@@ -441,10 +439,6 @@ export function RemoteExplore({ params = {}, supplierOnly = false }) {
   const [visibleVendorLimit, setVisibleVendorLimit] = useState(24)
   const searchSequence = useRef(0)
   const country = locale.country || 'IN'
-  const locationKey = JSON.stringify([country, locale.city || '', locale.pincode || ''])
-  const [savedPoint, setSavedPoint] = useState(null)
-  const point = pointForLocation(savedPoint, locationKey)
-  useEffect(() => { setSavedPoint(null) }, [locationKey])
   const type = mode === 'vendors' ? 'vendor' : mode === 'products' ? 'product' : mode === 'services' ? 'service' : 'all'
 
   const popularSubcategories = useMemo(() => {
@@ -499,9 +493,9 @@ export function RemoteExplore({ params = {}, supplierOnly = false }) {
   }, [directoryIndustry, country, cityId])
 
   const filters = useMemo(() => ({
-    countryCode: country, cityId, postalCode: locale.pincode || undefined, latitude: point?.latitude, longitude: point?.longitude, q: q.trim() || undefined, categoryId: categoryId === 'all' ? undefined : categoryId,
+    countryCode: country, cityId, postalCode: locale.pincode || undefined, q: q.trim() || undefined, categoryId: categoryId === 'all' ? undefined : categoryId,
     vendorRole: supplierOnly ? 'SUPPLIER' : undefined,
-  }), [country, cityId, locale.pincode, point?.latitude, point?.longitude, q, categoryId, supplierOnly])
+  }), [country, cityId, locale.pincode, q, categoryId, supplierOnly])
 
   const search = useCallback(async (cursor) => {
     const sequence = ++searchSequence.current
@@ -705,7 +699,6 @@ export function RemoteExplore({ params = {}, supplierOnly = false }) {
             )}
           </div>
         )}
-        <SearchPointControl key={locationKey} point={point} onChange={next => setSavedPoint(next ? { locationKey, point:next } : null)} />
         <UniversalPanel q={q} country={country} cityId={cityId} postalCode={locale.pincode || undefined} signedIn={Boolean(app.me?.loggedIn)} suppressLoading={isInitialLoading} onCategory={(category) => { setCategoryId(category.id); setCategoryName(category.name) }} />
         {!useSamples && state.error && <ErrorBox message={state.error} onRetry={() => search()} />}
 
