@@ -28,7 +28,7 @@ async function saveProfile(token, values) {
 export default function AuthModal({ visible, onClose, onSignedIn }) {
   const [mode, setMode] = useState('signup'), [role, setRole] = useState('customer'), [method, setMethod] = useState('phone')
   const [name, setName] = useState(''), [business, setBusiness] = useState(''), [email, setEmail] = useState(''), [phone, setPhone] = useState(''), [contact, setContact] = useState(''), [agree, setAgree] = useState(false)
-  const [stage, setStage] = useState('form'), [challenge, setChallenge] = useState(''), [code, setCode] = useState(''), [session, setSession] = useState(null), [error, setError] = useState(''), [busy, setBusy] = useState(false)
+  const [stage, setStage] = useState('form'), [challenge, setChallenge] = useState(''), [code, setCode] = useState(''), [devCode, setDevCode] = useState(''), [session, setSession] = useState(null), [error, setError] = useState(''), [busy, setBusy] = useState(false)
   const scrollRef = useRef(null), focusedInput = useRef(null), scrollOffset = useRef(0), focusTimer = useRef(null)
   const revealFocusedInput = () => {
     if (!focusedInput.current || !scrollRef.current) return
@@ -46,8 +46,8 @@ export default function AuthModal({ visible, onClose, onSignedIn }) {
     const subscription = Keyboard.addListener('keyboardDidShow', scheduleReveal)
     return () => { subscription.remove(); clearTimeout(focusTimer.current) }
   }, [])
-  const close = (completed = false) => { setStage('form'); setChallenge(''); setCode(''); setError(''); setSession(null); onClose(completed) }
-  const changeMode = next => { setMode(next); setStage('form'); setError(''); setCode('') }
+  const close = (completed = false) => { setStage('form'); setChallenge(''); setCode(''); setDevCode(''); setError(''); setSession(null); onClose(completed) }
+  const changeMode = next => { setMode(next); setStage('form'); setError(''); setCode(''); setDevCode('') }
   const run = async fn => { if (busy) return; setError(''); setBusy(true); try { await fn() } catch (e) { setError(e.message) } finally { setBusy(false) } }
   const start = () => run(async () => {
     const digits = (mode === 'signup' ? phone : contact).replace(/\D/g, '')
@@ -61,7 +61,7 @@ export default function AuthModal({ visible, onClose, onSignedIn }) {
     if (isEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.trim())) throw new Error('Enter a valid email address.')
     if (!isEmail && digits.length !== 10) throw new Error('Enter a valid 10-digit mobile number.')
     const result = await call('/auth/otp/request', { channel: isEmail ? 'email' : 'phone', identifier: isEmail ? contact.trim().toLowerCase() : '+91' + digits, intent: mode === 'signup' ? 'register' : 'login', mode: role === 'vendor' ? 'VENDOR' : 'CUSTOMER' })
-    setChallenge(result.challengeId); setCode(''); setStage('phone')
+    setChallenge(result.challengeId); setDevCode(result.devCode || ''); setCode(''); setStage('phone')
   })
   const finishSignIn = async credentials => {
     const requestedMode = role === 'vendor' ? 'VENDOR' : 'CUSTOMER'
@@ -113,6 +113,7 @@ export default function AuthModal({ visible, onClose, onSignedIn }) {
             <View style={s.security}><ShieldCheck size={16} color="#6d8ba2"/><Text style={s.securityText}>{mode === 'signup' ? "We'll verify your phone and email with separate codes." : "We'll send you a one-time verification code."}</Text></View>
             <View style={s.footer}><Text style={s.footerText}>{mode === 'signup' ? 'Already have an account? ' : 'New to VendorVerse? '}</Text><Pressable accessibilityRole="button" onPress={() => changeMode(mode === 'signup' ? 'signin' : 'signup')} hitSlop={8}><Text style={s.link}>{mode === 'signup' ? 'Sign in' : 'Create account'}</Text></Pressable></View>
           </> : <>
+            {!!devCode && stage !== 'mode' && <Text accessibilityRole="text" style={{borderRadius:10,backgroundColor:'#eaf3f8',padding:12,color:'#315f83',fontSize:13,fontWeight:'700',textAlign:'center'}}>Development code: {devCode}</Text>}
             {stage !== 'mode' && field('Verification code', code, setCode, '000000', { keyboardType:'number-pad', maxLength:6, autoComplete: 'one-time-code', textContentType: 'oneTimeCode' })}
             {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
             <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={verify} style={[s.primary, busy && s.disabled]}>{busy ? <ActivityIndicator color="#fff"/> : <Text style={s.primaryText}>{stage === 'mode' ? 'Try again' : 'Verify and continue'}</Text>}</Pressable>

@@ -12,9 +12,11 @@ export class LocalTestOtpDeliveryProvider implements OtpDeliveryProvider {
     if (
       config.get("OTP_PROVIDER", { infer: true }) !== "disabled" &&
       config.get("APP_ENV", { infer: true }) !== "local" &&
-      config.get("APP_ENV", { infer: true }) !== "test"
+      config.get("APP_ENV", { infer: true }) !== "test" &&
+      !(config.get("APP_ENV", { infer: true }) === "development" &&
+        config.get("ALLOW_INSECURE_DEV_OTP", { infer: true }))
     ) {
-      throw new Error("The fixed OTP provider is restricted to local/test");
+      throw new Error("The fixed OTP provider is restricted to local/test or explicitly enabled development");
     }
   }
 

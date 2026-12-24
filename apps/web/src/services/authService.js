@@ -260,6 +260,7 @@ export function createApiAuthService({ baseUrl, fetchImpl = (...args) => globalT
     if (r.status === 400) return fail(AUTH_ERRORS.INVALID_CONTACT)
     if (r.status === 404) return fail(mode === 'VENDOR' ? AUTH_ERRORS.WRONG_ACCOUNT_TYPE : AUTH_ERRORS.ACCOUNT_NOT_FOUND)
     if (r.status === 409) return fail(AUTH_ERRORS.ACCOUNT_EXISTS)
+    if (r.status === 503) return { ok: false, code: 'OTP_UNAVAILABLE', message: r.data?.message || r.data?.detail || 'Phone sign-in is unavailable. Enable the development OTP setting on the backend.' }
     return fail(r.status === 0 ? AUTH_ERRORS.NETWORK : AUTH_ERRORS.PROVIDER_ERROR)
   }
 

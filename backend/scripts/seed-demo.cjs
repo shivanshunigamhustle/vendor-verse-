@@ -1,4 +1,4 @@
-// DEMO DATA ONLY. Never run against production.
+// DEMO DATA ONLY. Never run against real production data.
 //
 // Seeds a small, realistic marketplace so the web and mobile apps have something
 // to search, book and send RFQs against: Jaipur goes live, three categories,
@@ -12,7 +12,8 @@
 //
 // Usage: node --env-file=.env scripts/seed-demo.cjs
 //   DATABASE_URL and DATABASE_SSL come from the environment. Refuses to run
-//   when NODE_ENV=production.
+//   when NODE_ENV=production unless the explicitly enabled development QA
+//   environment is selected.
 //
 // Sign in with any phone below using OTP 123456 (OTP_PROVIDER=local-test only).
 // Admin and Sales Agent sign-in additionally needs ALLOW_PRIVILEGED_OTP_SIGNIN=true in
@@ -165,7 +166,8 @@ const LISTINGS = [
 ];
 
 async function main() {
-  if (process.env.NODE_ENV === "production") throw new Error("Refusing to seed demo data in production");
+  const isDevelopmentQa = process.env.APP_ENV === "development" && process.env.ALLOW_INSECURE_DEV_OTP === "true";
+  if (process.env.NODE_ENV === "production" && !isDevelopmentQa) throw new Error("Refusing to seed demo data in production");
   const client = createPgClient();
   await client.connect();
   const q = (sql, params) => client.query(sql, params);
