@@ -12,7 +12,7 @@
  *    updated RFQs, and says so when there are more.
  */
 import { useCallback, useEffect, useState } from 'react'
-import { AlertTriangle, BarChart3, CalendarCheck, Check, ChevronRight, FileText, MessageCircle, Package, Plus, Send, ShieldCheck, Store, UserRound } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, BarChart3, CalendarCheck, Check, ChevronRight, FileText, MessageCircle, Package, Plus, Send, ShieldCheck, Store, UserRound } from 'lucide-react'
 import { Badge, Button, Card, EmptyState, Screen, Stat, StatusBadge, cx } from '../ui.jsx'
 import { Links } from './blocks.jsx'
 import { useApp } from '../store.jsx'
@@ -121,7 +121,13 @@ export function RemoteVendorDashboard() {
   const recentListings = listings.slice(0, 5)
   const statusForBadge = (state) => ({ approved: 'approved', pending_review: 'pending', changes_requested: 'info', draft: 'draft', paused: 'inactive', rejected: 'rejected', unpublished: 'inactive' }[state] || state)
 
-  return <VendorWorkspace><div className="vv-admin-reference-dashboard vv-vendor-reference-dashboard">
+  return <VendorWorkspace><div className="vv-native-vendor-dashboard">
+    <div className="vv-native-vendor-dashboard-heading"><button type="button" aria-label="Back to profile" onClick={() => nav.depth > 1 ? nav.back() : nav.reset('v_more')}><ArrowLeft size={20} /></button><h1>Dashboard</h1></div>
+    <div className="vv-native-vendor-intro"><h2>Business overview</h2><p>A snapshot of your marketplace activity.</p></div>
+    <div className="vv-native-vendor-metrics">{[{ label:'Listings', value:listings.length, icon:Package, route:'v_listings' }, { label:'Quote requests', value:rfqs.length, icon:FileText, route:'v_work' }, { label:'Booking requests', value:bookings.length, icon:CalendarCheck, route:'v_work' }].map(({ label, value, icon:Icon, route }) => <button key={label} type="button" onClick={() => nav.go(route)}><span><Icon size={20}/></span><strong>{value}</strong><small>{label}</small></button>)}</div>
+    <div className="vv-native-vendor-note"><strong>Your activity, in one place</strong><p>These totals reflect your current listings, quote requests and direct booking requests.</p></div>
+    <h2 className="vv-native-vendor-section">Your business</h2><div className="vv-native-vendor-links">{[{ label:'My listings', detail:'Manage products and services', icon:Package, route:'v_listings' }, { label:'Quote requests', detail:'View requests and send quotes', icon:FileText, route:'v_work' }, { label:'Business profile', detail:'Edit your business details', icon:Store, route:'v_profile' }, { label:'Messages', detail:'Your customer conversations', icon:MessageCircle, route:'messages' }].map(({ label, detail, icon:Icon, route }) => <button key={label} type="button" onClick={() => nav.go(route)}><span><Icon size={20}/></span><div><strong>{label}</strong><small>{detail}</small></div><ChevronRight size={18}/></button>)}</div>
+  </div><div className="vv-admin-reference-dashboard vv-vendor-reference-dashboard vv-vendor-desktop-dashboard">
     <div className="vv-admin-reference-heading">
       <div>
         <p>Workspace overview · {today} · {businessName}</p>

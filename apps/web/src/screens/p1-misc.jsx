@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Store, Factory, Wrench, Star, Trophy, ShieldCheck, FileText, Wallet, Target, Receipt, RefreshCw, Landmark, CreditCard, Globe, WifiOff, SearchX, ChevronRight, ArrowRight, CheckCircle2, HardHat, Package, Truck } from 'lucide-react'
+import { Store, Factory, Wrench, Star, Trophy, ShieldCheck, FileText, Wallet, Target, Receipt, RefreshCw, Landmark, CreditCard, Globe, WifiOff, SearchX, ChevronRight, ChevronDown, Check, ArrowRight, CheckCircle2, HardHat, Package, Truck } from 'lucide-react'
 import { Badge, Banner, Button, Card, Checkbox, Chips, EmptyState, Group, HBar, Input, ListRow, Section, Select, Stars, StatusBadge, Toggle, fmt, cx } from '../ui.jsx'
 import { useApp } from '../store.jsx'
 import { useNav } from '../nav.jsx'
@@ -22,6 +22,7 @@ export function RegisterType(props) {
 
 function NativeAlignedVendorSetup({ params = {} }) {
   const [country, setCountry] = useState('')
+  const [countryOpen, setCountryOpen] = useState(false)
   const [name, setName] = useState(params.biz || '')
   const [chosen, setChosen] = useState([])
   const [data, setData] = useState({ loading: true, countries: [], roles: [], error: '' })
@@ -49,7 +50,10 @@ function NativeAlignedVendorSetup({ params = {} }) {
       {!data.loading && !data.error && <>
         <section className="vv-vendor-type-panel">
           <div className="vv-vendor-type-panel-head"><h2>1. Registration country</h2><p>Choose the country where your business is registered.</p></div>
-          <label className="vv-native-vendor-field">Country<select value={country} disabled={locked || !data.countries.length} onChange={event => setCountry(event.target.value)}><option value="">Select country</option>{data.countries.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}</select></label>
+          <div className={cx('vv-vendor-country', country && 'is-selected', countryOpen && 'is-open')}>
+            <button type="button" className="vv-vendor-country-trigger" disabled={locked || !data.countries.length} aria-label={`Registration country, ${data.countries.find(item => item.code === country)?.name || 'select country'}`} aria-expanded={countryOpen} onClick={() => setCountryOpen(open => !open)}><span>{data.countries.find(item => item.code === country)?.name || 'Select country'}</span><ChevronDown size={19} /></button>
+            {countryOpen && <div className="vv-vendor-country-options" role="group" aria-label="Choose registration country">{data.countries.map(item => <button type="button" key={item.code} className={cx('vv-vendor-country-option', country === item.code && 'is-selected')} aria-pressed={country === item.code} onClick={() => { setCountry(item.code); setCountryOpen(false) }}><span>{item.name}</span>{country === item.code && <Check size={18} />}</button>)}</div>}
+          </div>
           {!data.countries.length && <p>No countries are available.</p>}
         </section>
         {country && <section className="vv-vendor-type-panel">

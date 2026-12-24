@@ -193,7 +193,9 @@ export class AuthService {
     );
     const response = { challengeId, expiresAt: expiresAt.toISOString() };
     return this.config.get("APP_ENV", { infer: true }) === "local" ||
-      this.config.get("APP_ENV", { infer: true }) === "test"
+      this.config.get("APP_ENV", { infer: true }) === "test" ||
+      (this.config.get("APP_ENV", { infer: true }) === "development" &&
+        this.config.get("ALLOW_INSECURE_DEV_OTP", { infer: true }))
       ? { ...response, devCode: code }
       : response;
   }

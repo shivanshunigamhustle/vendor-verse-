@@ -514,6 +514,30 @@ export function Profile() {
   }
   return (
     <Screen title={t('profile')} back={false} pad={false} headerClass="vv-profile-screen-header">
+      <div className="vv-native-profile">
+        <h1>Profile</h1>
+        <section className="vv-native-profile-hero">
+          <div className="vv-native-profile-avatar">{displayName.trim().charAt(0).toUpperCase()}</div>
+          <h2>{displayName}</h2><p>Customer account</p>
+        </section>
+        <h2 className="vv-native-profile-heading">Account details</h2>
+        {me.hasVendorAccount && <div className="vv-native-profile-group"><ProfileOption icon={Store} title="Switch to vendor" detail="Manage your business and requests" onClick={switchToVendor} /></div>}
+        <div className="vv-native-profile-group"><ProfileOption icon={UserRound} title="Personal details" detail="Name, phone and email" onClick={() => nav.go('c_profile_edit')} /></div>
+        <h2 className="vv-native-profile-heading">Your activity</h2>
+        <div className="vv-native-profile-group">
+          <ProfileOption icon={Package} title="Purchase orders" detail="Orders you placed" onClick={() => nav.go('c_orders')} />
+          <ProfileOption icon={Heart} title="Saved & compare" detail="Saved vendors and comparisons" onClick={() => nav.go('c_saved')} />
+          <ProfileOption icon={Bell} title="Notifications" detail="Your notification preferences" onClick={() => nav.go('c_notif_prefs')} />
+        </div>
+        <h2 className="vv-native-profile-heading">Support & account</h2>
+        <div className="vv-native-profile-group">
+          <ProfileOption icon={Star} title="Reviews" detail="Reviews for completed transactions" onClick={() => nav.go('c_reviews')} />
+          <ProfileOption icon={ShieldCheck} title="Cases" detail="Support cases and reports" onClick={() => nav.go('c_cases')} />
+          <ProfileOption icon={Settings} title="Account settings" detail="Sessions and account requests" onClick={() => nav.go('c_settings')} />
+        </div>
+        {!me.hasVendorAccount && <><h2 className="vv-native-profile-heading">Selling on VendorVerse</h2><div className="vv-native-profile-group"><ProfileOption icon={Store} title="Become a vendor" detail="Create a business profile" onClick={() => nav.go('v_register_type')} /></div></>}
+        <button className="vv-native-profile-signout" type="button" onClick={logout}><LogOut size={18} /> Sign out</button>
+      </div>
       <div className="vv-profile-page">
         <section className="vv-profile-hero">
           <div className="vv-profile-identity">
@@ -589,7 +613,7 @@ export function Profile() {
               <h2>Ready to sell?</h2>
               <p>Create your vendor profile and start offering products or services.</p>
             </div>
-            <Button size="sm" onClick={() => nav.go('v_register')}>Become a vendor</Button>
+            <Button size="sm" onClick={() => nav.go('v_register_type')}>Become a vendor</Button>
           </section>
         )}
 
@@ -603,6 +627,10 @@ export function Profile() {
       </div>
     </Screen>
   )
+}
+
+function ProfileOption({ icon: Icon, title, detail, onClick }) {
+  return <button type="button" className="vv-native-profile-option" onClick={onClick}><span className="vv-native-profile-icon"><Icon size={20} /></span><span className="vv-native-profile-copy"><strong>{title}</strong><small>{detail}</small></span><ChevronRight size={18} /></button>
 }
 
 const fmtPhone = (p) => (/^\+91\d{10}$/.test(p || '') ? `+91 ${p.slice(3, 8)} ${p.slice(8)}` : p || '')
@@ -657,6 +685,20 @@ export function ProfileEdit({ params = {} }) {
   }
   return (
     <Screen title="Edit profile" pad={false} headerClass="vv-profile-screen-header" footer={<div className="vv-profile-edit-save"><Button size="lg" disabled={loading || saving} onClick={save}>{saving ? 'Saving…' : 'Save changes'}</Button></div>}>
+      <div className="vv-native-profile-edit">
+        <button className="vv-native-profile-edit-back" type="button" onClick={() => nav.back()}>‹ <span>Back to profile</span></button>
+        <h1>Edit personal details</h1>
+        <p>Update your name and contact details.</p>
+        <section className="vv-native-profile-edit-card">
+          <ProfilePicturePicker name={f.name} />
+          {errs.form && <p role="alert" className="vv-profile-edit-error">{errs.form}</p>}
+          <Input label="Full name" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} error={errs.name} />
+          <Input label="Mobile number" value={phone} readOnly hint="Verified · contact support to change" />
+          <Input label="Email" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} error={errs.email} hint={remote && f.email ? (emailOk ? 'Verified' : 'Not verified yet — email verification is coming soon') : undefined} />
+          <Select label="City" value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} options={['Jaipur', 'Delhi NCR', 'Ajmer', 'Sikar']} />
+          <Input label="Default address" textarea rows={2} value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} />
+        </section>
+      </div>
       <div className="vv-profile-edit-page">
         <section className="vv-profile-edit-intro">
           <div className="relative"><Avatar name={f.name || 'A'} size={40} /><span className="absolute -bottom-1 -right-1 grid size-6 place-items-center rounded-full bg-brand-600 text-white ring-2 ring-[#faf8f3]"><ImagePlus size={12} /></span></div>

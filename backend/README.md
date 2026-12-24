@@ -156,9 +156,10 @@ The backend refuses to start if any of these is missing, so a failed deploy usua
 
 | Variable | Value on Render |
 |---|---|
-| `APP_ENV` | `production` for Google-only production mode |
-| `NODE_ENV` | `production` for production; `local-test` OTP is restricted to local/test |
-| `OTP_PROVIDER` | `disabled` in production; `local-test` only for local/test |
+| `APP_ENV` | `production` for Google-only production mode; `development` is an explicit hosted QA mode |
+| `NODE_ENV` | `production`; hosted QA may also use it when `APP_ENV=development` and `ALLOW_INSECURE_DEV_OTP=true` |
+| `OTP_PROVIDER` | `disabled` in production; `local-test` for local/test, or hosted QA only with `APP_ENV=development` and `ALLOW_INSECURE_DEV_OTP=true` |
+| `ALLOW_INSECURE_DEV_OTP` | Optional, defaults false. Set true only with `APP_ENV=development` to allow fixed OTP `123456` on a hosted QA backend. |
 | `GOOGLE_CLIENT_ID` | Production Google web client ID |
 | `ALLOW_PRIVILEGED_GOOGLE_SIGNIN` | `true` to allow linked admin and agent accounts without MFA; otherwise `false` |
 | `DATABASE_URL`, `DATABASE_SSL` | the Render Postgres URL; `DATABASE_SSL=true` |
@@ -281,3 +282,4 @@ Set `GOOGLE_CLIENT_ID` in the backend environment and set `VITE_GOOGLE_CLIENT_ID
 
 Google-only production configuration: set `APP_ENV=production`, `OTP_PROVIDER=disabled`, `GOOGLE_CLIENT_ID` to the production web client ID, and `ALLOW_PRIVILEGED_GOOGLE_SIGNIN=true` if linked admin and agent accounts should sign in without MFA. Leave `ALLOW_PRIVILEGED_OTP_SIGNIN` false and `FILE_STORAGE_PROVIDER` unset. Set `VITE_GOOGLE_ONLY_SIGNIN=true` on the web build and use the same Google client ID there. Production OTP request, verification, and email linking are unavailable, including previously issued OTP challenges. Users without a linked Google identity cannot use Google sign-in; a secure account-linking or recovery flow is not implemented. The native app does not yet support Google sign-in. Apply migrations before deploying and configure production database, CORS origins, HTTPS and secrets separately.
 
+Hosted development QA (for example, a separate Render development service): set `APP_ENV=development`, `OTP_PROVIDER=local-test`, `ALLOW_INSECURE_DEV_OTP=true`, and `ALLOW_PRIVILEGED_OTP_SIGNIN=true`. The backend then accepts `123456` for phone/email challenges and includes it in the response so both clients can display it. This is intentionally insecure: anyone who can reach that service can sign in to seeded demo accounts, and privileged roles skip MFA. Keep it separate from real accounts and production data. Run `node scripts/seed-demo.cjs` in that service's shell to create the demo accounts before signing in; the script permits this only when both development QA settings are active.

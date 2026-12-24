@@ -5962,6 +5962,19 @@ html[data-theme] .vv-vendor-workspace.vx-shell :is(.vx-side, .vx-top, .vx-panel,
 .vx-dashboard-language select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .vx-dashboard-language:focus-within { outline: 2px solid #2563eb; outline-offset: 2px; }
 .vv-customer-workspace-shell .vx-search .vx-customer-search-icon svg { color: #2563eb; }
+
+/* Mobile customer header */
+@media (max-width: 767px) {
+  .vv-customer-route.vv-vendor-workspace-route.vv-vendor-workspace-route .vv-vendor-workspace.vx-shell .vx-top { background:#fff; border-bottom:1px solid #e5eef4; }
+  .vv-customer-route.vv-vendor-workspace-route.vv-vendor-workspace-route .vv-vendor-workspace.vx-shell .vx-search { min-width:0; max-width:190px; height:42px !important; border:1px solid #dce8ef !important; border-radius:13px !important; background:#f3f8fa !important; box-shadow:none; }
+  .vv-customer-route.vv-vendor-workspace-route.vv-vendor-workspace-route .vv-vendor-workspace.vx-shell .vx-search:focus-within { border-color:#8ab3cc !important; box-shadow:0 0 0 3px rgba(49,95,131,.1) !important; }
+  .vv-customer-route.vv-vendor-workspace-route.vv-vendor-workspace-route .vv-vendor-workspace.vx-shell .vx-search .vx-customer-search-icon svg { color:#718b9b; }
+  .vv-customer-route.vv-vendor-workspace-route.vv-vendor-workspace-route .vv-vendor-workspace.vx-shell .vx-search-submit { background:#315f83; border-radius:9px; }
+  .vv-customer-route.vv-vendor-workspace-route.vv-vendor-workspace-route .vv-vendor-workspace.vx-shell .vx-search-submit:hover { background:#244d6d; }
+  .vv-customer-route.vv-vendor-workspace-route.vv-vendor-workspace-route .vv-vendor-workspace.vx-shell .vx-locale { border-color:#dce8ef; border-radius:12px; background:#eaf3f8; color:#1d3a59; }
+  .vv-customer-route.vv-vendor-workspace-route.vv-vendor-workspace-route .vv-vendor-workspace.vx-shell .vx-locale svg { color:#315f83; }
+  .vv-customer-route.vv-vendor-workspace-route.vv-vendor-workspace-route .vv-vendor-workspace.vx-shell .vx-vendor-notification { border-color:#dce8ef; border-radius:12px; background:#f7fafb; color:#315f83; }
+}
 .vv-customer-reference-dashboard .vv-cdash-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 20px 20px; }
 .vv-customer-reference-dashboard .vv-admin-reference-panel-head { border-bottom: 0; }
 @media (max-width: 767px) {

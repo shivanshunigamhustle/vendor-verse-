@@ -13,7 +13,7 @@
  */
 import { useCallback, useMemo, useRef, useState } from 'react'
 import './listing-editor.css'
-import { CalendarClock, Package, Plus } from 'lucide-react'
+import { CalendarClock, ChevronDown, ChevronUp, Package, Plus } from 'lucide-react'
 import { Badge, Banner, Button, Card, Dialog, EmptyState, Input, KV, Screen, Section, Segmented, Select, Toggle } from '../ui.jsx'
 import { useApp } from '../store.jsx'
 import { useNav } from '../nav.jsx'
@@ -53,6 +53,7 @@ export function RemoteVendorListings() {
   const mine = useMyVendor()
   const vendorId = mine.vendor?.id
   const [tab, setTab] = useState('all')
+  const [expanded, setExpanded] = useState(null)
   const listings = useLoad(() => (vendorId ? authService.listVendorListings(vendorId) : Promise.resolve({ ok: true, listings: [] })), [vendorId])
   const add = <Button size="sm" icon={Plus} className="mr-2" onClick={() => nav.go('v_listing_edit')}>Add</Button>
   if (mine.loading) return <Screen title="My listings" back={false}><Loading /></Screen>
@@ -67,6 +68,16 @@ export function RemoteVendorListings() {
   const shown = all.filter((l) => tab === 'all' || groups[tab](l))
   return (
     <Screen title="My listings" subtitle="Manage your products and services" back={false} scrollClass="vv-account-clean" right={add}>
+      <div className="vv-native-listings">
+        <div className="vv-native-listings-business"><span>YOUR BUSINESS</span><h1>{mine.vendor.tradingName || mine.vendor.legalName || 'Your business'}</h1><p>Create and manage your products and services.</p></div>
+        <button type="button" className="vv-native-listings-create" onClick={() => nav.go('v_listing_edit')}><Plus size={19}/> Create listing</button>
+        <div className="vv-native-listings-heading"><h2>Your listings</h2><span>{all.length}</span></div>
+        {listings.loading && !listings.data && <Loading />}
+        {listings.error && <ErrorBox message={listings.error} onRetry={listings.reload} />}
+        {listings.data && !all.length && <div className="vv-native-listings-empty"><span><Package size={24}/></span><h2>No listings yet</h2><p>Create your first listing to showcase what your business offers. It will start as a draft.</p></div>}
+        {!!all.length && <div className="vv-native-listings-list">{all.map(item => <div className="vv-native-listings-item" key={item.id}><button type="button" className="vv-native-listings-row" aria-expanded={expanded === item.id} onClick={() => setExpanded(expanded === item.id ? null : item.id)}><span className="vv-native-listings-icon"><Package size={19}/></span><span className="vv-native-listings-copy"><strong>{item.title}</strong><small>{item.listingType === 'product' ? 'Product' : 'Service'} · {String(item.contentState || 'draft').replace(/_/g,' ')}</small></span>{expanded === item.id ? <ChevronUp size={19}/> : <ChevronDown size={19}/>}</button>{expanded === item.id && <div className="vv-native-listings-actions"><button type="button" onClick={() => nav.go('v_listing_edit', { id:item.id })}>Manage listing</button></div>}</div>)}</div>}
+      </div>
+      <div className="vv-desktop-listings">
       <div className="vv-account-intro"><div><span>YOUR CATALOGUE</span><h2>Everything you offer, in one place</h2><p>Keep your listings up to date and follow their review status.</p></div><strong>{all.length}<small>total listings</small></strong></div>
       <Segmented value={tab} onChange={setTab} options={[{ id: 'all', label: 'All', count: all.length }, { id: 'live', label: 'Approved', count: all.filter(groups.live).length }, { id: 'review', label: 'Review', count: all.filter(groups.review).length }, { id: 'other', label: 'Other', count: all.filter(groups.other).length }]} />
       <p className="text-xs text-ink-500">Approval is one of the publication checks. Open a listing's checklist to see its status.</p>
@@ -82,6 +93,7 @@ export function RemoteVendorListings() {
             </div>
           </Card>
         ))}
+      </div>
       </div>
     </Screen>
   )

@@ -7,14 +7,13 @@
  * is labelled, never shown as zero (F-DSC-05).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, Briefcase, CalendarClock, CheckCircle2, ChevronRight, GitCompare, Heart, MapPin, MessageCircle, Search, Share2, ShieldCheck, Star, Zap } from 'lucide-react'
+import { ArrowLeft, Briefcase, CalendarClock, CheckCircle2, ChevronRight, GitCompare, Heart, MapPin, MessageCircle, Search, Share2, ShieldCheck, Star, Zap, LayoutGrid, List, Wrench, HardHat, Laptop, Truck, Sprout, HeartPulse, UtensilsCrossed, Factory, Store, PartyPopper } from 'lucide-react'
+import INDUSTRY_DIRECTORY from '../../../native/industry-directory.json'
 import { Avatar, Badge, Banner, Button, Card, Chips, EmptyState, Input, KV, ListRow, Screen, Section, Segmented, cx } from '../ui.jsx'
 import { useApp } from '../store.jsx'
 import { useNav } from '../nav.jsx'
 import { authService } from '../services/authService.js'
 import { RemotePaymentRecords } from './remote-payment-records.jsx'
-import SearchPointControl from '../components/SearchPointControl.jsx'
-import { pointForLocation } from '../../../../packages/shared/search-point.js'
 import { openAuthDialog } from '../components/MarketplaceAuthDialog.jsx'
 import { openVendorDm } from './directQuote.js'
 import { SAMPLE_GROUPS, SAMPLE_LISTINGS } from '../data/exploreSamples.js'
@@ -405,11 +404,32 @@ const EXPLORE_MODES = [
   { id: 'services', label: 'Services' },
 ]
 
+const DIRECTORY_LIVE_NAMES = { 'Home & household services':'Home and household', 'Construction & infrastructure':'Construction', 'Events & entertainment':'Events', 'Professional & business services':'Professional', 'IT, software & digital':'IT and digital', 'Wholesale, suppliers & distribution':'Wholesale and distribution', 'Logistics, freight & shipping':'Logistics', 'Automotive & mobility':'Automotive', 'Healthcare, education & wellness':'Health/education/wellness', 'Agriculture, energy & environment':'Agriculture/energy/environment' }
+function directoryIcon(name) {
+  const value = name.toLowerCase()
+  if (/home|household/.test(value)) return Wrench
+  if (/construction|infrastructure/.test(value)) return HardHat
+  if (/event|entertainment/.test(value)) return PartyPopper
+  if (/software|digital|it,/.test(value)) return Laptop
+  if (/logistic|freight|shipping/.test(value)) return Truck
+  if (/agri|environment/.test(value)) return Sprout
+  if (/health|wellness/.test(value)) return HeartPulse
+  if (/food|beverage/.test(value)) return UtensilsCrossed
+  if (/manufactur|industrial/.test(value)) return Factory
+  if (/wholesale|supplier|distribution/.test(value)) return Store
+  if (/security|safety/.test(value)) return ShieldCheck
+  return Briefcase
+}
+
 export function RemoteExplore({ params = {}, supplierOnly = false }) {
   const nav = useNav()
   const app = useApp()
   const locale = app.locale ?? app.loc ?? {} // web keeps the place in `locale`, mobile in `loc`
   const [q, setQ] = useState(params.q || '')
+  const [directoryOpen, setDirectoryOpen] = useState(!supplierOnly && !params.q && !params.group && !params.categoryId && !params.mode)
+  const [directoryIndustry, setDirectoryIndustry] = useState(null)
+  const [directoryView, setDirectoryView] = useState('grid')
+  const [directoryData, setDirectoryData] = useState({ loading: false, categories: [], error: '' })
   const [group, setGroup] = useState(params.group || '') // top-level category picked in the marketplace header
   const [categoryId, setCategoryId] = useState(params.categoryId || 'all')
   const [categoryName, setCategoryName] = useState(params.categoryName || '')
@@ -419,10 +439,6 @@ export function RemoteExplore({ params = {}, supplierOnly = false }) {
   const [visibleVendorLimit, setVisibleVendorLimit] = useState(24)
   const searchSequence = useRef(0)
   const country = locale.country || 'IN'
-  const locationKey = JSON.stringify([country, locale.city || '', locale.pincode || ''])
-  const [savedPoint, setSavedPoint] = useState(null)
-  const point = pointForLocation(savedPoint, locationKey)
-  useEffect(() => { setSavedPoint(null) }, [locationKey])
   const type = mode === 'vendors' ? 'vendor' : mode === 'products' ? 'product' : mode === 'services' ? 'service' : 'all'
 
   const popularSubcategories = useMemo(() => {
@@ -437,6 +453,8 @@ export function RemoteExplore({ params = {}, supplierOnly = false }) {
 
   // Picking another header category while this screen is open starts a fresh browse of it.
   useEffect(() => {
+    setDirectoryOpen(!supplierOnly && !params.q && !params.group && !params.categoryId && !params.mode)
+    setDirectoryIndustry(null)
     const nextGroup = params.group || ''
     const nextQ = params.q || ''
     const subs = nextGroup
@@ -457,11 +475,27 @@ export function RemoteExplore({ params = {}, supplierOnly = false }) {
   // Resolve the saved city name to a geography id once.
   const cities = useLoad(() => authService.listCities(country), [country])
   const cityId = useMemo(() => cities.data?.cities?.find((c) => c.name.trim().toLowerCase() === String(locale.city || '').trim().toLowerCase())?.id, [cities.data, locale.city])
+  useEffect(() => {
+    if (!directoryIndustry) return undefined
+    let active = true
+    setDirectoryData({ loading:true, categories:[], error:'' })
+    ;(async () => {
+      const industries = await authService.listIndustries({ countryCode:country, cityId })
+      if (!active) return
+      if (!industries.ok) { setDirectoryData({ loading:false, categories:[], error:industries.message || 'Could not load categories.' }); return }
+      const liveName = DIRECTORY_LIVE_NAMES[directoryIndustry.name] || directoryIndustry.name
+      const industry = industries.industries.find(item => item.name.toLowerCase() === liveName.toLowerCase())
+      if (!industry) { setDirectoryData({ loading:false, categories:[], error:'' }); return }
+      const result = await authService.listCategories({ countryCode:country, cityId, industryId:industry.industryId })
+      if (active) setDirectoryData({ loading:false, categories:result.ok ? result.categories : [], error:result.ok ? '' : result.message || 'Could not load categories.' })
+    })().catch(() => { if (active) setDirectoryData({ loading:false, categories:[], error:'Could not load categories.' }) })
+    return () => { active = false }
+  }, [directoryIndustry, country, cityId])
 
   const filters = useMemo(() => ({
-    countryCode: country, cityId, postalCode: locale.pincode || undefined, latitude: point?.latitude, longitude: point?.longitude, q: q.trim() || undefined, categoryId: categoryId === 'all' ? undefined : categoryId,
+    countryCode: country, cityId, postalCode: locale.pincode || undefined, q: q.trim() || undefined, categoryId: categoryId === 'all' ? undefined : categoryId,
     vendorRole: supplierOnly ? 'SUPPLIER' : undefined,
-  }), [country, cityId, locale.pincode, point?.latitude, point?.longitude, q, categoryId, supplierOnly])
+  }), [country, cityId, locale.pincode, q, categoryId, supplierOnly])
 
   const search = useCallback(async (cursor) => {
     const sequence = ++searchSequence.current
@@ -579,7 +613,13 @@ export function RemoteExplore({ params = {}, supplierOnly = false }) {
 
   return (
     <Screen title="Explore" back={false} pad={false} headerless scrollClass="vv-remote-explore-scroll">
-      <div className={cx('vv-remote-explore mx-auto space-y-5 pb-6 pt-3 md:pb-8 md:pt-4', supplierOnly && 'vv-supplier-shop-content')}>
+      {directoryOpen && <div className="vv-mobile-directory">
+        {directoryIndustry ? <><button type="button" className="vv-directory-back" onClick={() => setDirectoryIndustry(null)}><ArrowLeft size={17} /> All categories</button><h1>{directoryIndustry.name}</h1><p>Choose a category to find matching businesses</p>
+          {directoryData.loading ? <p role="status">Loading categories…</p> : directoryData.error ? <p role="alert">{directoryData.error}</p> : <><div className="vv-directory-list">{(directoryData.categories.length ? directoryData.categories : directoryIndustry.examples.map(name => ({ name }))).slice().sort((a,b) => a.name.localeCompare(b.name)).map(item => <button type="button" key={item.categoryId || item.name} onClick={() => { setCategoryId(item.categoryId || 'all'); setCategoryName(item.categoryId ? item.name : ''); setQ(item.categoryId ? '' : item.name); setDirectoryOpen(false) }}><span className="vv-directory-list-icon"><Search size={19}/></span><strong>{item.name}</strong><ChevronRight size={18}/></button>)}</div><p className="vv-directory-hint">{directoryData.categories.length ? 'Showing available categories.' : 'These are example searches; availability may vary.'}</p></>}
+        </> : <><div className="vv-directory-heading"><div><h1>All categories</h1><p>Find the right industry for your needs</p></div><div className="vv-directory-toggle"><button type="button" aria-label="Grid view" aria-pressed={directoryView === 'grid'} onClick={() => setDirectoryView('grid')}><LayoutGrid size={19}/></button><button type="button" aria-label="List view" aria-pressed={directoryView === 'list'} onClick={() => setDirectoryView('list')}><List size={19}/></button></div></div><div className={cx('vv-directory-items', directoryView === 'list' && 'is-list')}>{[...INDUSTRY_DIRECTORY].sort((a,b) => a.name.localeCompare(b.name)).map(item => { const Icon = directoryIcon(item.name); return <button type="button" key={item.name} onClick={() => setDirectoryIndustry(item)}><span><Icon size={30} strokeWidth={1.7}/></span><strong>{item.name}</strong>{directoryView === 'list' && <ChevronRight size={18}/>}</button> })}</div><p className="vv-directory-hint">Industry examples are for browsing. Live listing availability varies.</p></>}
+      </div>}
+      <div className={cx('vv-remote-explore mx-auto space-y-5 pb-6 pt-3 md:pb-8 md:pt-4', supplierOnly && 'vv-supplier-shop-content', directoryOpen && 'vv-directory-results-hidden')}>
+      {!directoryOpen && !supplierOnly && <button type="button" className="vv-directory-results-back" onClick={() => { setDirectoryOpen(true); setQ(''); setCategoryId('all'); setCategoryName(''); setGroup(''); setSelectedSub('') }}><ArrowLeft size={17}/> Browse categories</button>}
       <div className="vv-remote-explore-grid grid items-start gap-5">
       <div className="vv-explore-listings space-y-3.5">
         <div className="vv-explore-results-head">
@@ -659,7 +699,6 @@ export function RemoteExplore({ params = {}, supplierOnly = false }) {
             )}
           </div>
         )}
-        <SearchPointControl key={locationKey} point={point} onChange={next => setSavedPoint(next ? { locationKey, point:next } : null)} />
         <UniversalPanel q={q} country={country} cityId={cityId} postalCode={locale.pincode || undefined} signedIn={Boolean(app.me?.loggedIn)} suppressLoading={isInitialLoading} onCategory={(category) => { setCategoryId(category.id); setCategoryName(category.name) }} />
         {!useSamples && state.error && <ErrorBox message={state.error} onRetry={() => search()} />}
 

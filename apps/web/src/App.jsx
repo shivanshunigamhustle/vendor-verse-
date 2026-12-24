@@ -81,8 +81,10 @@ function TabBar() {
   const reg = SCREENS[nav.id]
   if (!shouldShowTabBar(reg)) return null
   const role = me.role || 'customer'
-  const tabs = TABS[role] || TABS.customer
-  const activeTab = resolveActiveTab(nav, role)
+  const nativeVendorTabs = role === 'vendor' || role === 'business'
+  const tabs = nativeVendorTabs ? [...TABS.customer.slice(0, 4), { id: 'v_more', k: 'profile', icon: User }] : role === 'agent' ? TABS.agent.filter(tab => tab.id !== 'a_followups').map(tab => tab.id === 'a_perf' ? { ...tab, icon: ClipboardList } : tab) : TABS[role] || TABS.customer
+  const resolvedTab = resolveActiveTab(nav, role)
+  const activeTab = nativeVendorTabs ? (tabs.some(tab => tab.id === nav.id) ? nav.id : ['messages', 'chat'].includes(nav.id) ? 'messages' : ['c_listing', 'c_category', 'c_vendor', 'v_explore'].includes(nav.id) ? 'c_explore' : ['c_booking', 'c_order', 'c_rfq', 'c_contract'].includes(nav.id) ? 'c_activity' : 'v_more') : resolvedTab
   const badge = (id) => {
     if (id === 'messages') {
       if (authService.isRemote) return 0
@@ -93,14 +95,14 @@ function TabBar() {
     return 0
   }
   return (
-    <nav aria-label="Bottom navigation" className="vv-bottom-tabs z-20 flex shrink-0 items-center justify-between gap-1 border-t border-ink-100 bg-white/95 px-2 pb-1.5 pt-1.5 shadow-[0_-8px_24px_-14px_rgba(20,40,75,0.25)] backdrop-blur">
+    <nav aria-label="Bottom navigation" className={cx('vv-bottom-tabs z-20 flex shrink-0 items-center justify-between bg-white', role === 'agent' && 'is-agent')}>
       {tabs.map((x) => {
         const on = x.id === activeTab
         const n = badge(x.id)
         return (
           <button key={x.id} type="button" aria-label={t(x.k)} aria-current={on ? 'page' : undefined} onClick={() => nav.id !== x.id && nav.reset(x.id)} className={cx('vv-bottom-tab relative flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1 transition-all duration-200 active:scale-95', on && 'is-active')}>
             <span className="relative inline-flex items-center justify-center">
-              <x.icon size={19} strokeWidth={on ? 2.3 : 1.9} className="shrink-0" />
+              <x.icon size={22} strokeWidth={on ? 2.3 : 1.9} className="shrink-0" />
               {n > 0 && <span className={cx('vv-bottom-tab-badge absolute -right-2 -top-1 grid min-w-4 place-items-center rounded-full bg-red-500 px-1 text-[9px] font-bold leading-4 text-white ring-2', on ? 'is-active' : 'ring-white')}>{n}</span>}
             </span>
             <span className={cx('vv-bottom-tab-label max-w-full truncate text-[10.5px] leading-tight', on ? 'font-bold' : 'font-semibold')}>{t(x.k)}</span>
