@@ -350,6 +350,8 @@ describe('account settings and vendor onboarding calls', () => {
       'POST /me/notifications/read-all': reply(200, { updated: 2 }),
     })
     expect((await service.listNotifications({ unreadOnly: true, limit: 10, before: '2026-11-06T00:00:00Z' })).notifications).toEqual([{ id: 'n1' }])
+    await service.listNotifications({ limit: 20, beforeId: 'n1' })
+    expect(calls[1].query).toBe('?limit=20&beforeId=n1')
     expect((await service.getUnreadNotificationCount()).count).toBe(2)
     expect((await service.markNotificationRead('n1')).notification.read).toBe(true)
     expect((await service.markAllNotificationsRead()).updated).toBe(2)
@@ -377,6 +379,12 @@ describe('account settings and vendor onboarding calls', () => {
     expect(calls[0].body).toEqual({ registrationCountry: 'IN', businessType: 'SUPPLIER', legalName: 'Sharma' })
     expect(calls[0].key).toBeTruthy()
     expect((await service.createVendor({ registrationCountry: 'ZZ', businessType: 'SUPPLIER', legalName: 'x' })).code).toBe('INVALID_PROFILE')
+  })
+
+  it('shows vendor profile validation errors returned by the API', async () => {
+    const { service } = signedIn({ 'PATCH /vendors/v1': reply(400, { detail: 'Bad Request Exception', errors: ['tradingName must be longer than or equal to 1 characters'] }) })
+    const result = await service.updateVendor('v1', { logoFileId: 'file1' })
+    expect(result).toMatchObject({ ok: false, code: 'INVALID_PROFILE', message: 'tradingName must be longer than or equal to 1 characters' })
   })
 
   it('reads the public vendor profile and reports a vendor with no verified role as not found', async () => {
@@ -432,6 +440,36 @@ describe('account settings and vendor onboarding calls', () => {
       'POST /vendors/v1/verifications',
     ])
     expect(calls[0].body).toMatchObject({ purpose: 'verification-evidence', originalName: 'certificate.pdf', contentType: 'application/pdf', sizeBytes: 8 })
+  })
+
+  it('uploads a vendor profile image and waits until it can be attached', async () => {
+    const { service, calls } = signedIn({
+      'POST /files': reply(201, { file: { id: 'image-1' }, upload: { url: 'https://storage.test/image-1', method: 'PUT', headers: { 'content-type': 'image/png' } } }),
+      'POST /files/image-1/complete': reply(200, { id: 'image-1' }),
+      'GET /files/image-1': reply(200, { id: 'image-1', scanStatus: 'clean' }),
+    })
+    const image = new Blob(['image'], { type: 'image/png' })
+    Object.defineProperty(image, 'name', { value: 'logo.png' })
+    expect(await service.uploadVendorProfileImage(image)).toEqual({ ok: true, fileId: 'image-1' })
+    expect(calls[0].body).toMatchObject({ purpose: 'vendor-logo', originalName: 'logo.png', contentType: 'image/png' })
+  })
+
+  it('declares a personal profile photo with the account purpose', async () => {
+    const { service, calls } = signedIn({
+      'POST /files': reply(201, { file: { id: 'photo-1' }, upload: { url: 'https://storage.test/photo-1', method: 'PUT', headers: { 'content-type': 'image/png' } } }),
+      'POST /files/photo-1/complete': reply(200, { id: 'photo-1' }),
+      'GET /files/photo-1': reply(200, { id: 'photo-1', scanStatus: 'clean' }),
+    })
+    const image = new Blob(['image'], { type: 'image/png' })
+    Object.defineProperty(image, 'name', { value: 'me.png' })
+    expect(await service.uploadProfileImage(image)).toEqual({ ok: true, fileId: 'photo-1' })
+    expect(calls[0].body.purpose).toBe('profile-photo')
+  })
+
+  it('rejects a PDF as a vendor profile image before making a request', async () => {
+    const { service, calls } = signedIn({})
+    expect((await service.uploadVendorProfileImage(new Blob(['pdf'], { type: 'application/pdf' }))).ok).toBe(false)
+    expect(calls).toEqual([])
   })
 
   it('lists, reviews and retrieves reviewer evidence links', async () => {

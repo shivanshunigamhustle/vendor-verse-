@@ -6,6 +6,10 @@ The landing page is redesigned as a marketplace website with searchable products
 
 This is a front-end mockup. Data is in memory and resets on reload; other features have no backend yet. Sign-in can use the real backend auth API: copy `.env.example` to `.env.local` and set `VITE_API_BASE_URL` (the backend must list this app's origin in `CORS_ORIGINS`). With it unset, sign-in uses the in-memory mock.
 
+In API mode, customers can compare the public details of two or three saved vendors; listing and price comparison are not yet available.
+
+In API mode, customers can start a support report from live vendor and listing pages; the report form preselects the record.
+
 ## Run
 
 From this folder:
@@ -31,6 +35,8 @@ The web mockup follows `docs/01-feature-spec.md` and `docs/03-mockup-sync-matrix
 
 | Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
 |---|---|---|---|
+| 2026-12-24 15:09 | Amit | Added: saved-vendor comparison | Compare live public details for up to three saved vendors. |
+| 2026-12-24 15:04 | Amit | Added: contextual marketplace reports | Open support reports with the vendor or listing prefilled. |
 | 2026-12-16 14:50 | Amit | Modified: weekly availability ranges | Preserve and edit multiple daily ranges across clients. |
 | 2026-12-16 13:00 | Amit | Modified: exact-location listing search | Let customers opt into radius matches with an entered search point. |
 | 2026-11-05 11:11 | Shil1517 | Added: optional real auth API for sign-in (VITE_API_BASE_URL) | Backend auth/account APIs now exist; web and mobile share one client (OTP, session, refresh, logout, role from GET /me) and fall back to the mock when no API URL is set. |

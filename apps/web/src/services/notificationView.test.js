@@ -18,6 +18,11 @@ describe('notification inbox mapping', () => {
     expect(destinationFor({ type: 'order', id: 'o1' }, 'customer')).toBeNull()
     expect(destinationFor(null, 'customer')).toBeNull()
   })
+  it('opens an RFQ for the customer or invited vendor', () => {
+    expect(destinationFor({ type: 'rfq', id: 'r1' }, 'customer')).toEqual(['c_rfq', { id: 'r1' }])
+    expect(destinationFor({ type: 'rfq', id: 'r1' }, 'vendor')).toEqual(['v_rfq', { id: 'r1' }])
+    expect(destinationFor({ type: 'rfq', id: 'r1' }, 'admin')).toBeNull()
+  })
   it('formats the age', () => {
     expect(timeAgo('2026-11-06T11:59:30Z', NOW)).toBe('Just now')
     expect(timeAgo('2026-11-06T11:15:00Z', NOW)).toBe('45 min ago')

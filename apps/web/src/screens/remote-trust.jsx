@@ -105,8 +105,8 @@ export function RemoteReport({ params = {} }) {
     <Banner tone="blue">Reports are reviewed by support staff. A case appears after triage.</Banner>
     <label className="block text-sm font-semibold">About<select className="mt-1 w-full rounded-xl border p-3" value={form.targetType} onChange={(e) => setForm({ ...form, targetType: e.target.value, targetId: '' })}>{['vendor', 'listing', 'booking', 'work_order', 'purchase_order', 'contract', 'conversation'].map((type) => <option key={type} value={type}>{type.replace('_', ' ')}</option>)}</select></label>
     <Input label="Record ID" value={form.targetId} onChange={(e) => setForm({ ...form, targetId: e.target.value })} placeholder="Record ID from the detail screen" />
-    <Input label="Reason" value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} />
-    <Input label="What happened? (optional)" textarea rows={4} value={form.details} onChange={(e) => setForm({ ...form, details: e.target.value })} />
+    <Input label="Reason" maxLength={200} value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} />
+    <Input label="What happened? (optional)" textarea rows={4} maxLength={4000} value={form.details} onChange={(e) => setForm({ ...form, details: e.target.value })} />
     {error && <Banner tone="red">{error}</Banner>}
   </Screen>
 }

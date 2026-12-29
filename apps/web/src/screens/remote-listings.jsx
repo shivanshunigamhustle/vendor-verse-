@@ -112,7 +112,6 @@ export function RemoteListingEdit({ params = {} }) {
   const existing = useLoad(() => (params.id ? authService.getListing(params.id) : Promise.resolve({ ok: true, listing: null })), [params.id])
   const categories = useLoad(() => authService.listCategories({ countryCode: country }), [country])
   const [categoryQuery, setCategoryQuery] = useState('')
-  const [categoryOpen, setCategoryOpen] = useState(false)
   const key = useRef(newKey()) // one idempotency key per form, so a retry cannot create a second listing
   const [f, setF] = useState(null)
   const [errs, setErrs] = useState({})
@@ -137,7 +136,6 @@ export function RemoteListingEdit({ params = {} }) {
   const cats = categories.data?.categories || []
   const category = cats.find((c) => c.categoryId === f.categoryId)
   const filteredCats = cats.filter((c) => c.name.toLowerCase().includes(categoryQuery.trim().toLowerCase())).sort((a, b) => a.name.localeCompare(b.name))
-  if (category && !filteredCats.some((c) => c.categoryId === category.categoryId)) filteredCats.unshift(category)
   const state = l?.contentState
 
   const body = () => {
@@ -211,6 +209,7 @@ export function RemoteListingEdit({ params = {} }) {
       title={id ? 'Edit listing' : 'Add listing'}
       subtitle={state ? undefined : 'Saved as a draft until you submit it'}
       right={state ? <StateBadge s={state} /> : undefined}
+      scrollClass="vv-listing-editor-scroll"
       footer={<div className="vv-listing-footer"><Button variant="secondary" disabled={busy} onClick={saveDraft}>{busy ? 'Saving…' : state && !canSubmit ? 'Save changes' : 'Save draft'}</Button>{canSubmit && <Button disabled={busy} onClick={submit}>Submit for review</Button>}</div>}
     >
       <div className="vv-listing-editor">
@@ -224,12 +223,13 @@ export function RemoteListingEdit({ params = {} }) {
         : (
           <>
             <Input label="Search available categories" placeholder="e.g. plumbing, catering, hardware" value={categoryQuery} onChange={(e) => setCategoryQuery(e.target.value)} />
-            <div className="vv-category-picker" onKeyDown={(event) => { if (event.key === 'Escape') { setCategoryOpen(false); event.currentTarget.querySelector('button')?.focus() } }}>
-              <span className="vv-category-label" id="listing-category-label">Category <span aria-hidden="true">*</span></span>
-              <button type="button" className="vv-category-trigger" aria-labelledby="listing-category-label listing-category-value" aria-expanded={categoryOpen} aria-controls="listing-category-options" aria-invalid={Boolean(errs.categoryId)} disabled={categories.loading || !cats.length} onClick={() => setCategoryOpen((open) => !open)}><span id="listing-category-value">{category?.name || (categories.loading ? 'Loading?' : cats.length ? 'Choose a category' : 'No categories available')}</span><span aria-hidden="true">{categoryOpen ? '?' : '?'}</span></button>
+            <fieldset className="vv-category-picker" aria-invalid={Boolean(errs.categoryId)}>
+              <legend className="vv-category-label">Category <span aria-hidden="true">*</span></legend>
+              <div className="vv-category-options">
+                {filteredCats.length ? filteredCats.map((c) => <label key={c.categoryId} className="vv-category-option"><input type="radio" name="listing-category" value={c.categoryId} checked={c.categoryId === f.categoryId} onChange={() => { setF((x) => ({ ...x, categoryId: c.categoryId, subcategoryId: '' })); setErrs((x) => ({ ...x, categoryId: '' })); setCategoryQuery('') }} /><span>{c.name}</span></label>) : <p className="vv-category-empty">{categories.loading ? 'Loading categories…' : cats.length ? 'No matching categories. Try another search.' : 'No categories available.'}</p>}
+              </div>
               {errs.categoryId && <p className="vv-category-error" role="alert">{errs.categoryId}</p>}
-              {categoryOpen && <div className="vv-category-options" id="listing-category-options" aria-label="Available categories">{filteredCats.length ? filteredCats.map((c) => <button type="button" key={c.categoryId} className={c.categoryId === f.categoryId ? 'is-selected' : ''} aria-pressed={c.categoryId === f.categoryId} onClick={() => { setF((x) => ({ ...x, categoryId: c.categoryId, subcategoryId: '' })); setErrs((x) => ({ ...x, categoryId: '' })); setCategoryOpen(false) }}>{c.name}</button>) : <p className="vv-category-empty">No matching categories. Try another search.</p>}</div>}
-            </div>
+            </fieldset>
             {!categories.loading && !categories.error && <p className="vv-listing-hint">{cats.length ? `${filteredCats.length} of ${cats.length} available categories shown for your business country.` : 'No active categories are available for your business country yet. Contact an administrator to add one.'}</p>}
             {category?.subcategories?.length > 0 && <Select label="Subcategory (optional)" value={f.subcategoryId} onChange={set('subcategoryId')} options={[{ value: '', label: 'None' }, ...category.subcategories.map((s) => ({ value: s.subcategoryId, label: s.name }))]} />}
             <Segmented value={f.listingType} onChange={(v) => setF((x) => ({ ...x, listingType: v }))} options={[{ id: 'service', label: 'Service' }, { id: 'product', label: 'Product' }]} />

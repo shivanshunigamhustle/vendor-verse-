@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: VendorVerse Plan Catalog API
   version: 0.1.0
-  description: Configuration-driven plan catalog and subscription monitoring. Checkout and billing callbacks await provider, tax and commercial decisions.
+  description: Configuration-driven plan catalog, no-payment plan activation and service-pincode allowances. Billing provider callbacks remain out of scope.
   x-feature-ids: [F-SUB-01, F-SUB-02, F-SUB-05]
 servers:
   - url: /v1
@@ -27,8 +27,27 @@ paths:
       parameters:
         - { name: vendorId, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
-        "200": { description: Latest subscription or null, owner only }
+        "200": { description: Latest subscription or null, plus the active service-pincode allowance, owner only }
         "404": { description: Vendor is not owned by caller }
+    post:
+      operationId: chooseVendorPlan
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: vendorId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [planVersionId, postalCodes]
+              properties:
+                planVersionId: { type: string, format: uuid }
+                postalCodes: { type: array, minItems: 1, maxItems: 5, uniqueItems: true, items: { type: string, minLength: 1, maxLength: 16 } }
+      responses:
+        "201": { description: Plan activated immediately without payment; selected pincode coverage is replaced atomically }
+        "400": { description: Pincode count exceeds the plan allowance or the plan billing interval is invalid }
+        "404": { description: Vendor is not owned by caller or plan is not active }
   /vendors/{vendorId}/lead-usage:
     get:
       operationId: getOwnVendorLeadUsage
@@ -78,7 +97,10 @@ paths:
                 priceMinor: { type: integer, minimum: 0 }
                 currency: { type: string, pattern: '^[A-Z]{3}$' }
                 billingInterval: { type: string, minLength: 1, maxLength: 50 }
-                entitlements: { type: object, additionalProperties: true }
+                entitlements:
+                  type: object
+                  description: Optional servicePincodeLimit integer overrides the standard Free 0, Starter 1, Growth 3, Pro 5 allowances.
+                  additionalProperties: true
       responses:
         "201": { description: Immutable version created }
   /admin/plans/{planId}/status:

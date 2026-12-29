@@ -12,6 +12,7 @@ interface ConversationRow {
   vendor_id: string;
   vendor_name: string;
   vendor_owner_id: string;
+  customer_name: string | null;
   last_message_at: Date | null;
   created_at: Date;
   listing_id: string | null;
@@ -21,6 +22,10 @@ const CONVERSATION_SELECT = `
   SELECT c.id, c.state, c.last_message_at, c.created_at,
          v.id AS vendor_id, v.owner_user_id AS vendor_owner_id,
          COALESCE(vp.trading_name, v.legal_name) AS vendor_name,
+         (SELECT cp.display_name FROM conversation_participants AS customer
+          LEFT JOIN customer_profiles AS cp ON cp.user_id = customer.user_id
+          WHERE customer.conversation_id = c.id AND customer.user_id <> v.owner_user_id
+            AND customer.left_at IS NULL LIMIT 1) AS customer_name,
          (SELECT link.linked_resource_id FROM conversation_links AS link
           WHERE link.conversation_id = c.id AND link.linked_resource_type = 'listing'
           LIMIT 1) AS listing_id
@@ -34,6 +39,7 @@ const view = (row: ConversationRow, userId: string) => ({
   state: row.state,
   vendorId: row.vendor_id,
   vendorName: row.vendor_name,
+  customerName: row.customer_name || "Customer",
   listingId: row.listing_id,
   viewerRole: row.vendor_owner_id === userId ? "vendor" : "customer",
   lastMessageAt: row.last_message_at,

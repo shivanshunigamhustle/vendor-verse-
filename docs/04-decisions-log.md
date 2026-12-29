@@ -36,7 +36,7 @@ Every scope decision lives here, with who made it and why. Features reference th
 
 | D-028 | 2026-12-10 | Amit | **Use the existing React Native/Expo app in `apps/native` for Android and iOS; `apps/web` remains the website.** Preserve the screens and flows from `apps/mobile` as references for migration into the native app. | Owner clarified the intended app structure and requested that existing mobile screens not be lost; closes O-13. |
 | D-029 | 2026-12-15 | Amit | **New vendors have free access; paid plans are optional. Skip subscription payments for now.** | A paid subscription is not required for publication. Pricing, paid entitlements and billing remain undecided. Other publication requirements are unchanged. |
-| D-030 | 2026-12-15 | Amit | **Choosing a paid plan activates it without payment for now; agent-assisted subscriptions require vendor approval.** Admin sets plan duration; vendors select multiple pincodes. A vendor has one active subscription, and choosing a new plan replaces it immediately. Access expires after the plan's duration and must be purchased again. | Implement vendor choice and agent requests without collecting payments; duration units and pincode eligibility configuration remain to be decided. |
+| D-030 | 2026-12-15 | Amit | **Choosing a paid plan activates it without payment for now; agent-assisted subscriptions require vendor approval.** Admin sets plan duration; vendors select service pincodes. Free includes 0 pincodes, Starter 1, Growth 3 and Pro 5. A vendor has one active subscription, and choosing a new plan replaces it immediately. Access expires after the plan's duration and must be purchased again. | Implement vendor choice and agent requests without collecting payments. |
 | D-031 | 2026-12-15 | Amit | **Administration is web-only.** The native app supports vendor and sales-agent workflows, not an admin panel. | Owner clarified the intended platform scope for administration. |
 
 ## 2. Open decisions
@@ -98,6 +98,7 @@ The PRS is not edited (D-012). Until it is reissued, the decision wins.
 | 2026-12-15 13:58 | Amit | Added: D-031 web-only administration | Record the owner's platform scope. |
 | 2026-12-15 13:04 | Amit | Added: D-030 subscription activation direction | Record no-payment activation and vendor approval for agent assistance. |
 | 2026-12-15 12:55 | Amit | Added: D-029 free vendor access | Record the owner's subscription and payment direction. |
+| 2026-12-24 21:01 | Codex | Modified: D-030 pincode allowances | Apply the approved Free, Starter, Growth and Pro service-pincode limits in plan selection and vendor coverage. |
 
 | Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
 |---|---|---|---|

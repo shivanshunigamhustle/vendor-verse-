@@ -28,6 +28,25 @@ const LINKS = {
     vendor: () => ['v_listings'],
     admin: () => ['ad_listings'],
   },
+  rfq: {
+    customer: (id) => ['c_rfq', { id }],
+    vendor: (id) => ['v_rfq', { id }],
+  },
+  conversation: {
+    customer: (id) => ['chat', { id }],
+    vendor: (id) => ['chat', { id }],
+    business: (id) => ['chat', { id }],
+  },
+  booking: {
+    customer: (id) => ['c_booking', { id }],
+    vendor: (id) => ['v_booking', { id }],
+    business: (id) => ['v_booking', { id }],
+  },
+  review: {
+    customer: (id) => ['c_reviews'],
+    vendor: (id) => ['v_reviews'],
+    business: (id) => ['v_reviews'],
+  },
 }
 
 export function destinationFor(linkedResource, role = 'customer') {

@@ -1,4 +1,5 @@
 ﻿import React from 'react'
+import ReportTarget from './ReportTarget'
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
 import Store from 'lucide-react-native/icons/store'
 import Package from 'lucide-react-native/icons/package'
@@ -16,6 +17,7 @@ export default function ListingDetail({ listing, image, price, session, onSignIn
     <View style={s.section}><Text style={s.sectionTitle}>About this listing</Text><Text style={s.description}>{listing.description || 'No description provided.'}</Text>{attributes.length > 0 && <View style={s.attributes}>{attributes.map(([key, value]) => <View style={s.attribute} key={key}><Text style={s.attributeLabel}>{key.replace(/[_-]+/g, ' ')}</Text><Text style={s.attributeValue}>{typeof value === 'boolean' ? (value ? 'Yes' : 'No') : String(value)}</Text></View>)}</View>}</View>
     {listing.vendor?.id && <Pressable accessibilityRole="button" accessibilityLabel={`View ${listing.vendor.name || 'vendor'} profile`} onPress={onVendor} style={({ pressed }) => [s.vendor, pressed && s.pressed]}><View style={s.vendorIcon}><Store size={21} color="#315f83"/></View><View style={s.vendorCopy}><Text style={s.vendorLabel}>OFFERED BY</Text><Text style={s.vendorName}>{listing.vendor.name || 'Vendor'}</Text><Text style={s.vendorLink}>View vendor profile</Text></View><ChevronRight size={20} color="#7895a5"/></Pressable>}
     <View style={s.actions}><Text style={s.actionTitle}>Interested in this listing?</Text><Text style={s.actionDescription}>Send your requirements to the vendor to get started.</Text><Pressable accessibilityRole="button" onPress={onQuote} style={({ pressed }) => [s.primary, pressed && s.pressed]}><FileText size={18} color="#fff"/><Text style={s.primaryText}>Request quotation</Text></Pressable>{listing.listingType === 'service' && <Pressable accessibilityRole="button" onPress={onBooking} style={({ pressed }) => [s.secondary, pressed && s.pressed]}><CalendarDays size={18} color="#315f83"/><Text style={s.secondaryText}>Request a booking</Text></Pressable>}<SaveVendor variant="listing" vendorId={listing.vendor?.id} session={session} onSignIn={onSignIn}/></View>
+    <ReportTarget key={listing.id} targetType="listing" targetId={listing.id} targetLabel="listing" session={session} onSignIn={onSignIn}/>
   </View>
 }
 const s = StyleSheet.create({

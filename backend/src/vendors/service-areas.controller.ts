@@ -54,7 +54,7 @@ export class ServiceAreasController {
     summary:
       "Declare coverage: city, pincode, region, country, radius or remote",
     description:
-      "Coverage is always explicit; there is no worldwide option. Fields depend on coverageType. Send an Idempotency-Key to make retries safe.",
+      "Coverage is always explicit; there is no worldwide option. Pincode coverage is limited by the vendor's active plan. Fields depend on coverageType. Send an Idempotency-Key to make retries safe.",
   })
   @ApiCreatedResponse({ description: "The declared service area." })
   @ApiBadRequestResponse({
@@ -62,7 +62,7 @@ export class ServiceAreasController {
       "A field failed validation or the city, region or country is unknown.",
   })
   @ApiConflictResponse({
-    description: "The same coverage is already declared.",
+    description: "The coverage is already declared or the active plan's pincode limit is reached.",
   })
   add(
     @CurrentUser() user: AuthenticatedUser,

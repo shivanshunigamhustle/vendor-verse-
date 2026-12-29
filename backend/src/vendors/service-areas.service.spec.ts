@@ -92,6 +92,8 @@ describe("ServiceAreasService", () => {
   it("resolves the country for a pincode area", async () => {
     clientQuery
       .mockResolvedValueOnce(result([{}]))
+      .mockResolvedValueOnce(result([{ plan_name: "starter", entitlements: {} }]))
+      .mockResolvedValueOnce(result([{ total: "0" }]))
       .mockResolvedValueOnce(result([{ id: "country-in" }]))
       .mockResolvedValueOnce(result([{ id: "a2" }]));
     query.mockResolvedValueOnce(
@@ -104,7 +106,7 @@ describe("ServiceAreasService", () => {
       countryCode: "IN",
       postalCode: "302021",
     });
-    expect(clientQuery.mock.calls[2][1].slice(0, 6)).toEqual([
+    expect(clientQuery.mock.calls[4][1].slice(0, 6)).toEqual([
       "v1",
       "pincode",
       "country-in",

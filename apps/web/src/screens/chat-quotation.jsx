@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button, Input } from '../ui.jsx'
 import { authService } from '../services/authService.js'
 import { useNav } from '../nav.jsx'
@@ -13,6 +13,7 @@ export function ChatQuotation({ rfqId, vendorId, vendor, conversationId, onClose
   const [scope, setScope] = useState('')
   const [description, setDescription] = useState('')
   const [quantity, setQuantity] = useState('1')
+  const quoteSaved = useRef(false)
   useEffect(() => {
     let active = true
     setData(null); setError('')
@@ -34,13 +35,20 @@ export function ChatQuotation({ rfqId, vendorId, vendor, conversationId, onClose
     const body = { currency: 'INR', totalMinor: data.rfq.kind === 'goods' ? unit * qty : unit, ...(scope.trim() && { scope: scope.trim() }), ...(data.rfq.kind === 'goods' && { lines: [{ description: description.trim(), quantity: qty, unitPriceMinor: unit, lineTotalMinor: unit * qty }] }) }
     setBusy(true); setError('')
     try {
-      const result = await authService.submitQuote(rfqId, { vendorId, ...body })
-      if (!result.ok) setError(result.message || 'Could not send the quotation.')
-      else {
-        const message = await authService.sendConversationMessage(conversationId, `Quotation submitted\nRequest ID: ${rfqId}`)
-        if (!message.ok) setError('The quotation was saved. Its chat notification could not be sent.')
-        setVersion(value => value + 1)
+      if (!quoteSaved.current) {
+        const result = await authService.submitQuote(rfqId, { vendorId, ...body })
+        if (!result.ok) {
+          setError(result.message || 'Could not send the quotation.')
+          return
+        }
+        quoteSaved.current = true
       }
+      const message = await authService.sendConversationMessage(conversationId, `Quotation submitted\nRequest ID: ${rfqId}`)
+      if (!message.ok) {
+        setError('The quotation was saved. Retry to add it to this conversation.')
+        return
+      }
+      setVersion(value => value + 1)
     } catch { setError('Could not send the quotation. Check the request before retrying.') }
     finally { setBusy(false) }
   }

@@ -169,9 +169,8 @@ function toSummary(row: BookingRow, party: Party): BookingSummary {
  * checks the actor and the starting state, writes an immutable booking_events
  * row and raises a notification, so a retry or a race cannot skip a state.
  *
- * Deadlines (response deadline, 7-day confirmation) are applied lazily when a
- * booking is read, as system events. A scheduler worker will replace this; the
- * outcome is the same.
+ * Response and confirmation deadlines are applied when a booking is read.
+ * The transaction poller also closes overdue confirmations in the background.
  */
 @Injectable()
 export class RemoteBookingsService {
@@ -645,7 +644,8 @@ export class RemoteBookingsService {
           `UPDATE bookings SET ${sets.join(", ")} WHERE id = $1`,
           values,
         );
-        if ((action === "cancel" || action === "decline") && row.capacity_id) {
+        // A requested booking may reference a window without having reserved it.
+        if (action === "cancel" && row.state === "confirmed" && row.capacity_id) {
           await client.query(
             `UPDATE availability_capacity
              SET reserved = GREATEST(reserved - 1, 0) WHERE id = $1`,
@@ -889,8 +889,22 @@ export class RemoteBookingsService {
    * System transitions for deadlines that have passed, applied to the bookings
    * a read is about to return: a requested booking past its response deadline
    * expires, and a completed one past its 7-day window closes (F-BKG-01,
-   * F-BKG-06). Capacity of an expired instant booking is given back.
+   * F-BKG-06). Requested bookings have not reserved capacity.
    */
+  async expireDueRequests(): Promise<void> {
+    await this.database.transaction(async (client) => {
+      const expired = await client.query<{ id: string }>(
+        `UPDATE bookings SET state = 'expired'
+         WHERE state = 'requested' AND response_due_at IS NOT NULL
+           AND response_due_at <= CURRENT_TIMESTAMP
+         RETURNING id`,
+      );
+      for (const row of expired.rows) {
+        await this.systemEvent(client, row.id, "expired", "requested", "expired");
+      }
+    });
+  }
+
   private async applyDeadlines(
     scope: string,
     values: string[],

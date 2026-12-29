@@ -8,5 +8,6 @@ import { RemoteBookingsService } from "./remote-bookings.service";
   imports: [AuthModule, NotificationsModule],
   controllers: [RemoteBookingsController],
   providers: [RemoteBookingsService],
+  exports: [RemoteBookingsService],
 })
 export class RemoteBookingsModule {}

@@ -72,6 +72,7 @@ describe("ProfileService", () => {
       );
       await expect(service.getProfile(user)).resolves.toEqual({
         userId: user.userId,
+        photoFileId: null,
         displayName: "Aarav Mehta",
         phone: "+919829000001",
         email: "aarav@example.com",
@@ -132,6 +133,24 @@ describe("ProfileService", () => {
       );
     });
 
+    it("accepts only a clean profile photo owned by the account", async () => {
+      const photoFileId = "00000000-0000-0000-0000-0000000000cc";
+      clientQuery.mockResolvedValueOnce(result([]));
+      clientQuery.mockResolvedValueOnce(result([]));
+      await expect(service.updateProfile(user, { photoFileId })).rejects.toBeInstanceOf(BadRequestException);
+      expect(clientQuery.mock.calls[1][1]).toEqual([photoFileId, user.userId]);
+      expect(sqlCalls().some((sql) => sql.includes("INSERT INTO customer_profiles"))).toBe(false);
+    });
+
+    it("saves a validated profile photo reference", async () => {
+      const photoFileId = "00000000-0000-0000-0000-0000000000cc";
+      clientQuery.mockResolvedValueOnce(result([]));
+      clientQuery.mockResolvedValueOnce(result([{}]));
+      clientQuery.mockResolvedValueOnce(result([], 1));
+      await service.updateProfile(user, { photoFileId });
+      expect(clientQuery.mock.calls[2][1]).toEqual([user.userId, null, null, "individual", null, photoFileId]);
+    });
+
     it("creates the profile on first save with only the provided fields", async () => {
       clientQuery.mockResolvedValueOnce(result([])); // no existing row
       clientQuery.mockResolvedValue(result([], 1));
@@ -147,6 +166,7 @@ describe("ProfileService", () => {
         "aarav@example.com",
         "individual",
         null,
+        null,
       ]);
       expect(sqlCalls().some((sql) => sql.includes("UPDATE users"))).toBe(false);
     });
@@ -159,6 +179,7 @@ describe("ProfileService", () => {
             contact_email: "old@example.com",
             customer_type: "individual",
             company_name: null,
+            photo_file_id: "00000000-0000-0000-0000-0000000000bb",
           },
         ]),
       );
@@ -170,6 +191,7 @@ describe("ProfileService", () => {
         null,
         "individual",
         null,
+        "00000000-0000-0000-0000-0000000000bb",
       ]);
     });
 

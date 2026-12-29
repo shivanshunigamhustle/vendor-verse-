@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Package, CalendarCheck, FileText, Truck, Phone, MessageCircle, Send, Paperclip, Plus, X, Star, Download, Receipt, RotateCcw, ShieldAlert,
   User, Heart, Globe, Bell, Lock, LogOut, ChevronRight, Check, GitCompare, CreditCard, HelpCircle, Smartphone, Trash2, CircleDollarSign,
@@ -493,6 +493,17 @@ export function IssueDetail({ params }) {
 export function Profile() {
   const nav = useNav()
   const { me, setMe, t, lang, setLang, saved, orders, locale, toast } = useApp()
+  const [photoUrl, setPhotoUrl] = useState('')
+  useEffect(() => {
+    if (!me.loggedIn || !authService.isRemote) return
+    let active = true
+    authService.getProfile().then(async (result) => {
+      if (!result.ok || !result.profile.photoFileId) return
+      const link = await authService.getFileDownloadUrl(result.profile.photoFileId)
+      if (active && link.ok) setPhotoUrl(link.url)
+    })
+    return () => { active = false }
+  }, [me.loggedIn, me.name])
   if (!me.loggedIn) return <GuestWall title={t('profile')} />
   const remote = Boolean(authService.isRemote)
   const displayName = me.name || ME_NAME
@@ -517,7 +528,7 @@ export function Profile() {
       <div className="vv-native-profile">
         <h1>Profile</h1>
         <section className="vv-native-profile-hero">
-          <div className="vv-native-profile-avatar">{displayName.trim().charAt(0).toUpperCase()}</div>
+          <div className="vv-native-profile-avatar">{photoUrl ? <img src={photoUrl} alt="Profile" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit' }} /> : displayName.trim().charAt(0).toUpperCase()}</div>
           <h2>{displayName}</h2><p>Customer account</p>
         </section>
         <h2 className="vv-native-profile-heading">Account details</h2>
@@ -541,7 +552,7 @@ export function Profile() {
       <div className="vv-profile-page">
         <section className="vv-profile-hero">
           <div className="vv-profile-identity">
-            <Avatar name={displayName} size={44} />
+            {photoUrl ? <img src={photoUrl} alt="Profile" style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover' }} /> : <Avatar name={displayName} size={44} />}
             <div className="min-w-0 flex-1">
               <div className="vv-profile-name-row">
                 <h1 className="truncate">{displayName}</h1>
@@ -645,6 +656,8 @@ export function ProfileEdit({ params = {} }) {
   const [homeLoc, setHomeLoc] = useState(null)
   const [loading, setLoading] = useState(remote)
   const [saving, setSaving] = useState(false)
+  const [photoFile, setPhotoFile] = useState(null)
+  const [photoUrl, setPhotoUrl] = useState('')
   const [errs, setErrs] = useState({})
   useEffect(() => {
     if (!remote) return undefined
@@ -654,6 +667,7 @@ export function ProfileEdit({ params = {} }) {
       if (!live) return
       if (p.ok) {
         setF((x) => ({ ...x, name: p.profile.displayName || '', email: p.profile.email || '' }))
+        if (p.profile.photoFileId) authService.getFileDownloadUrl(p.profile.photoFileId).then((result) => { if (live && result.ok) setPhotoUrl(result.url) })
         setEmailOk(Boolean(p.profile.emailVerified))
         if (p.profile.phone) setPhone(fmtPhone(p.profile.phone))
       } else toast(p.message)
@@ -671,7 +685,13 @@ export function ProfileEdit({ params = {} }) {
     if (Object.keys(e).length) return
     if (remote) {
       setSaving(true)
-      const r = await authService.saveProfile({ displayName: f.name.trim(), email: f.email.trim() ? f.email.trim() : null })
+      let photoFileId
+      if (photoFile) {
+        const upload = await authService.uploadProfileImage(photoFile)
+        if (!upload.ok) { setSaving(false); setErrs({ form: upload.message }); return toast(upload.message) }
+        photoFileId = upload.fileId
+      }
+      const r = await authService.saveProfile({ displayName: f.name.trim(), email: f.email.trim() ? f.email.trim() : null, ...(photoFileId ? { photoFileId } : {}) })
       const address = f.address.trim()
       let loc = { ok: true }
       if (r.ok && address && (!homeLoc || homeLoc.addressText !== address)) {
@@ -690,7 +710,7 @@ export function ProfileEdit({ params = {} }) {
         <h1>Edit personal details</h1>
         <p>Update your name and contact details.</p>
         <section className="vv-native-profile-edit-card">
-          <ProfilePicturePicker name={f.name} />
+          <ProfilePicturePicker name={f.name} imageUrl={photoUrl} onChange={setPhotoFile} />
           {errs.form && <p role="alert" className="vv-profile-edit-error">{errs.form}</p>}
           <Input label="Full name" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} error={errs.name} />
           <Input label="Mobile number" value={phone} readOnly hint="Verified · contact support to change" />
@@ -706,7 +726,7 @@ export function ProfileEdit({ params = {} }) {
         </section>
         <section className="vv-profile-edit-form">
           <div className="vv-profile-edit-section-heading"><p className="vv-profile-eyebrow">PERSONAL DETAILS</p><h2>Your contact information</h2></div>
-          <ProfilePicturePicker name={f.name} />
+          <ProfilePicturePicker name={f.name} imageUrl={photoUrl} onChange={setPhotoFile} />
           {errs.form && <p role="alert" className="vv-profile-edit-error">{errs.form}</p>}
           <div className="vv-profile-edit-grid">
             <Input label="Full name" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} error={errs.name} />

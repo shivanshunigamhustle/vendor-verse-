@@ -27,6 +27,7 @@ import { SubscriptionsModule } from "./subscriptions/subscriptions.module";
 import { RfqModule } from "./rfq/rfq.module";
 import { PurchaseOrdersModule } from "./orders/purchase-orders.module";
 import { TaxonomyModule } from "./taxonomy/taxonomy.module";
+import { TransactionSchedulerModule } from "./transactions/transaction-scheduler.module";
 import { VendorRolesModule } from "./vendor-roles/vendor-roles.module";
 import { VendorsModule } from "./vendors/vendors.module";
 import { VerificationModule } from "./verification/verification.module";
@@ -67,6 +68,7 @@ import { validateEnvironment } from "./config/environment";
     SearchModule,
     SponsoredModule,
     SubscriptionsModule,
+    TransactionSchedulerModule,
   ],
   controllers: [HealthController],
 })

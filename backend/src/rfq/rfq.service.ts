@@ -13,6 +13,7 @@ import { BookingsService } from "../bookings/bookings.service";
 import { ContractsService } from "../contracts/contracts.service";
 import { PurchaseOrdersService } from "../orders/purchase-orders.service";
 import { FilesService } from "../files/files.service";
+import { NotificationsService } from "../notifications/notifications.service";
 import {
   CreateQuoteDto,
   CreateRfqDto,
@@ -93,11 +94,61 @@ export class RfqService {
     private readonly database: DatabaseService,
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
+    private readonly notifications: NotificationsService,
     private readonly bookings: BookingsService,
     private readonly contracts: ContractsService,
     private readonly purchaseOrders: PurchaseOrdersService,
     private readonly files: FilesService,
   ) {}
+
+  private async notifyRfqVendors(
+    client: PoolClient,
+    rfqId: string,
+    eventType: string,
+    dedupeSuffix: string,
+    title: string,
+    body: string,
+  ) {
+    const recipients = await client.query<{
+      vendor_id: string;
+      owner_user_id: string;
+    }>(
+      `SELECT recipient.vendor_id, vendor.owner_user_id
+       FROM rfq_recipients AS recipient
+       JOIN vendors AS vendor ON vendor.id = recipient.vendor_id
+       WHERE recipient.rfq_id = $1`,
+      [rfqId],
+    );
+    for (const recipient of recipients.rows) {
+      await this.notifications.notify({
+        recipientUserId: recipient.owner_user_id,
+        eventType,
+        category: "rfqs",
+        dedupeKey: `rfq:${rfqId}:${dedupeSuffix}:${recipient.vendor_id}`,
+        payload: { title, body },
+        linkedResource: { type: "rfq", id: rfqId },
+      }, client);
+    }
+  }
+
+  private notifyCustomerQuote(
+    client: PoolClient,
+    customerUserId: string,
+    rfqId: string,
+    eventType: string,
+    dedupeKey: string,
+    title: string,
+    body: string,
+  ) {
+    return this.notifications.notify({
+      recipientUserId: customerUserId,
+      eventType,
+      category: "rfqs",
+      dedupeKey,
+      payload: { title, body },
+      linkedResource: { type: "rfq", id: rfqId },
+    }, client);
+  }
 
   async create(user: AuthenticatedUser, request: CreateRfqDto) {
     await this.assertAttachmentFiles(user, request.fileIds ?? []);
@@ -297,6 +348,14 @@ export class RfqService {
         { aggregateType: "rfq", aggregateId: rfqId, eventType: "rfq.opened" },
         client,
       );
+      await this.notifyRfqVendors(
+        client,
+        rfqId,
+        "rfq.received",
+        "received",
+        "New quote request",
+        "A customer invited your business to submit a quote.",
+      );
       return this.getForCustomer(client, rfqId, user.userId);
     });
   }
@@ -374,6 +433,14 @@ export class RfqService {
         { aggregateType: "rfq", aggregateId: rfqId, eventType: "rfq.revised" },
         client,
       );
+      await this.notifyRfqVendors(
+        client,
+        rfqId,
+        "rfq.updated",
+        `revision:${nextRevision}`,
+        "Quote request updated",
+        "A customer updated the requirements for a quote request you received.",
+      );
       return this.getForCustomer(client, rfqId, user.userId);
     });
   }
@@ -443,6 +510,14 @@ export class RfqService {
           eventType: "rfq.deadline_extended",
         },
         client,
+      );
+      await this.notifyRfqVendors(
+        client,
+        rfqId,
+        "rfq.deadline_updated",
+        `deadline:${deadline.toISOString()}`,
+        "Quote deadline extended",
+        "A customer extended the deadline for a quote request you received.",
       );
       return this.getForCustomer(client, rfqId, user.userId);
     });
@@ -551,8 +626,9 @@ export class RfqService {
         state: string;
         quote_deadline_at: Date | null;
         kind: "goods" | "service";
+        customer_user_id: string;
       }>(
-        `SELECT state, quote_deadline_at, kind FROM rfqs WHERE id = $1 FOR UPDATE`,
+        `SELECT state, quote_deadline_at, kind, customer_user_id FROM rfqs WHERE id = $1 FOR UPDATE`,
         [rfqId],
       );
       const rfqRow = rfq.rows[0];
@@ -609,6 +685,15 @@ export class RfqService {
         },
         client,
       );
+      await this.notifyCustomerQuote(
+        client,
+        rfqRow.customer_user_id,
+        rfqId,
+        "quote.received",
+        `quote:${quote.rows[0].id}:revision:1`,
+        "New quotation received",
+        "A vendor submitted a quotation for your request.",
+      );
       return this.getQuote(client, quote.rows[0].id);
     });
   }
@@ -625,9 +710,10 @@ export class RfqService {
         current_revision: number;
         state: string;
         kind: "goods" | "service";
+        customer_user_id: string;
       }>(
         `SELECT quote.rfq_id, quote.vendor_id, quote.current_revision, quote.state,
-                rfq.kind
+                rfq.kind, rfq.customer_user_id
          FROM quotes AS quote
          JOIN rfqs AS rfq ON rfq.id = quote.rfq_id
          JOIN vendors AS vendor ON vendor.id = quote.vendor_id
@@ -679,6 +765,15 @@ export class RfqService {
           payload: { quoteId },
         },
         client,
+      );
+      await this.notifyCustomerQuote(
+        client,
+        row.customer_user_id,
+        row.rfq_id,
+        "quote.updated",
+        `quote:${quoteId}:revision:${nextRevision}`,
+        "Quotation updated",
+        "A vendor revised their quotation for your request.",
       );
       return this.getQuote(client, quoteId);
     });

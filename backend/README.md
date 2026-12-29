@@ -84,7 +84,7 @@ These routes are also listed in Swagger UI at `/docs`.
 - `GET /v1/admin/audit`, `GET|PATCH /v1/admin/config/{code}`, `GET|PUT /v1/admin/settings/{key}` (F-ADM-05, F-ADM-07, F-ADM-08 partial; Super Admin permissions `audit.read` and `admin.configure` are seeded; decisions and setting writes are audited; settings are stored but runtime consumers such as maintenance mode are not yet wired)
 - `GET /v1/admin/dashboard` (F-ADM-01 partial; Super Admin `admin.dashboard` permission; live counts for verification, listing, reports, appeals, cases, subscription failures, category suggestions and inactive markets)
 - `GET|POST /v1/agent/leads`, `GET|PATCH /v1/agent/leads/{id}`, `POST /v1/agent/leads/{id}/activities`, `GET /v1/agent/performance`, `GET /v1/agent/follow-ups`, `GET /v1/agent/tasks`, `PATCH /v1/agent/tasks/{id}`, `POST /v1/admin/agents/tasks`, `GET /v1/admin/agents/leads` (F-AGT-01, F-AGT-03 to F-AGT-05, F-AGT-07 partial; `agent.leads` is scoped to the assigned active agent, `agent.oversee` is Super Admin only; assisted-onboarding consent and commission model remain; tasks are assigned by admins to a lead?s active agent)
-- `GET /v1/plans[/{planId}]`, `GET /v1/vendors/{vendorId}/subscription|lead-usage`, `GET|POST /v1/admin/plans`, `POST /v1/admin/plans/{planId}/versions`, `PATCH /v1/admin/plans/{planId}/status`, `GET /v1/admin/subscriptions` (F-SUB-01, F-SUB-02 and F-SUB-05 partial; plans and terms are configured by an admin, no default prices or limits; checkout and billing callbacks await commercial, tax and provider decisions)
+- `GET /v1/plans[/{planId}]`, `GET|POST /v1/vendors/{vendorId}/subscription`, `GET /v1/vendors/{vendorId}/lead-usage`, `GET|POST /v1/admin/plans`, `POST /v1/admin/plans/{planId}/versions`, `PATCH /v1/admin/plans/{planId}/status`, `GET /v1/admin/subscriptions` (F-SUB-01/02; choosing a plan activates it without payment and atomically assigns the selected service pincodes; Free 0, Starter 1, Growth 3, Pro 5; billing provider callbacks remain unbuilt)
 - `GET /v1/vendors/{vendorId}/invoices[/{invoiceId}]`, `GET /v1/admin/invoices[/{invoiceId}]` (F-SUB-07/F-SUB-08 partial; owner-scoped and `invoices.read` admin reads of existing invoices; tax calculation, numbering and issuance await CFG-16)
 - `GET|POST /v1/vendors/{vendorId}/sponsored-campaigns`, `PATCH /v1/vendors/{vendorId}/sponsored-campaigns/{campaignId}/status`, `GET /v1/admin/sponsored-campaigns`, `PATCH /v1/admin/sponsored-campaigns/{campaignId}/status` (F-SUB-06 partial; owner-scoped draft/submission and admin stop routes; activation unavailable while publication gates and commercial rules are incomplete)
 - `GET|POST /v1/conversations`, `GET /v1/conversations/{id}`, `POST /v1/conversations/{id}/messages` (F-MSG-01; participants only; unsolicited phone/email patterns are masked in stored messages)
@@ -122,8 +122,9 @@ contracts and purchase orders. Service RFQs use the category's
 `rfqFulfillmentType` (`booking`, `work_order`, or `contract`); goods RFQs create
 purchase orders. RFQ attachments require uploaded, scan-clean files; real
 storage/scanner providers and client wiring remain outstanding. Notification
-delivery is not implemented for these workflows. Automatic booking, work-order
-and contract milestone closure methods need scheduler integration. Mode A and B
+delivery is not implemented for these workflows. An in-process poller invokes
+booking request expiry and booking, work-order and contract milestone overdue
+closure on startup and every minute; it is disabled in test environments. Mode A and B
 payment records are informational only; platform checkout and funds movement are
 excluded. O-06 and O-08 remain open and are not implemented.
 
@@ -139,7 +140,7 @@ persisted, unrevoked session.
 - **Correlation id**: every response carries `correlation-id`; the audit service stamps it on each event.
 - **Audit** (`AuditService.record`): appends to `audit_events`; pass the transaction client so the event commits with the change.
 - **Outbox** (`OutboxService.enqueue`): writes `outbox_events` in the caller's transaction. `OutboxDispatcherService` drains them in-process every 2 seconds (skipped when `APP_ENV=test`): rows are claimed with `FOR UPDATE SKIP LOCKED`, handlers register by `event_type`, a failure retries with exponential backoff (30 s, doubling) and the event is dead-lettered (`dead_lettered_at`) after 8 attempts. Handlers must be idempotent. The batch size, attempt limit and backoff are engineering constants in `outbox-dispatcher.service.ts`, not product values. There is no separate worker process yet.
-- **Files** (`src/files/`): `FilesService` keeps metadata only; bytes go to private S3-compatible storage through a short-lived signed URL (`FileStorageProvider`). The storage key is built by the server (`purpose/userId/uuid`). `complete` checks the object exists with the declared size, sets `uploaded_at` and queues `file.uploaded`; `FileScanHandler` (an outbox handler) runs the `FileScanner` and stores `clean`, `infected` or `failed`. A download URL is issued only for a clean file and is audited. Only local/test stand-ins exist (no bytes stored, scanner always clean); no real storage or malware-scan provider is chosen.
+- **Files** (`src/files/`): `FilesService` keeps metadata only; bytes go to private B2 storage through a short-lived signed URL (`FileStorageProvider`). The storage key is built by the server (`purpose/userId/uuid`). `complete` checks the object exists with the declared size, sets `uploaded_at` and queues `file.uploaded`. For B2 images, the outbox handler checks the stored image signature and marks valid images `clean`; this status does not mean an antivirus scan ran. A download URL is issued only for a `clean` file and is audited.
 - **Notifications** (`src/notifications/`): `NotificationsService.notify` writes the inbox row (deduplicated by `recipient + dedupeKey`) and a `notification.created` outbox event in the caller's transaction. The dispatch handler then creates one `notification_delivery_attempts` row per channel (push, SMS, email) for each active template of the event: user opt-outs are honoured (unset means on), mandatory templates always send, and a channel with no registered provider is recorded as `skipped`. No channel provider exists yet (CFG-07, CFG-10 open).
 - **Rate limit** (`RateLimitService`): fixed-window counter; callers pass the maximum and window from configuration.
 - **Idempotency**: send `Idempotency-Key` on any write. The same key and request replays the first response (`Idempotent-Replayed: true`); the same key with a different request returns 422; a concurrent duplicate returns 409. A failed attempt frees the key. `IDEMPOTENCY_TTL_SECONDS` and `IDEMPOTENCY_LOCK_SECONDS` have no code defaults; choose values for your environment. Expired keys are replaced on reuse; there is no cleanup job yet.
@@ -157,7 +158,7 @@ The backend refuses to start if any of these is missing, so a failed deploy usua
 | Variable | Value on Render |
 |---|---|
 | `APP_ENV` | `production` for Google-only production mode; `development` is an explicit hosted QA mode |
-| `NODE_ENV` | `production`; hosted QA may also use it when `APP_ENV=development` and `ALLOW_INSECURE_DEV_OTP=true` |
+| `NODE_ENV` | `production` for production; `local-test` OTP is restricted to local/test |
 | `OTP_PROVIDER` | `disabled` in production; `local-test` for local/test, or hosted QA only with `APP_ENV=development` and `ALLOW_INSECURE_DEV_OTP=true` |
 | `ALLOW_INSECURE_DEV_OTP` | Optional, defaults false. Set true only with `APP_ENV=development` to allow fixed OTP `123456` on a hosted QA backend. |
 | `GOOGLE_CLIENT_ID` | Production Google web client ID |
@@ -169,7 +170,17 @@ The backend refuses to start if any of these is missing, so a failed deploy usua
 | `JWT_ISSUER`, `JWT_SECRET`, `OTP_VERIFIER_SECRET`, `SESSION_TOKEN_PEPPER` | your own values; secrets of 32+ bytes |
 | `OTP_CHALLENGE_TTL_SECONDS`, `ACCESS_TOKEN_TTL_SECONDS`, `REFRESH_TOKEN_TTL_SECONDS`, `OTP_REQUEST_WINDOW_SECONDS`, `OTP_REQUEST_MAX`, `OTP_VERIFY_MAX` | no code defaults; owner-chosen policy values |
 | `IDEMPOTENCY_TTL_SECONDS`, `IDEMPOTENCY_LOCK_SECONDS` | no code defaults; omitting them failed an earlier deploy |
-| `FILE_STORAGE_PROVIDER`, `FILE_MAX_BYTES`, `FILE_ALLOWED_CONTENT_TYPES`, `FILE_UPLOAD_URL_TTL_SECONDS`, `FILE_DOWNLOAD_URL_TTL_SECONDS` | **optional**, owner decisions not made. While any is unset the files API answers 503 (fail closed). `FILE_STORAGE_PROVIDER=local-test` is the only provider and stores no bytes; local/test only. Types are comma-separated MIME types. |
+| `FILE_STORAGE_PROVIDER`, `FILE_MAX_BYTES`, `FILE_ALLOWED_CONTENT_TYPES`, `FILE_UPLOAD_URL_TTL_SECONDS`, `FILE_DOWNLOAD_URL_TTL_SECONDS` | **optional**. The API answers 503 until all file policy values are set. Use `FILE_STORAGE_PROVIDER=backblaze-b2` with the B2 settings below for private S3-compatible storage; `local-test` is restricted to local/test. Types are comma-separated MIME types. |
+| `FILE_B2_ENDPOINT`, `FILE_B2_BUCKET`, `FILE_B2_KEY_ID`, `FILE_B2_APPLICATION_KEY` | Required with `FILE_STORAGE_PROVIDER=backblaze-b2`. Use the bucket's S3 endpoint and a B2 application key scoped to that bucket with read/write file permissions. Keep the application key only in the backend environment, never in a client app. |
+
+For browser uploads, configure the B2 bucket's CORS rules to allow `PUT` with the
+`content-type` request header from each web origin in `CORS_ORIGINS`. Add `GET`
+and `HEAD` if signed download URLs are opened from browser code. When a web
+origin changes, update both the backend setting and the bucket CORS rules.
+With B2, the files API accepts JPEG, PNG and WebP images only. PDFs are
+rejected before upload. After upload, the backend checks the object's image
+signature and deletes objects that do not match an allowed image type. This
+check does not detect malware; no antivirus scanner is configured.
 
 The web and mobile static sites need `VITE_API_BASE_URL=https://<backend>.onrender.com/v1`. Vite reads it **at build time**, so set it, then redeploy (Clear build cache & deploy). Without it the app runs on the in-memory mock: screens look fine, but nothing is saved and a reload loses it. After changing `CORS_ORIGINS`, redeploy the backend. `render.yaml` already sets it for both sites. After any deploy run `node infra/check-deploy.cjs https://<backend>.onrender.com https://<mobile site> https://<web site>`: it checks backend liveness and database readiness, the CORS preflight for each site, and that each site's bundle contains the API URL (exit code 1 on any failure). See the [operations guide](../infra/README.md) for monitoring and troubleshooting.
 
@@ -227,6 +238,8 @@ Contract details include each milestone's stored terms, amount and currency. Con
 
 | Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
 |---|---|---|---|
+| 2026-12-21 10:44 | Amit | Modified: booking response expiry | Run configured response deadlines in the background. |
+| 2026-12-21 10:28 | Amit | Modified: transaction deadline processing | Run existing overdue closure rules in the background. |
 | 2026-12-15 12:50 | Amit | Modified: publication hold eligibility | Explain hold enforcement and remaining publication policy gaps. |
 | 2026-12-15 12:55 | Amit | Modified: subscription publication gate | Document free access without paid checkout. |
 
@@ -283,3 +296,4 @@ Set `GOOGLE_CLIENT_ID` in the backend environment and set `VITE_GOOGLE_CLIENT_ID
 Google-only production configuration: set `APP_ENV=production`, `OTP_PROVIDER=disabled`, `GOOGLE_CLIENT_ID` to the production web client ID, and `ALLOW_PRIVILEGED_GOOGLE_SIGNIN=true` if linked admin and agent accounts should sign in without MFA. Leave `ALLOW_PRIVILEGED_OTP_SIGNIN` false and `FILE_STORAGE_PROVIDER` unset. Set `VITE_GOOGLE_ONLY_SIGNIN=true` on the web build and use the same Google client ID there. Production OTP request, verification, and email linking are unavailable, including previously issued OTP challenges. Users without a linked Google identity cannot use Google sign-in; a secure account-linking or recovery flow is not implemented. The native app does not yet support Google sign-in. Apply migrations before deploying and configure production database, CORS origins, HTTPS and secrets separately.
 
 Hosted development QA (for example, a separate Render development service): set `APP_ENV=development`, `OTP_PROVIDER=local-test`, `ALLOW_INSECURE_DEV_OTP=true`, and `ALLOW_PRIVILEGED_OTP_SIGNIN=true`. The backend then accepts `123456` for phone/email challenges and includes it in the response so both clients can display it. This is intentionally insecure: anyone who can reach that service can sign in to seeded demo accounts, and privileged roles skip MFA. Keep it separate from real accounts and production data. Run `node scripts/seed-demo.cjs` in that service's shell to create the demo accounts before signing in; the script permits this only when both development QA settings are active.
+

@@ -645,9 +645,6 @@ export class BookingsService {
       const keep = locked.rows.find((row) => row.id === request.keepBookingId)!;
       for (const row of locked.rows) {
         if (row.id === keep.id) continue;
-        if (row.listing_id !== keep.listing_id) {
-          throw new BadRequestException("Selected bookings do not conflict");
-        }
         const overlap = row.slot_start < keep.slot_end && keep.slot_start < row.slot_end;
         if (!overlap) throw new BadRequestException("Selected bookings do not conflict");
       }

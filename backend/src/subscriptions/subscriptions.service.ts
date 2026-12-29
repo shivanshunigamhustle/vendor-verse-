@@ -2,7 +2,8 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { AuthenticatedUser } from "../auth/authenticated-user.decorator";
 import { DatabaseService } from "../database/database.service";
 import { AuditService } from "../platform/audit.service";
-import { CreatePlanDto, CreatePlanVersionDto, MonitorSubscriptionsDto, SetPlanStatusDto } from "./dto/subscription.dto";
+import { ChoosePlanDto, CreatePlanDto, CreatePlanVersionDto, MonitorSubscriptionsDto, SetPlanStatusDto } from "./dto/subscription.dto";
+import { servicePincodeLimit, subscriptionEnd } from "./plan-pincode-limit";
 
 interface PlanRow {
   id: string; name: string; status: string; created_at: Date; updated_at: Date;
@@ -24,7 +25,7 @@ const PLAN_SELECT = `SELECT p.id, p.name, p.status, p.created_at, p.updated_at,
 const planView = (r: PlanRow) => ({ id: r.id, name: r.name, status: r.status,
   version: r.version_number, versionId: r.version_id, priceMinor: r.price_minor,
   currency: r.currency, billingInterval: r.billing_interval,
-  entitlements: r.entitlements ?? {}, createdAt: r.created_at, updatedAt: r.updated_at });
+  entitlements: r.entitlements ?? {}, servicePincodeLimit: servicePincodeLimit(r.name, r.entitlements), createdAt: r.created_at, updatedAt: r.updated_at });
 const subscriptionView = (r: SubscriptionRow) => ({ id: r.id, vendorId: r.vendor_id,
   planVersionId: r.plan_version_id, planName: r.plan_name, state: r.state,
   currentPeriodStart: r.current_period_start, currentPeriodEnd: r.current_period_end,
@@ -132,12 +133,69 @@ export class SubscriptionsService {
 
   async vendorSubscription(user: AuthenticatedUser, vendorId: string) {
     await this.requireOwned(user, vendorId);
-    const found = await this.database.query<SubscriptionRow>(
-      `SELECT s.*, p.name AS plan_name FROM subscriptions s
+    const found = await this.database.query<SubscriptionRow & { entitlements: Record<string, unknown> }>(
+      `SELECT s.*, p.name AS plan_name,
+        (SELECT COALESCE(jsonb_object_agg(e.entitlement_key, e.configured_value), '{}'::jsonb)
+         FROM plan_entitlements e WHERE e.plan_version_id = v.id) AS entitlements
+       FROM subscriptions s
        JOIN plan_versions v ON v.id = s.plan_version_id JOIN plans p ON p.id = v.plan_id
        WHERE s.vendor_id = $1 ORDER BY s.created_at DESC, s.id DESC LIMIT 1`, [vendorId],
     );
-    return { subscription: found.rows[0] ? subscriptionView(found.rows[0]) : null };
+    const row = found.rows[0];
+    const limit = row?.state === "active" && (!row.current_period_end || row.current_period_end > new Date())
+      ? servicePincodeLimit(row.plan_name, row.entitlements) : 0;
+    return { subscription: row ? { ...subscriptionView(row), servicePincodeLimit: limit } : null, servicePincodeLimit: limit };
+  }
+
+  async choosePlan(user: AuthenticatedUser, vendorId: string, body: ChoosePlanDto) {
+    const postalCodes = [...new Set(body.postalCodes.map((value) => value.trim()).filter(Boolean))];
+    if (postalCodes.length !== body.postalCodes.length) throw new BadRequestException("Pincodes must be unique and non-empty");
+    return this.database.transaction(async (client) => {
+      const owned = await client.query<{ registration_country: string }>(
+        `SELECT registration_country FROM vendors WHERE id = $1 AND owner_user_id = $2 FOR UPDATE`,
+        [vendorId, user.userId],
+      );
+      const vendor = owned.rows[0];
+      if (!vendor) throw new NotFoundException("No such vendor for this user");
+      const found = await client.query<{ plan_id: string; plan_name: string; plan_status: string; billing_interval: string | null; entitlements: Record<string, unknown> }>(
+        `SELECT p.id AS plan_id, p.name AS plan_name, p.status AS plan_status, v.billing_interval,
+          (SELECT COALESCE(jsonb_object_agg(e.entitlement_key, e.configured_value), '{}'::jsonb)
+           FROM plan_entitlements e WHERE e.plan_version_id = v.id) AS entitlements
+         FROM plan_versions v JOIN plans p ON p.id = v.plan_id
+         WHERE v.id = $1 AND v.version_number = (SELECT max(current.version_number)
+           FROM plan_versions AS current WHERE current.plan_id = p.id)
+         FOR SHARE OF p, v`, [body.planVersionId],
+      );
+      const plan = found.rows[0];
+      if (!plan || plan.plan_status !== "active") throw new NotFoundException("No active plan version");
+      const limit = servicePincodeLimit(plan.plan_name, plan.entitlements);
+      if (!limit || postalCodes.length > limit) throw new BadRequestException(`This plan allows up to ${limit} service pincode${limit === 1 ? "" : "s"}`);
+      if (vendor.registration_country === "IN" && postalCodes.some((value) => !/^[1-9][0-9]{5}$/.test(value))) {
+        throw new BadRequestException("Enter valid six-digit Indian pincodes");
+      }
+      if (!plan.billing_interval) throw new BadRequestException("This plan needs a billing interval before it can be activated");
+      const now = new Date();
+      let endsAt: Date;
+      try { endsAt = subscriptionEnd(now, plan.billing_interval); }
+      catch { throw new BadRequestException("This plan needs a valid billing interval before it can be activated"); }
+      const country = await client.query<{ id: string }>(`SELECT id FROM countries WHERE iso_code = $1`, [vendor.registration_country]);
+      if (!country.rows[0]) throw new BadRequestException("Vendor registration country is not supported");
+      await client.query(`UPDATE subscriptions SET state = 'cancelled', current_period_end = $2, updated_at = $2
+        WHERE vendor_id = $1 AND state IN ('active', 'payment_failed', 'cancel_at_period_end')`, [vendorId, now]);
+      const inserted = await client.query<{ id: string }>(
+        `INSERT INTO subscriptions (vendor_id, plan_version_id, state, current_period_start, current_period_end)
+         VALUES ($1, $2, 'active', $3, $4) RETURNING id`,
+        [vendorId, body.planVersionId, now, endsAt],
+      );
+      await client.query(`DELETE FROM service_areas WHERE vendor_id = $1 AND listing_id IS NULL AND coverage_type = 'pincode'`, [vendorId]);
+      for (const postalCode of postalCodes) {
+        await client.query(`INSERT INTO service_areas (vendor_id, coverage_type, country_id, postal_code)
+          VALUES ($1, 'pincode', $2, $3)`, [vendorId, country.rows[0].id, postalCode]);
+      }
+      await this.audit.record({ actorUserId: user.userId, action: "vendor.subscription_plan_chosen", targetType: "vendor", targetId: vendorId,
+        metadata: { subscriptionId: inserted.rows[0].id, planVersionId: body.planVersionId, postalCodes, servicePincodeLimit: limit } }, client);
+      return { subscriptionId: inserted.rows[0].id, planName: plan.plan_name, currentPeriodEnd: endsAt, postalCodes, servicePincodeLimit: limit };
+    });
   }
 
   async vendorLeadUsage(user: AuthenticatedUser, vendorId: string) {

@@ -1,5 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { AppEnvironmentConfig } from "../config/environment";
 
 export interface SignedUpload {
@@ -9,8 +11,8 @@ export interface SignedUpload {
 }
 
 /**
- * Private S3-compatible object storage (docs/06). The real provider is not
- * chosen yet; nothing here reads or serves bytes through the API.
+ * Private S3-compatible object storage (docs/06). Bytes go directly between
+ * clients and the provider using short-lived signed URLs.
  */
 export interface FileStorageProvider {
   /** Short-lived URL the client uploads the bytes to. */
@@ -30,6 +32,81 @@ export interface FileStorageProvider {
 }
 
 export const FILE_STORAGE_PROVIDER = Symbol("FILE_STORAGE_PROVIDER");
+
+/** Backblaze B2's S3-compatible private bucket adapter. */
+@Injectable()
+export class BackblazeB2FileStorageProvider implements FileStorageProvider {
+  private readonly client: S3Client;
+  private readonly bucket: string;
+
+  constructor(config: ConfigService<AppEnvironmentConfig, true>) {
+    const endpoint = config.get("FILE_B2_ENDPOINT", { infer: true });
+    const bucket = config.get("FILE_B2_BUCKET", { infer: true });
+    const keyId = config.get("FILE_B2_KEY_ID", { infer: true });
+    const applicationKey = config.get("FILE_B2_APPLICATION_KEY", { infer: true });
+    if (!endpoint || !bucket || !keyId || !applicationKey) {
+      throw new Error("Backblaze B2 file storage configuration is incomplete");
+    }
+    this.bucket = bucket;
+    const region = new URL(endpoint).hostname.split(".")[1];
+    this.client = new S3Client({
+      region,
+      endpoint,
+      forcePathStyle: true,
+      credentials: { accessKeyId: keyId, secretAccessKey: applicationKey },
+    });
+  }
+
+  async createUploadUrl(input: {
+    storageKey: string;
+    contentType: string;
+    sizeBytes: number;
+    expiresInSeconds: number;
+  }): Promise<SignedUpload> {
+    const url = await getSignedUrl(
+      this.client,
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: input.storageKey,
+        ContentType: input.contentType,
+      }),
+      { expiresIn: input.expiresInSeconds },
+    );
+    return {
+      url,
+      method: "PUT",
+      headers: { "content-type": input.contentType },
+    };
+  }
+
+  async createDownloadUrl(input: {
+    storageKey: string;
+    expiresInSeconds: number;
+  }): Promise<string> {
+    return getSignedUrl(
+      this.client,
+      new GetObjectCommand({ Bucket: this.bucket, Key: input.storageKey }),
+      { expiresIn: input.expiresInSeconds },
+    );
+  }
+
+  async statObject(storageKey: string): Promise<{ sizeBytes: number } | null> {
+    try {
+      const result = await this.client.send(
+        new HeadObjectCommand({ Bucket: this.bucket, Key: storageKey }),
+      );
+      return typeof result.ContentLength === "number"
+        ? { sizeBytes: result.ContentLength }
+        : null;
+    } catch (error) {
+      const candidate = error as { name?: string; $metadata?: { httpStatusCode?: number } };
+      if (candidate.name === "NotFound" || candidate.$metadata?.httpStatusCode === 404) {
+        return null;
+      }
+      throw error;
+    }
+  }
+}
 
 export type ScanVerdict = "clean" | "infected" | "failed";
 
