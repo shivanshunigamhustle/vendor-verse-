@@ -1,3 +1,8 @@
 /.codex-local-pg/
 /apps/native/dist-verify/
 /.tmp-*.log
+/.tmp-native-booking-check/
+/apps/native/.tmp-compare-export/
+/apps/native/.tmp-listing-report-export/
+/apps/native/.tmp-notification-export/
+/apps/native/.tmp-report-export/
