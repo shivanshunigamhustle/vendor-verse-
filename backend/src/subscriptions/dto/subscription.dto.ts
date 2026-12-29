@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsIn, IsInt, IsObject, IsOptional, IsString, Length, Max, Min } from "class-validator";
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsObject, IsOptional, IsString, Length, Max, Min } from "class-validator";
 
 export class CreatePlanDto {
   @ApiProperty() @IsString() @Length(1, 100)
@@ -32,4 +32,13 @@ export class MonitorSubscriptionsDto {
   @ApiPropertyOptional({ enum: ["active", "payment_failed", "expired", "cancel_at_period_end", "cancelled"] })
   @IsOptional() @IsIn(["active", "payment_failed", "expired", "cancel_at_period_end", "cancelled"])
   state?: string;
+}
+
+export class ChoosePlanDto {
+  @ApiProperty({ format: "uuid" }) @IsString() @Length(36, 36)
+  planVersionId!: string;
+
+  @ApiProperty({ type: [String], description: "Pincodes the vendor will serve under this plan." })
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(5) @IsString({ each: true }) @Length(1, 16, { each: true })
+  postalCodes!: string[];
 }

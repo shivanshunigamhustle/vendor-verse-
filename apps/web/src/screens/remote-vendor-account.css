@@ -1,0 +1,76 @@
+.vv-vendor-workspace-route .vx-panel .vv-screen-layout:has(> .vv-vendor-business-profile-scroll) > header {
+  padding-inline: max(24px, calc((100% - 992px) / 2));
+}
+
+.vv-vendor-workspace-route .vv-screen-scroll.vv-vendor-business-profile-scroll > div {
+  width: min(100%, 1040px);
+  margin-inline: auto;
+  padding: 16px 24px 32px;
+}
+
+.vv-vendor-business-profile-scroll .vv-vendor-business-profile-card {
+  padding: 22px 28px;
+  border: 1px solid #e0eaf4;
+  border-radius: 20px;
+  box-shadow: 0 8px 28px rgba(35, 69, 108, .05);
+}
+
+.vv-vendor-business-profile-card .vv-agent-photo-picker {
+  gap: 16px;
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+}
+
+.vv-vendor-business-profile-card .vv-agent-photo-preview,
+.vv-vendor-business-profile-card .vv-agent-photo-preview img {
+  width: 72px;
+  height: 72px;
+}
+
+.vv-vendor-business-profile-card .vv-agent-photo-picker h3 { font-size: 15px; }
+.vv-vendor-business-profile-card .vv-agent-photo-picker p { margin: 6px 0 10px; font-size: 13px; }
+
+.vv-vendor-business-profile-heading { margin-bottom: 16px; }
+.vv-vendor-business-profile-heading h2 { margin: 0; color: #17324e; font-size: 18px; font-weight: 750; }
+.vv-vendor-business-profile-heading p { margin: 4px 0 0; color: #71869b; font-size: 13px; }
+
+.vv-vendor-business-profile-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 24px;
+}
+
+.vv-vendor-business-profile-fields > * { min-width: 0; }
+.vv-vendor-business-profile-wide { grid-column: 1 / -1; }
+.vv-vendor-business-profile-fields input { height: 44px; }
+.vv-vendor-business-profile-fields textarea { min-height: 76px; }
+
+.vv-vendor-business-profile-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #e8eef5;
+}
+
+.vv-vendor-business-profile-actions button { min-width: 160px; }
+.vv-vendor-business-profile-error { margin-top: 14px; }
+
+[data-theme='dark'] .vv-vendor-business-profile-scroll .vv-vendor-business-profile-card { border-color: #304355; background: #1d2d3b; }
+[data-theme='dark'] .vv-vendor-business-profile-heading h2 { color: #edf4fa; }
+[data-theme='dark'] .vv-vendor-business-profile-heading p { color: #a8b8c7; }
+[data-theme='dark'] .vv-vendor-business-profile-actions { border-color: #304355; }
+
+@media (max-width: 760px) {
+  .vv-vendor-workspace-route .vx-panel .vv-screen-layout:has(> .vv-vendor-business-profile-scroll) > header { padding-inline: 20px; }
+  .vv-vendor-workspace-route .vv-screen-scroll.vv-vendor-business-profile-scroll > div { padding: 14px 20px 30px; }
+  .vv-vendor-business-profile-scroll .vv-vendor-business-profile-card { padding: 20px; }
+  .vv-vendor-business-profile-fields { grid-template-columns: 1fr; gap: 16px; }
+  .vv-vendor-business-profile-wide { grid-column: auto; }
+}
+
+@media (max-width: 480px) {
+  .vv-vendor-workspace-route .vv-screen-scroll.vv-vendor-business-profile-scroll > div { padding-inline: 14px; }
+  .vv-vendor-business-profile-scroll .vv-vendor-business-profile-card { padding: 18px; }
+  .vv-vendor-business-profile-actions button { width: 100%; }
+}

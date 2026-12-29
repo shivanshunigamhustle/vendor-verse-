@@ -32,6 +32,14 @@ function harness() {
 }
 
 describe("BookingsService", () => {
+  it("resolves overlapping confirmed bookings from different listings", async () => {
+    const h = harness();
+    h.clientQuery.mockResolvedValueOnce(result([
+      { id: "keep", state: "confirmed", listing_id: "one", slot_start: new Date("2099-01-01T10:00Z"), slot_end: new Date("2099-01-01T11:00Z"), capacity_id: null },
+      { id: "cancel", state: "confirmed", listing_id: "two", slot_start: new Date("2099-01-01T10:30Z"), slot_end: new Date("2099-01-01T11:30Z"), capacity_id: null },
+    ])).mockResolvedValue(result());
+    await expect(h.service.resolveConflicts(user, { keepBookingId: "keep", cancelBookingIds: ["cancel"] })).resolves.toEqual({ keptBookingId: "keep", cancelledBookingIds: ["cancel"] });
+  });
   it("requires an idempotency key before creating a booking", async () => {
     const h = harness();
     await expect(

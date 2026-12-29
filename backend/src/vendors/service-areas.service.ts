@@ -9,6 +9,7 @@ import { AuthenticatedUser } from "../auth/authenticated-user.decorator";
 import { DatabaseService } from "../database/database.service";
 import { AuditService } from "../platform/audit.service";
 import { CoverageType, CreateServiceAreaDto } from "./dto/service-area.dto";
+import { servicePincodeLimit } from "../subscriptions/plan-pincode-limit";
 
 export interface ServiceAreaView {
   id: string;
@@ -91,6 +92,31 @@ export class ServiceAreasService {
         );
         if (owned.rowCount !== 1) {
           throw new NotFoundException("No such vendor for this user");
+        }
+        if (request.coverageType === "pincode") {
+          const plan = await client.query<{ plan_name: string; entitlements: Record<string, unknown> }>(
+            `SELECT p.name AS plan_name,
+              (SELECT COALESCE(jsonb_object_agg(e.entitlement_key, e.configured_value), '{}'::jsonb)
+               FROM plan_entitlements e WHERE e.plan_version_id = v.id) AS entitlements
+             FROM subscriptions s JOIN plan_versions v ON v.id = s.plan_version_id
+             JOIN plans p ON p.id = v.plan_id
+             WHERE s.vendor_id = $1 AND s.state = 'active'
+               AND (s.current_period_end IS NULL OR s.current_period_end > CURRENT_TIMESTAMP)
+             ORDER BY s.created_at DESC, s.id DESC LIMIT 1`, [vendorId],
+          );
+          const limit = servicePincodeLimit(plan.rows[0]?.plan_name, plan.rows[0]?.entitlements);
+          const count = await client.query<{ total: string }>(
+            `SELECT count(*)::text AS total FROM service_areas
+             WHERE vendor_id = $1 AND listing_id IS NULL AND coverage_type = 'pincode'`, [vendorId],
+          );
+          if (Number(count.rows[0]?.total || 0) >= limit) {
+            throw new ConflictException(limit === 0
+              ? "Choose a plan with service pincode access before adding a pincode"
+              : `Your plan includes ${limit} service pincode${limit === 1 ? "" : "s"}. Upgrade your plan to add more.`);
+          }
+          if (request.countryCode === "IN" && !/^[1-9][0-9]{5}$/.test(request.postalCode || "")) {
+            throw new BadRequestException("Enter a valid six-digit Indian pincode");
+          }
         }
         const country = await this.resolveCountry(client, request);
         const values = [

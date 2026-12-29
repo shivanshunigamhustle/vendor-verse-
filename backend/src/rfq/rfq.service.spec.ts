@@ -13,6 +13,7 @@ function harness() {
   const clientQuery = jest.fn();
   const record = jest.fn().mockResolvedValue(undefined);
   const enqueue = jest.fn().mockResolvedValue(undefined);
+  const notify = jest.fn().mockResolvedValue("notification-1");
   const database = {
     query,
     transaction: (operation: (client: unknown) => unknown) =>
@@ -23,6 +24,7 @@ function harness() {
       database,
       { record } as unknown as AuditService,
       { enqueue } as unknown as OutboxService,
+      { notify } as never,
       { createFromAcceptedTerms: jest.fn() } as never,
       { createFromAcceptedTerms: jest.fn() } as never,
       { createFromAcceptedTerms: jest.fn() } as never,
@@ -32,6 +34,7 @@ function harness() {
     clientQuery,
     record,
     enqueue,
+    notify,
   };
 }
 
@@ -118,6 +121,63 @@ describe("RfqService", () => {
     );
     expect(h.query.mock.calls[0][0]).toContain("vendor.owner_user_id = $2");
     expect(h.query.mock.calls[0][1]).toEqual(["rfq-1", user.userId]);
+  });
+
+  it("notifies the customer with an RFQ link when a vendor submits a quote", async () => {
+    const h = harness();
+    h.clientQuery
+      .mockResolvedValueOnce(
+        result([
+          {
+            state: "open",
+            quote_deadline_at: new Date("2099-01-01T00:00:00Z"),
+            kind: "service",
+            customer_user_id: "customer-1",
+          },
+        ]),
+      )
+      .mockResolvedValueOnce(result([{ id: "vendor-1" }]))
+      .mockResolvedValueOnce(result([{ id: "vendor-1" }]))
+      .mockResolvedValueOnce(result([{ id: "quote-1" }]))
+      .mockResolvedValueOnce(result([{ id: "quote-revision-1" }]))
+      .mockResolvedValueOnce(result())
+      .mockResolvedValueOnce(
+        result([
+          {
+            id: "quote-1",
+            rfq_id: "rfq-1",
+            vendor_id: "vendor-1",
+            current_revision: 1,
+            state: "submitted",
+            currency: "INR",
+            total_minor: "25000",
+            scope: "Supply materials",
+            inclusions: [],
+            exclusions: [],
+            timeline: {},
+            terms: {},
+            lines: [],
+            created_at: new Date("2026-12-28T05:00:00Z"),
+          },
+        ]),
+      );
+
+    await h.service.submitQuote(user, "rfq-1", {
+      vendorId: "vendor-1",
+      currency: "INR",
+      totalMinor: 25000,
+      scope: "Supply materials",
+    });
+
+    expect(h.notify).toHaveBeenCalledWith(
+      expect.objectContaining({
+        recipientUserId: "customer-1",
+        eventType: "quote.received",
+        linkedResource: { type: "rfq", id: "rfq-1" },
+        dedupeKey: "quote:quote-1:revision:1",
+      }),
+      expect.anything(),
+    );
   });
 
   it("accepts one submitted quote under an RFQ lock and snapshots its terms", async () => {

@@ -69,6 +69,10 @@ export class ProfileLocaleDto {
 
 /** PATCH semantics: an omitted field is unchanged; `null` clears email and companyName. */
 export class UpdateProfileDto {
+  @ApiPropertyOptional({ format: "uuid", description: "An uploaded image owned by this account." })
+  @NotNullWhenPresent()
+  @IsUUID()
+  photoFileId?: string;
   @ApiPropertyOptional({ example: "Aarav Mehta", minLength: 2, maxLength: 120 })
   @NotNullWhenPresent()
   @Transform(trim)

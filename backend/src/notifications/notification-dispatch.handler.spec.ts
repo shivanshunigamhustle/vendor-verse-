@@ -53,8 +53,8 @@ describe("NotificationDispatchHandler", () => {
       if (/FROM notifications WHERE id/.test(sql))
         return { rows: [notification] };
       if (/FROM notification_templates/.test(sql)) return { rows: templates };
-      if (/SELECT id, status FROM notification_delivery_attempts/.test(sql))
-        return { rows: [{ id: "a1", status: attemptStatus }] };
+      if (/UPDATE notification_delivery_attempts/.test(sql) && /RETURNING id/.test(sql))
+        return { rows: ["sent", "skipped"].includes(attemptStatus) ? [] : [{ id: "a1" }] };
       if (/FROM notification_preferences/.test(sql))
         return { rows: preference };
       return { rows: [], rowCount: 1 };

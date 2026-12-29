@@ -50,6 +50,11 @@ describe("UpdateProfileDto", () => {
     await expect(errorsFor(UpdateProfileDto, { email: null })).resolves.toEqual([]);
   });
 
+  it("requires a UUID for a personal photo", async () => {
+    await expect(errorsFor(UpdateProfileDto, { photoFileId: "not-a-file" })).resolves.toContain("photoFileId");
+    await expect(errorsFor(UpdateProfileDto, { photoFileId: "123e4567-e89b-42d3-a456-426614174000" })).resolves.toEqual([]);
+  });
+
   it("limits the locale to known shapes (English and Hindi at launch)", async () => {
     await expect(errorsFor(UpdateProfileDto, { locale: { language: "fr" } })).resolves.toContain("locale");
     await expect(errorsFor(UpdateProfileDto, { locale: { currency: "rupees" } })).resolves.toContain("locale");

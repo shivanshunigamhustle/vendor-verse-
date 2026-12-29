@@ -59,7 +59,7 @@ export function NotifBell({ role, className }) {
   const inbox = useInbox(role, dropdown && open && (!remoteInbox || signedIn))
   const remoteCount = useUnreadCount(role, signedIn)
   const n = remoteInbox ? (signedIn ? remoteCount : 0) : notifs[role]?.filter((x) => !x.read).length || 0
-  const list = remoteInbox ? (signedIn ? inbox.rows.slice(0, 8) : []) : (notifs[role] || []).slice(0, 8)
+  const list = remoteInbox ? (signedIn ? inbox.rows : []) : (notifs[role] || []).slice(0, 8)
   useEffect(() => {
     if (!open) return undefined
     const close = (event) => { if (!anchorRef.current?.contains(event.target)) setOpen(false) }
@@ -86,6 +86,7 @@ export function NotifBell({ role, className }) {
       {dropdown && open && <div className="vv-notif-dropdown" role="dialog" aria-label="Recent notifications">
         <div className="vv-notif-dropdown-head"><div><p>Notifications</p><span>{n ? `${n} unread` : 'All caught up'}</span></div>{n > 0 && <button type="button" onClick={markAll}>Mark all read</button>}</div>
         {remoteInbox && inbox.error ? <p className="vv-notif-empty" role="alert">{inbox.error}</p> : list.length === 0 ? <p className="vv-notif-empty">{remoteInbox && inbox.loading ? 'Loading notifications…' : 'No recent notifications.'}</p> : <div className="vv-notif-list">{list.map((item) => <button type="button" key={item.id} className={item.read ? 'vv-notif-row is-read' : 'vv-notif-row'} onClick={() => openNotification(item)}><span className="vv-notif-dot" /><span><b>{item.title}</b><small>{item.body}</small><em>{item.time}</em></span></button>)}</div>}
+        {remoteInbox && signedIn && inbox.more && <button type="button" className="vv-notif-empty" disabled={inbox.loading} onClick={inbox.loadMore}>{inbox.loading ? 'Loading…' : 'Load older notifications'}</button>}
       </div>}
     </div>
   )

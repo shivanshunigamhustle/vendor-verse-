@@ -16,6 +16,7 @@ import {
 
 export interface ProfileView {
   userId: string;
+  photoFileId: string | null;
   displayName: string | null;
   phone: string | null;
   email: string | null;
@@ -42,6 +43,7 @@ export interface LocationView {
 
 interface ProfileRow {
   id: string;
+  photo_file_id: string | null;
   locale: ProfileView["locale"] | null;
   display_name: string | null;
   contact_email: string | null;
@@ -77,7 +79,7 @@ export class ProfileService {
   async getProfile(user: AuthenticatedUser): Promise<ProfileView> {
     const result = await this.database.query<ProfileRow>(
       `SELECT account.id, account.locale,
-              profile.display_name, profile.contact_email,
+              profile.display_name, profile.contact_email, profile.photo_file_id,
               profile.customer_type, profile.company_name,
               (SELECT identifier.normalized_value
                FROM user_identifiers AS identifier
@@ -117,12 +119,22 @@ export class ProfileService {
         contact_email: string | null;
         customer_type: "individual" | "business";
         company_name: string | null;
+        photo_file_id: string | null;
       }>(
-        `SELECT display_name, contact_email, customer_type, company_name
+        `SELECT display_name, contact_email, customer_type, company_name, photo_file_id
          FROM customer_profiles WHERE user_id = $1 FOR UPDATE`,
         [user.userId],
       );
       const before = current.rows[0];
+      if (request.photoFileId !== undefined) {
+        const image = await client.query(
+          `SELECT 1 FROM files WHERE id = $1 AND owner_user_id = $2
+             AND purpose = 'profile-photo' AND uploaded_at IS NOT NULL
+             AND scan_status = 'clean'`,
+          [request.photoFileId, user.userId],
+        );
+        if (image.rowCount !== 1) throw new BadRequestException("Profile photo must be an uploaded image owned by this account");
+      }
       const customerType =
         request.customerType ?? before?.customer_type ?? "individual";
       // an individual has no company; a business keeps or sets one
@@ -135,13 +147,14 @@ export class ProfileService {
 
       await client.query(
         `INSERT INTO customer_profiles
-           (user_id, display_name, contact_email, customer_type, company_name)
-         VALUES ($1, $2, $3, $4, $5)
+           (user_id, display_name, contact_email, customer_type, company_name, photo_file_id)
+         VALUES ($1, $2, $3, $4, $5, $6)
          ON CONFLICT (user_id) DO UPDATE
            SET display_name = EXCLUDED.display_name,
                contact_email = EXCLUDED.contact_email,
                customer_type = EXCLUDED.customer_type,
-               company_name = EXCLUDED.company_name`,
+               company_name = EXCLUDED.company_name,
+               photo_file_id = EXCLUDED.photo_file_id`,
         [
           user.userId,
           request.displayName ?? before?.display_name ?? null,
@@ -150,6 +163,7 @@ export class ProfileService {
             : request.email,
           customerType,
           companyName,
+          request.photoFileId ?? before?.photo_file_id ?? null,
         ],
       );
 
@@ -326,6 +340,7 @@ export class ProfileService {
   private toProfile(row: ProfileRow): ProfileView {
     return {
       userId: row.id,
+      photoFileId: row.photo_file_id ?? null,
       displayName: row.display_name,
       phone: row.phone,
       email: row.contact_email,

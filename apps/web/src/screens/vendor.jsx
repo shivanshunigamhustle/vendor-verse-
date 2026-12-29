@@ -772,6 +772,18 @@ function CustomerSidebar({ active, collapsed, onNavigate }) {
   const initials = displayName.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
   const navRef = useRef(null)
   const [pill, setPill] = useState(null)
+  const [photoUrl, setPhotoUrl] = useState('')
+
+  useEffect(() => {
+    if (!me.loggedIn || !authService.isRemote) { setPhotoUrl(''); return }
+    let activeRequest = true
+    authService.getProfile().then(async (result) => {
+      if (!result.ok || !result.profile?.photoFileId) { if (activeRequest) setPhotoUrl(''); return }
+      const link = await authService.getFileDownloadUrl(result.profile.photoFileId)
+      if (activeRequest) setPhotoUrl(link.ok ? link.url : '')
+    }).catch(() => { if (activeRequest) setPhotoUrl('') })
+    return () => { activeRequest = false }
+  }, [active, me.loggedIn, me.userId])
 
   useLayoutEffect(() => {
     const activeElement = navRef.current?.querySelector('.is-active')
@@ -804,7 +816,7 @@ function CustomerSidebar({ active, collapsed, onNavigate }) {
       <div className="vx-side-bottom">
         <button type="button" className={cx('vx-nav-item vx-switch-mode', !me.hasVendorAccount && active === 'v_register_type' && 'is-active')} title={collapsed ? (me.hasVendorAccount ? 'Switch to vendor' : 'Become a vendor') : undefined} onClick={async () => { if (!me.hasVendorAccount) { nav.go('v_register_type'); onNavigate?.(); return }; const switched = await authService.switchMode?.('VENDOR'); if (switched && !switched.ok) { toast(switched.message, 'warn'); return }; setMe({ ...me, role: 'vendor', name: me.vendorOwnerName || me.vendorName || me.name, buyerMode: false }); nav.reset('v_dash'); onNavigate?.() }}><ArrowLeftRight size={16} aria-hidden="true" /><span className="vx-lbl">{me.hasVendorAccount ? 'Switch to vendor' : 'Become a vendor'}</span><ChevronRight className="vx-switch-arrow" size={15} aria-hidden="true" /></button>
         <div className="vx-side-user">
-          <span className="vx-side-avatar">{initials}</span>
+          <span className="vx-side-avatar" style={{ overflow: 'hidden' }}>{photoUrl ? <img src={photoUrl} alt="" onError={() => setPhotoUrl('')} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit' }} /> : initials}</span>
           <div className="vx-lbl"><b>{displayName}</b><small>Customer</small></div>
         </div>
         <button type="button" className="vx-nav-item vx-logout" title={collapsed ? 'Log out' : undefined} onClick={logout}><LogOut size={16} strokeWidth={1.85} aria-hidden="true" /><span className="vx-lbl">Log out</span></button>

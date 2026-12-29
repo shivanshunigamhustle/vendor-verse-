@@ -377,6 +377,14 @@ describe("RemoteBookingsService.transition", () => {
     );
   });
 
+  it("does not release capacity referenced by an unconfirmed request", async () => {
+    const h = harness();
+    h.clientQuery.mockResolvedValueOnce(result([bookingRow({ state: "requested", capacity_id: "cap1" })])).mockResolvedValue(result());
+    h.query.mockResolvedValue(result([bookingRow({ state: "cancelled" })]));
+    await h.service.cancel(customer, "b1", { reason: "plans" });
+    expect(usesSql(h.clientQuery.mock.calls, "GREATEST(reserved - 1, 0)")).toBe(false);
+  });
+
   it("cancelling one occurrence leaves the series unless the customer chooses (D-011)", async () => {
     const occurrence = bookingRow({
       state: "confirmed",
@@ -518,6 +526,13 @@ describe("RemoteBookingsService modifications (F-BKG-04)", () => {
 });
 
 describe("RemoteBookingsService reads", () => {
+  it("expires due requests and records each system event in the same transaction", async () => {
+    const h = harness();
+    h.clientQuery.mockResolvedValueOnce(result([{ id: "b1" }])).mockResolvedValueOnce(result());
+    await h.service.expireDueRequests();
+    expect(h.clientQuery.mock.calls[0][0]).toContain("response_due_at <= CURRENT_TIMESTAMP");
+    expect(h.clientQuery.mock.calls[1][1]).toEqual(["b1", "expired", "requested", "expired"]);
+  });
   it("applies passed deadlines as system events before listing", async () => {
     const h = harness();
     h.clientQuery

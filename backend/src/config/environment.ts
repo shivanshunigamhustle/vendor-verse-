@@ -34,7 +34,11 @@ export interface AppEnvironmentConfig {
    * downloads are refused (fail closed) because the values are owner
    * decisions that are not made yet.
    */
-  FILE_STORAGE_PROVIDER?: "local-test";
+  FILE_STORAGE_PROVIDER?: "local-test" | "backblaze-b2";
+  FILE_B2_ENDPOINT?: string;
+  FILE_B2_BUCKET?: string;
+  FILE_B2_KEY_ID?: string;
+  FILE_B2_APPLICATION_KEY?: string;
   FILE_MAX_BYTES?: number;
   FILE_ALLOWED_CONTENT_TYPES?: string[];
   FILE_UPLOAD_URL_TTL_SECONDS?: number;
@@ -151,13 +155,22 @@ export function validateEnvironment(
   }
 
   const fileStorage = environment.FILE_STORAGE_PROVIDER;
-  if (appEnvironment === "production" && !isBlank(fileStorage)) {
-    throw new Error("Local-test file storage is unavailable in production");
-  }
-  if (!isBlank(fileStorage) && String(fileStorage).trim() !== "local-test") {
+  const storageProvider = isBlank(fileStorage)
+    ? undefined
+    : String(fileStorage).trim();
+  if (storageProvider && !["local-test", "backblaze-b2"].includes(storageProvider)) {
     throw new Error(
       `Unsupported FILE_STORAGE_PROVIDER: ${String(fileStorage)}`,
     );
+  }
+  if (appEnvironment === "production" && storageProvider === "local-test") {
+    throw new Error("Local-test file storage is unavailable in production");
+  }
+  const b2Endpoint = storageProvider === "backblaze-b2"
+    ? requiredString(environment, "FILE_B2_ENDPOINT")
+    : undefined;
+  if (b2Endpoint && !/^https:\/\/[a-z0-9.-]+$/.test(b2Endpoint)) {
+    throw new Error("FILE_B2_ENDPOINT must be an https:// S3 endpoint hostname");
   }
   const contentTypes = isBlank(environment.FILE_ALLOWED_CONTENT_TYPES)
     ? undefined
@@ -212,7 +225,11 @@ export function validateEnvironment(
       isBlank(environment.ALLOW_PRIVILEGED_OTP_SIGNIN)
         ? false
         : requiredBoolean(environment, "ALLOW_PRIVILEGED_OTP_SIGNIN"),
-    FILE_STORAGE_PROVIDER: isBlank(fileStorage) ? undefined : "local-test",
+    FILE_STORAGE_PROVIDER: storageProvider as AppEnvironmentConfig["FILE_STORAGE_PROVIDER"],
+    FILE_B2_ENDPOINT: b2Endpoint,
+    FILE_B2_BUCKET: storageProvider === "backblaze-b2" ? requiredString(environment, "FILE_B2_BUCKET") : undefined,
+    FILE_B2_KEY_ID: storageProvider === "backblaze-b2" ? requiredString(environment, "FILE_B2_KEY_ID") : undefined,
+    FILE_B2_APPLICATION_KEY: storageProvider === "backblaze-b2" ? requiredString(environment, "FILE_B2_APPLICATION_KEY") : undefined,
     FILE_MAX_BYTES: optionalPositiveInteger(environment, "FILE_MAX_BYTES"),
     FILE_ALLOWED_CONTENT_TYPES: contentTypes?.map((type) => type.toLowerCase()),
     FILE_UPLOAD_URL_TTL_SECONDS: optionalPositiveInteger(

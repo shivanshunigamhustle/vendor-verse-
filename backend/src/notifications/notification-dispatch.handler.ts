@@ -124,8 +124,9 @@ export class NotificationDispatchHandler
   }
 
   /**
-   * Returns the attempt row to work on, or null when that channel is already
-   * settled. Pending and failed rows are picked up again on a retry.
+   * Atomically claims an attempt, or returns null if another worker owns it
+   * or the channel is already settled. A claim older than five minutes is
+   * recoverable after a worker crash.
    */
   private async claimAttempt(
     notificationId: string,
@@ -139,15 +140,16 @@ export class NotificationDispatchHandler
        ON CONFLICT (idempotency_key) DO NOTHING`,
       [notificationId, channel, key],
     );
-    const row = await this.database.query<{ id: string; status: string }>(
-      `SELECT id, status FROM notification_delivery_attempts
-       WHERE idempotency_key = $1`,
+    const row = await this.database.query<{ id: string }>(
+      `UPDATE notification_delivery_attempts
+       SET status = 'processing', claimed_at = CURRENT_TIMESTAMP
+       WHERE idempotency_key = $1
+         AND (status IN ('pending', 'failed') OR
+              (status = 'processing' AND claimed_at < CURRENT_TIMESTAMP - INTERVAL '5 minutes'))
+       RETURNING id`,
       [key],
     );
-    const attempt = row.rows[0];
-    return attempt && ["pending", "failed"].includes(attempt.status)
-      ? attempt.id
-      : null;
+    return row.rows[0]?.id ?? null;
   }
 
   /** Unset means enabled: a stored preference can only switch a channel off. */
@@ -172,7 +174,7 @@ export class NotificationDispatchHandler
     await this.database.query(
       `UPDATE notification_delivery_attempts
        SET status = $2, provider_reference = $3, error = $4,
-           attempted_at = CURRENT_TIMESTAMP
+           attempted_at = CURRENT_TIMESTAMP, claimed_at = NULL
        WHERE id = $1`,
       [attemptId, status, providerReference, error?.slice(0, 1000) ?? null],
     );

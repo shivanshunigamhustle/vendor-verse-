@@ -96,6 +96,7 @@ export function RemoteVendorProfile({ params = {} }) {
                   <MessageCircle size={19} aria-hidden="true" />{busy ? 'Opening…' : 'Message vendor'}
                 </button>
                 <p>Ask a question or send your requirements and quote request directly in chat.</p>
+                <button type="button" className="text-sm font-semibold text-slate-700 underline" onClick={() => me.loggedIn ? nav.go('c_report', { type: 'vendor', id: v.id }) : openAuthDialog('signin')}>Report vendor</button>
               </>
             )}
           </div>
@@ -144,6 +145,11 @@ export function RemoteMessages() {
   const nav = useNav()
   const { me, threads } = useApp()
   const state = useLoad(() => (me.loggedIn ? authService.listConversations() : Promise.resolve({ ok: true, conversations: [] })), [me.loggedIn, me.role])
+  useEffect(() => {
+    if (!me.loggedIn) return undefined
+    const timer = setInterval(() => state.reload(), 5000)
+    return () => clearInterval(timer)
+  }, [me.loggedIn, me.role]) // eslint-disable-line react-hooks/exhaustive-deps
   const directoryThreads = useMemo(
     () => (threads?.customer || []).filter((t) => isDirectoryThreadId(t.id)),
     [threads],
@@ -295,7 +301,10 @@ export function RemoteChat({ params = {}, initialConversations }) {
   useEffect(() => { authService.apiRequest('/me').then((r) => { if (r.ok) setOwnUserId(r.data?.userId || '') }) }, [])
   useEffect(() => {
     if (!me.loggedIn || !selectedId || isDir) return undefined
-    const timer = setInterval(() => state.reload(), 5000)
+    const timer = setInterval(() => {
+      state.reload()
+      inbox.reload()
+    }, 5000)
     return () => clearInterval(timer)
   }, [me.loggedIn, selectedId, isDir]) // eslint-disable-line react-hooks/exhaustive-deps
 

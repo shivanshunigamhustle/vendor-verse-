@@ -10,13 +10,13 @@ const PAGE = 20
 export function useInbox(role, enabled = true) {
   const [state, setState] = useState({ items: [], loading: remoteInbox && enabled, error: '', more: false })
 
-  const load = useCallback(async (before) => {
+  const load = useCallback(async (beforeId) => {
     if (!remoteInbox || !enabled) return
     setState((s) => ({ ...s, loading: true, error: '' }))
-    const r = await authService.listNotifications({ limit: PAGE, before })
+    const r = await authService.listNotifications({ limit: PAGE, beforeId })
     setState((s) =>
       r.ok
-        ? { items: before ? [...s.items, ...r.notifications] : r.notifications, loading: false, error: '', more: r.notifications.length === PAGE }
+        ? { items: beforeId ? [...s.items, ...r.notifications.filter((item) => !s.items.some((existing) => existing.id === item.id))] : r.notifications, loading: false, error: '', more: r.notifications.length === PAGE }
         : { ...s, loading: false, error: r.message },
     )
   }, [enabled])
@@ -39,7 +39,7 @@ export function useInbox(role, enabled = true) {
     if (r.ok) setState((s) => ({ ...s, items: s.items.map((x) => ({ ...x, read: true })) }))
     return r
   }
-  const loadMore = () => load(state.items[state.items.length - 1]?.createdAt)
+  const loadMore = () => { if (!state.loading && state.more && state.items.length) load(state.items[state.items.length - 1].id) }
 
   return { rows: state.items.map((x) => toRow(x, role)), loading: state.loading, error: state.error, more: state.more, markRead, markAll, loadMore, reload: () => load() }
 }

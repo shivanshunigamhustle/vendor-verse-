@@ -6,20 +6,23 @@ import { FileScanHandler } from "./file-scan.handler";
 import {
   FILE_SCANNER,
   FILE_STORAGE_PROVIDER,
+  BackblazeB2FileStorageProvider,
   LocalTestFileScanner,
   LocalTestFileStorageProvider,
 } from "./file-storage.provider";
+import { B2ImageValidator } from "./b2-image-validator";
 import { FilesController } from "./files.controller";
 import { FilesService } from "./files.service";
 
 /**
- * Providers are chosen by FILE_STORAGE_PROVIDER. Unset means none: the module
- * loads but uploads, downloads and scans are refused. Only the local/test
- * stand-ins exist until the storage and malware-scan providers are chosen.
+ * Storage is selected by FILE_STORAGE_PROVIDER. B2 images are signature
+ * checked after upload; no malware scanner is configured.
  */
 type Config = ConfigService<AppEnvironmentConfig, true>;
 const useLocalTest = (config: Config) =>
   config.get("FILE_STORAGE_PROVIDER", { infer: true }) === "local-test";
+const useB2 = (config: Config) =>
+  config.get("FILE_STORAGE_PROVIDER", { infer: true }) === "backblaze-b2";
 
 @Module({
   imports: [AuthModule],
@@ -31,13 +34,21 @@ const useLocalTest = (config: Config) =>
       provide: FILE_STORAGE_PROVIDER,
       inject: [ConfigService],
       useFactory: (config: Config) =>
-        useLocalTest(config) ? new LocalTestFileStorageProvider(config) : null,
+        useLocalTest(config)
+          ? new LocalTestFileStorageProvider(config)
+          : useB2(config)
+            ? new BackblazeB2FileStorageProvider(config)
+            : null,
     },
     {
       provide: FILE_SCANNER,
       inject: [ConfigService],
       useFactory: (config: Config) =>
-        useLocalTest(config) ? new LocalTestFileScanner(config) : null,
+        useLocalTest(config)
+          ? new LocalTestFileScanner(config)
+          : useB2(config)
+            ? new B2ImageValidator(config)
+            : null,
     },
   ],
   exports: [FilesService],

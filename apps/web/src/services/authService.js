@@ -426,12 +426,13 @@ export function createApiAuthService({ baseUrl, fetchImpl = (...args) => globalT
   }
 
   /* ---- F-MSG-04 notification inbox ---- */
-  /** GET /me/notifications -> { ok, notifications: [{ id, eventType, category, payload, linkedResource: { type, id } | null, read, createdAt }] }. Page back with `before` (a createdAt). */
-  async function listNotifications({ unreadOnly = false, limit, before } = {}) {
+  /** Page back with beforeId to preserve notifications sharing a timestamp. */
+  async function listNotifications({ unreadOnly = false, limit, before, beforeId } = {}) {
     const q = new URLSearchParams()
     if (unreadOnly) q.set('unreadOnly', 'true')
     if (limit) q.set('limit', String(limit))
     if (before) q.set('before', before)
+    if (beforeId) q.set('beforeId', beforeId)
     const r = await authed(`/me/notifications${q.size ? `?${q}` : ''}`, { method: 'GET' })
     return r.status === 200 ? { ok: true, notifications: r.data.notifications } : profileFail(r)
   }
@@ -471,7 +472,10 @@ export function createApiAuthService({ baseUrl, fetchImpl = (...args) => globalT
 
   async function updateVendor(id, patch) {
     const r = await authed(`/vendors/${encodeURIComponent(id)}`, { method: 'PATCH', body: patch })
-    return r.status === 200 ? { ok: true, vendor: r.data } : profileFail(r)
+    if (r.status === 200) return { ok: true, vendor: r.data }
+    const failure = profileFail(r)
+    const detail = r.status === 400 ? r.data?.errors || r.data?.detail || r.data?.message : null
+    return { ...failure, message: Array.isArray(detail) ? detail.join(' ') : typeof detail === 'string' ? detail : failure.message }
   }
 
   /** GET /vendors/{id}/public needs no sign-in. Only verified roles are shown (D-020, D-021); a vendor with none answers not found. */
@@ -597,6 +601,28 @@ export function createApiAuthService({ baseUrl, fetchImpl = (...args) => globalT
     const r = await authed(`/files/${encodeURIComponent(fileId)}`, { method: 'GET' })
     return r.status === 200 ? { ok: true, file: r.data } : verificationFail(r)
   }
+
+  async function uploadProfileImage(file, purpose = 'profile-photo') {
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file?.type)) return { ok: false, message: 'Choose a JPEG, PNG or WebP image.' }
+    const declared = await authed('/files', { body: { purpose, originalName: file.name, contentType: file.type, sizeBytes: file.size } })
+    if (declared.status !== 201 || !declared.data?.file?.id || !declared.data?.upload?.url) return verificationFail(declared)
+    try {
+      const response = await fetchImpl(declared.data.upload.url, { method: 'PUT', headers: declared.data.upload.headers || {}, body: file })
+      if (!response.ok) return { ok: false, message: 'The profile image upload failed.' }
+    } catch { return { ok: false, message: 'Could not reach image storage.' } }
+    const fileId = declared.data.file.id
+    const completed = await authed(`/files/${encodeURIComponent(fileId)}/complete`)
+    if (completed.status !== 200) return verificationFail(completed)
+    for (let attempt = 0; attempt < 15; attempt++) {
+      const result = await getFile(fileId)
+      if (!result.ok) return result
+      if (result.file.scanStatus === 'clean') return { ok: true, fileId }
+      if (result.file.scanStatus === 'failed' || result.file.scanStatus === 'infected') return { ok: false, message: 'The image could not be validated.' }
+      await new Promise((resolve) => setTimeout(resolve, 500))
+    }
+    return { ok: false, message: 'The image is still processing. Try saving again shortly.' }
+  }
+  const uploadVendorProfileImage = (file) => uploadProfileImage(file, 'vendor-logo')
 
   async function registerVendorDocument(vendorId, { fileId, documentType }) {
     const r = await authed(`/vendors/${encodeURIComponent(vendorId)}/documents`, { body: { fileId, documentType } })
@@ -1080,7 +1106,7 @@ export function createApiAuthService({ baseUrl, fetchImpl = (...args) => globalT
     return r.status >= 200 && r.status < 300 ? { ok: true, data: r.data, status: r.status } : bad(r)
   }
 
-  return { googleLogin, requestOtp, verifyOtp, adminLogin, requestEmailLink, verifyEmailLink, endSession, getProfile, saveProfile, listLocations, addLocation, updateLocation, removeLocation, listSessions, revokeSession, getNotificationPreferences, saveNotificationPreferences, listDataRequests, requestDataRequest, cancelDataRequest, listNotifications, getUnreadNotificationCount, markNotificationRead, markAllNotificationsRead, createVendor, switchMode, listMyVendors, updateVendor, getPublicVendor, startConversation, listConversations, getConversation, sendConversationMessage, listVendorRoleCatalogue, listVendorRoles, addVendorRole, removeVendorRole, listVendorRoleReviews, decideVendorRole, listVendorRoleDefinitions, createVendorRoleDefinition, updateVendorRoleDefinition, listVendorDocuments, listVendorVerifications, submitVendorVerification, uploadVendorEvidence, getFile, registerVendorDocument, listVerificationQueue, reviewVerification, getVerificationEvidenceUrl, listCities, listCategories, searchListings, getPublicListing, listFavorites, addFavorite, removeFavorite, createBooking, listMyBookings, listVendorBookings, getBooking, bookingAction, proposeBookingModification, decideBookingModification, universalSearch, createRfq, openRfq, listMyRfqs, listVendorRfqs, getRfq, listRfqQuotes, submitQuote, listListingCapacity, reviseQuote, withdrawQuote, acceptQuote, extendRfqDeadline, listMyWorkOrders, listVendorWorkOrders, getWorkOrder, workOrderAction, proposeContract, listMyContracts, listVendorContracts, getContract, reviseContract, acceptContract, declineContract, addContractMilestone, milestoneAction, completeContract, listMyPurchaseOrders, listVendorPurchaseOrders, getPurchaseOrder, purchaseOrderAction, openPurchaseOrderDispute, resolvePurchaseOrderDispute, createLocalBooking, createLocalBookingSeries, listMyLocalBookings, listVendorLocalBookings, getLocalBooking, listLocalBookingEvents, localBookingAction, cancelLocalBooking, proposeLocalBookingModification, decideLocalBookingModification, confirmLocalBookingCompletion, reportLocalBookingCompletion, resolveLocalBookingConflicts, listCountries, listRegions, lookupPincode, listLocalities, listMyWaitlist, joinCityWaitlist, leaveCityWaitlist, listIndustries, getCategory, createListing, listVendorListings, getListing, updateListing, listingTransition, getPublicationGates, getListingAvailability, saveListingAvailability, clearListingAvailability, addListingCapacity, removeListingCapacity, listServiceAreas, addServiceArea, removeServiceArea, getFileDownloadUrl, apiRequest, isRemote: true }
+  return { googleLogin, requestOtp, verifyOtp, adminLogin, requestEmailLink, verifyEmailLink, endSession, getProfile, saveProfile, listLocations, addLocation, updateLocation, removeLocation, listSessions, revokeSession, getNotificationPreferences, saveNotificationPreferences, listDataRequests, requestDataRequest, cancelDataRequest, listNotifications, getUnreadNotificationCount, markNotificationRead, markAllNotificationsRead, createVendor, switchMode, listMyVendors, updateVendor, getPublicVendor, startConversation, listConversations, getConversation, sendConversationMessage, listVendorRoleCatalogue, listVendorRoles, addVendorRole, removeVendorRole, listVendorRoleReviews, decideVendorRole, listVendorRoleDefinitions, createVendorRoleDefinition, updateVendorRoleDefinition, listVendorDocuments, listVendorVerifications, submitVendorVerification, uploadVendorEvidence, uploadProfileImage, uploadVendorProfileImage, getFile, registerVendorDocument, listVerificationQueue, reviewVerification, getVerificationEvidenceUrl, listCities, listCategories, searchListings, getPublicListing, listFavorites, addFavorite, removeFavorite, createBooking, listMyBookings, listVendorBookings, getBooking, bookingAction, proposeBookingModification, decideBookingModification, universalSearch, createRfq, openRfq, listMyRfqs, listVendorRfqs, getRfq, listRfqQuotes, submitQuote, listListingCapacity, reviseQuote, withdrawQuote, acceptQuote, extendRfqDeadline, listMyWorkOrders, listVendorWorkOrders, getWorkOrder, workOrderAction, proposeContract, listMyContracts, listVendorContracts, getContract, reviseContract, acceptContract, declineContract, addContractMilestone, milestoneAction, completeContract, listMyPurchaseOrders, listVendorPurchaseOrders, getPurchaseOrder, purchaseOrderAction, openPurchaseOrderDispute, resolvePurchaseOrderDispute, createLocalBooking, createLocalBookingSeries, listMyLocalBookings, listVendorLocalBookings, getLocalBooking, listLocalBookingEvents, localBookingAction, cancelLocalBooking, proposeLocalBookingModification, decideLocalBookingModification, confirmLocalBookingCompletion, reportLocalBookingCompletion, resolveLocalBookingConflicts, listCountries, listRegions, lookupPincode, listLocalities, listMyWaitlist, joinCityWaitlist, leaveCityWaitlist, listIndustries, getCategory, createListing, listVendorListings, getListing, updateListing, listingTransition, getPublicationGates, getListingAvailability, saveListingAvailability, clearListingAvailability, addListingCapacity, removeListingCapacity, listServiceAreas, addServiceArea, removeServiceArea, getFileDownloadUrl, apiRequest, isRemote: true }
 }
 
 const apiBaseUrl = import.meta.env?.VITE_API_BASE_URL

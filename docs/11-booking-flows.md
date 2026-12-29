@@ -57,8 +57,8 @@ The backend permits a vendor to complete directly from `confirmed` when an expli
 
 - Either party can propose changed terms with `POST /remote-bookings/:bookingId/modifications`. Existing terms continue until the other party accepts; they can decline, and the proposer can withdraw.
 - A customer can cancel a `requested` or `confirmed` booking. For a recurring series, `cancelSeries: true` cancels later still-open occurrences; otherwise only the selected occurrence is cancelled.
-- Once the vendor completes the work, the customer uses `POST /remote-bookings/:bookingId/confirm` to close it. If the customer does nothing for seven days, the server closes it on the next relevant booking read.
-- If bookings overlap, the detail response identifies the conflicting booking IDs. Nothing is cancelled automatically. The dedicated conflict-resolution UI/API still belongs to the legacy booking surface and has not yet been folded into `remote-bookings`.
+- Once the vendor completes the work, the customer uses `POST /remote-bookings/:bookingId/confirm` to close it. If the customer does nothing for seven days, a background poller or a relevant booking read closes it.
+- If bookings overlap, the detail response identifies the conflicting booking IDs. Web and native let the customer keep a confirmed booking and explicitly cancel another overlapping confirmed booking, one at a time. Nothing is cancelled automatically. The resolution API remains on the legacy booking surface.
 
 ## 4. Vendor flow
 
@@ -93,9 +93,10 @@ That legacy handoff and `remote-bookings` write into the same booking data model
 
 ## 7. Current implementation limits
 
-- Deadline transitions are applied when a booking is read; the dedicated scheduler worker is not implemented yet.
-- The remote booking surface does not yet include the legacy explicit conflict-resolution or post-completion issue-report actions.
-- A post-completion issue still needs trust/case integration.
+- An in-process poller checks response expiry and completion closure at startup and every minute while the backend runs. Booking reads also apply passed deadlines; a separate worker and deadline reminders remain outstanding.
+- The remote booking surface does not yet include the legacy explicit conflict-resolution or post-completion case-linking actions; clients use the separate conflict and report APIs.
+- The booking form cannot display cancellation policy terms because the API only stores a policy reference. Both clients disclose this before submission.
+- Web and native customers can submit a support report for an awaiting-confirmation or closed booking. A report does not pause closure; linking a support case to completion remains outstanding.
 - Cancellation penalties, refunds, checkout, escrow, vendor payouts, and platform commissions are not part of this Phase 1 booking flow.
 - The current web flow uses `remote-bookings` when `VITE_API_BASE_URL` is set; it keeps the local demo only when no API URL is configured.
 
@@ -103,4 +104,7 @@ That legacy handoff and `remote-bookings` write into the same booking data model
 
 | Date & time (YYYY-MM-DD HH:MM, local) | Updated by | Change | Reason |
 |---|---|---|---|
+| 2026-12-21 10:59 | Amit | Modified: booking conflict choices and cancellation disclosure | Document the connected customer flows and missing policy text. |
+| 2026-12-21 10:48 | Amit | Modified: booking issue reports | Document customer report intake and its closure limitation. |
+| 2026-12-21 10:44 | Amit | Modified: booking deadline processing | Document background expiry and completion closure. |
 | 2026-11-30 15:59 | Amit | Added: booking flows and API guide | Document the implemented customer, vendor, system, and RFQ booking journeys and their remaining integration limits. |

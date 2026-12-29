@@ -182,6 +182,11 @@ export class DiscoverService {
       LEFT JOIN regions AS sr ON sr.id = sa.region_id
       WHERE sa.vendor_id = l.vendor_id
         AND (sa.listing_id = l.id OR sa.listing_id IS NULL)
+        AND (sa.coverage_type <> 'pincode' OR EXISTS (
+          SELECT 1 FROM subscriptions AS active_plan
+          WHERE active_plan.vendor_id = l.vendor_id AND active_plan.state = 'active'
+            AND (active_plan.current_period_end IS NULL OR active_plan.current_period_end > CURRENT_TIMESTAMP)
+        ))
         AND (
           ${radiusMatch}
           OR (${postal}::text IS NULL AND (

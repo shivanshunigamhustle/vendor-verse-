@@ -69,20 +69,58 @@ export function RemoteSubscription() {
 
 export function RemotePlans() {
   const nav = useNav()
+  const vendor = useVendor()
   const [state, setState] = useState({ loading: true, data: null, error: '' })
   useEffect(() => { authService.apiRequest('/plans', { publicRead: true }).then((result) => setState(result.ok ? { loading: false, data: result.data, error: '' } : { loading: false, data: null, error: errText(result) })) }, [])
   return <Screen title="Plans" subtitle="Configured plan catalog">
-    <Banner tone="blue" title="Free access available">Paid plans are optional. Checkout is not available yet.</Banner>
+    <Banner tone="blue" title="Choose where you serve">Select a plan and the pincodes your business will cover. Upgrades let you add more pincodes.</Banner>
     <ReadState value={state} />
-    {state.data?.items?.map((plan) => <Card key={plan.id}><h2 className="text-lg font-bold">{plan.name}</h2><p>{money(plan.priceMinor, plan.currency)}{plan.billingInterval ? ` / ${plan.billingInterval}` : ''}</p><div className="mt-2 text-sm">{Object.entries(plan.entitlements || {}).map(([key, value]) => <p key={key}>{key}: {JSON.stringify(value)}</p>)}</div><Button className="mt-3" onClick={() => nav.go('v_checkout', { plan: plan.name })}>Choose {plan.name}</Button></Card>)}
+    {state.data?.items?.map((plan) => <Card key={plan.id}><h2 className="text-lg font-bold">{plan.name}</h2><p>{money(plan.priceMinor, plan.currency)}{plan.billingInterval ? ` / ${plan.billingInterval}` : ''}</p><p className="mt-2 text-sm font-semibold">{plan.servicePincodeLimit} service pincode{plan.servicePincodeLimit === 1 ? '' : 's'}</p><div className="mt-2 text-sm">{Object.entries(plan.entitlements || {}).filter(([key]) => key !== 'servicePincodeLimit').map(([key, value]) => <p key={key}>{key}: {JSON.stringify(value)}</p>)}</div><Button className="mt-3" disabled={!vendor.vendorId || !plan.servicePincodeLimit} onClick={() => nav.go('v_checkout', { planVersionId: plan.versionId, plan: plan.name, pincodeLimit: plan.servicePincodeLimit })}>{!vendor.vendorId ? 'Create a vendor profile first' : plan.servicePincodeLimit ? `Choose ${plan.name}` : 'No pincodes included'}</Button></Card>)}
     {state.data?.items?.length === 0 && <EmptyState title="No plans configured" body="Plans will appear after an administrator activates them." />}
     <Button full variant="secondary" onClick={() => nav.go('v_sub')}>View my subscription</Button>
   </Screen>
 }
 
-export function RemoteCheckoutUnavailable() {
+export function RemoteCheckoutUnavailable({ params = {} }) {
   const nav = useNav()
-  return <Screen title="Plan checkout"><Banner tone="amber" title="Checkout unavailable">Free access is available. Paid checkout is not available yet, and no subscription has been changed.</Banner><Button full variant="secondary" onClick={() => nav.go('v_plans')}>Back to plans</Button><Button full variant="secondary" onClick={() => nav.go('v_sub')}>View my subscription</Button></Screen>
+  const vendor = useVendor()
+  const [postalCodes, setPostalCodes] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [coverageLoading, setCoverageLoading] = useState(true)
+  useEffect(() => {
+    if (!vendor.vendorId) { setCoverageLoading(false); return }
+    let live = true
+    authService.listServiceAreas(vendor.vendorId).then((result) => {
+      if (!live) return
+      if (result.ok) setPostalCodes((result.serviceAreas || []).filter((area) => area.coverageType === 'pincode').map((area) => area.postalCode).join(', '))
+      else setError(errText(result))
+    }).catch(() => {
+      if (live) setError('Could not load your current pincode coverage.')
+    }).finally(() => {
+      if (live) setCoverageLoading(false)
+    })
+    return () => { live = false }
+  }, [vendor.vendorId])
+  const submit = async () => {
+    const codes = [...new Set(postalCodes.split(/[\s,;]+/).map((value) => value.trim()).filter(Boolean))]
+    if (!params.planVersionId) { setError('Choose a configured plan first.'); return }
+    if (!vendor.vendorId) { setError('Create a vendor profile first.'); return }
+    if (!codes.length || codes.length > Number(params.pincodeLimit)) { setError(`Enter between 1 and ${params.pincodeLimit} pincodes for this plan.`); return }
+    setBusy(true); setError('')
+    try {
+      const result = await authService.apiRequest(`/vendors/${encodeURIComponent(vendor.vendorId)}/subscription`, { method: 'POST', body: { planVersionId: params.planVersionId, postalCodes: codes } })
+      if (!result.ok) { setError(errText(result)); return }
+      nav.go('v_sub')
+    } catch {
+      setError('Could not activate the plan. Try again.')
+    } finally { setBusy(false) }
+  }
+  return <Screen title="Choose service pincodes" subtitle={`${params.plan || 'Selected'} plan · up to ${params.pincodeLimit || 0} pincode(s)`}>
+    <Banner tone="blue" title="No payment is collected here">Choosing this plan activates it now and replaces your current plan. Your selected pincodes become the vendor’s service coverage.</Banner>
+    <Card className="space-y-3"><Input label="Pincodes to serve" textarea value={postalCodes} onChange={(event) => setPostalCodes(event.target.value)} placeholder="302022, 302021" /><p className="text-sm text-ink-500">Enter up to {params.pincodeLimit || 0} pincodes, separated by commas or spaces. Existing pincodes are prefilled so an upgrade can keep them while adding more.</p>{error && <Banner tone="red">{error}</Banner>}<Button full disabled={busy || coverageLoading || !vendor.vendorId} onClick={submit}>{coverageLoading ? 'Loading current pincodes…' : busy ? 'Activating plan…' : `Activate ${params.plan || 'plan'}`}</Button></Card>
+    <Button full variant="secondary" onClick={() => nav.go('v_plans')}>Back to plans</Button>
+  </Screen>
 }
 
 export function RemoteSponsor() {

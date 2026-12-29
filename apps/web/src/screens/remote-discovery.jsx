@@ -14,6 +14,7 @@ import { useApp } from '../store.jsx'
 import { useNav } from '../nav.jsx'
 import { authService } from '../services/authService.js'
 import { RemotePaymentRecords } from './remote-payment-records.jsx'
+import { toggleComparedVendor } from '../../../../packages/shared/vendor-comparison.js'
 import { openAuthDialog } from '../components/MarketplaceAuthDialog.jsx'
 import { openVendorDm } from './directQuote.js'
 import { SAMPLE_GROUPS, SAMPLE_LISTINGS } from '../data/exploreSamples.js'
@@ -64,7 +65,7 @@ export function priceLabel(price) {
   return price.unit ? `${range} / ${price.unit}` : range
 }
 
-const COVERAGE_LABEL = { city: 'In your city', radius: 'Serves your location', region: 'Covers your state or region', country: 'Wider area: covers the whole country', remote: 'Remote service' }
+const COVERAGE_LABEL = { city: 'In your city', pincode: 'Serves this pincode', radius: 'Serves your location', region: 'Covers your state or region', country: 'Wider area: covers the whole country', remote: 'Remote service' }
 /** "Why this matched" (F-DSC-02). A wider coverage than the searched place is labelled as such (F-DSC-03). */
 export function matchLabels(matchedOn = []) {
   const out = []
@@ -653,6 +654,10 @@ export function RemoteExplore({ params = {}, supplierOnly = false }) {
             </div>
           )}
         </div>
+        {locale.pincode && <p className="flex items-center gap-1.5 text-sm font-medium text-ink-600" role="status">
+          <MapPin size={15} aria-hidden="true" />
+          Showing results for pincode <strong className="text-ink-800">{locale.pincode}</strong>{locale.city ? ` · ${locale.city}` : ''}
+        </p>}
         {(hierarchy.length > 0 || popularSubcategories.length > 0) && (
           <div className="vv-discovery-taxonomy-bar">
             {hierarchy.length > 0 && (
@@ -721,7 +726,9 @@ export function RemoteExplore({ params = {}, supplierOnly = false }) {
           <div className="vv-discovery-empty" role="status">
             <div className="vv-discovery-empty-icon" aria-hidden="true"><Search size={24} strokeWidth={1.8} /></div>
             <h2>{showVendors ? 'No vendors found' : 'No listings found'}</h2>
-            <p className="vv-discovery-empty-description">There are no {showVendors ? 'vendors' : 'listings'}{selectedSub || categoryName || group ? <> for <strong>{selectedSub || categoryName || group}</strong></> : null} in {locale.city || 'your location'} yet.</p>
+            <p className="vv-discovery-empty-description">{locale.pincode
+              ? <>There are no {showVendors ? 'vendors' : 'listings'}{selectedSub || categoryName || group ? <> for <strong>{selectedSub || categoryName || group}</strong></> : null} serving pincode <strong>{locale.pincode}</strong> yet.</>
+              : <>There are no {showVendors ? 'vendors' : 'listings'}{selectedSub || categoryName || group ? <> for <strong>{selectedSub || categoryName || group}</strong></> : null} in {locale.city || 'your location'} yet.</>}</p>
             <button type="button" className="vv-discovery-empty-action" onClick={() => nav.go('c_rfq_new')}>Request a quote</button>
           </div>
         )}
@@ -836,6 +843,7 @@ export function RemoteListingDetail({ params = {} }) {
               <Share2 size={15} aria-hidden="true" />
               <span className="hidden sm:inline">Share</span>
             </button>
+            <button type="button" className="vv-listing-icon-pill" onClick={() => me?.loggedIn ? nav.go('c_report', { type: 'listing', id: l.id }) : openAuthDialog('signin')}>Report listing</button>
           </div>
         </div>
 
@@ -1067,6 +1075,7 @@ export function RemoteBookNew({ params = {} }) {
     <Screen title={mode === 'instant' ? 'Instant booking' : 'Request a booking'} subtitle={l.title} footer={<Button full disabled={busy} onClick={submit}>{busy ? 'Sending…' : mode === 'instant' ? 'Confirm booking' : 'Send request'}</Button>}>
       <div ref={scrollRef}>{error && <Banner tone="red" title="Cannot book">{error}</Banner>}</div>
       {l.instantBooking && <Segmented value={mode} onChange={changeMode} options={[{ id: 'scheduled', label: 'Request' }, { id: 'instant', label: 'Instant' }]} />}
+      <Banner tone="amber" title="Cancellation policy">Policy details are not available here. Contact the vendor before booking if you need the terms.</Banner>
       <Card><KV rows={[['Vendor', l.vendor.name], ['Price', priceLabel(l.price)]]} /></Card>
       {mode === 'instant' ? <Section title="Available time windows">
         {windows.length ? <div className="space-y-2">{windows.map((window) => <button key={window.id} type="button" aria-pressed={windowId === window.id} onClick={() => chooseWindow(window.id)} className={cx('w-full rounded-xl border p-3 text-left text-sm transition', windowId === window.id ? 'border-brand-600 bg-brand-50 text-brand-900' : 'border-ink-200 bg-white text-ink-700 hover:border-brand-400')}>
@@ -1091,6 +1100,31 @@ function Select2({ label, value, onChange }) {
   return <div><p className="mb-2 text-[13px] font-semibold text-ink-700">{label}</p><Chips scroll={false} value={value} onChange={onChange} options={opts} /></div>
 }
 
+function BookingConflictChoices({ booking, reload }) {
+  const [others, setOthers] = useState([])
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    let active = true
+    setOthers([]); setError('')
+    Promise.all((booking.conflictingBookingIds || []).map(id => authService.getBooking(id))).then(results => {
+      if (!active) return
+      if (results.some(result => !result.ok)) setError('Some overlapping bookings could not be loaded.')
+      setOthers(results.filter(result => result.ok && result.booking.state === 'confirmed').map(result => result.booking))
+    })
+    return () => { active = false }
+  }, [booking.id, (booking.conflictingBookingIds || []).join(',')])
+  const resolve = async other => {
+    if (!window.confirm(`Keep ${booking.listingTitle || 'this booking'} and cancel ${other.listingTitle || 'the overlapping booking'}?`)) return
+    setBusy(true); setError('')
+    const result = await authService.resolveLocalBookingConflicts(booking.id, [other.id])
+    setBusy(false)
+    if (!result.ok) return setError(result.message || 'Could not resolve the conflict.')
+    reload()
+  }
+  return <>{error && <p role="alert">{error}</p>}{booking.state === 'confirmed' && others.map(other => <div key={other.id} className="mt-2"><p>{other.listingTitle || 'Booking'} · {fmtWhen(other.slotStart, other.timeZone)} · {other.vendorName || 'Vendor'}</p><Button size="sm" variant="secondary" disabled={busy} onClick={() => resolve(other)}>Keep this booking and cancel the other</Button></div>)}</>
+}
+
 /* ================= BOOKING DETAIL + ACTIONS (F-BKG-04..07, F-BKG-09) ================= */
 export function RemoteBookingDetail({ params = {} }) {
   const nav = useNav()
@@ -1099,6 +1133,8 @@ export function RemoteBookingDetail({ params = {} }) {
   const [busy, setBusy] = useState(false)
   const [reason, setReason] = useState('')
   const [panel, setPanel] = useState(null) // 'decline' | 'cancel' | 'modify'
+  const [reportSent, setReportSent] = useState(false)
+  useEffect(() => { setReportSent(false) }, [params.id])
   const [change, setChange] = useState({ start: '', end: '', note: '' })
 
   if (loading && !data) return <Screen title="Booking"><Loading variant="detail" /></Screen>
@@ -1118,6 +1154,13 @@ export function RemoteBookingDetail({ params = {} }) {
     reload()
   }
   const doAction = (name, body, msg) => act(() => authService.bookingAction(b.id, name, body), msg)
+  const reportIssue = async () => {
+    setBusy(true)
+    const result = await authService.apiRequest('/reports', { method: 'POST', body: { targetType: 'booking', targetId: b.id, reason: reason.trim() } })
+    setBusy(false)
+    if (!result.ok) return toast(result.message || 'Could not submit the report.', 'warn')
+    setReportSent(true); setPanel(null); setReason(''); toast('Report submitted for support review.')
+  }
   const propose = () => {
     if (change.start && !change.end) return toast('Add an end time too.', 'warn')
     const body = { proposedTerms: change.note.trim() ? { notes: change.note.trim() } : {}, ...(change.start ? { slotStart: new Date(change.start).toISOString(), slotEnd: new Date(change.end).toISOString(), timeZone: deviceZone() } : {}) }
@@ -1143,6 +1186,7 @@ export function RemoteBookingDetail({ params = {} }) {
       {b.conflictingBookingIds?.length > 0 && (
         <Banner tone="amber" title="This overlaps another booking of yours">Nothing has been cancelled. You choose which to keep.
           <div className="mt-2 flex flex-wrap gap-2">{b.conflictingBookingIds.map((id) => <Button key={id} size="sm" variant="secondary" onClick={() => nav.go('c_booking', { id })}>Open the other booking</Button>)}</div>
+          <BookingConflictChoices booking={b} reload={reload} />
         </Banner>
       )}
 
@@ -1165,11 +1209,14 @@ export function RemoteBookingDetail({ params = {} }) {
         {isVendor && b.state === 'confirmed' && <Button full disabled={busy} onClick={() => doAction('start', undefined, 'Marked in progress')}>Start work</Button>}
         {isVendor && (b.state === 'confirmed' || b.state === 'in_progress') && <Button full variant={b.state === 'confirmed' ? 'secondary' : 'primary'} disabled={busy} onClick={() => doAction('complete', undefined, 'Marked complete. The customer has 7 days to confirm.')}>Mark complete</Button>}
         {!isVendor && b.state === 'completed_awaiting' && <Button full disabled={busy} onClick={() => doAction('confirm', undefined, 'Thanks, booking closed')}>Confirm completion</Button>}
+        {!isVendor && ['completed_awaiting', 'closed'].includes(b.state) && !reportSent && <Button full variant="secondary" onClick={() => setPanel('report')}>Report an issue</Button>}
+        {reportSent && <Banner tone="blue" title="Report submitted">Support will review your report.</Banner>}
         {(b.state === 'requested' || b.state === 'confirmed') && !proposal && <Button full variant="secondary" onClick={() => setPanel('modify')}>Propose a change</Button>}
         {(b.state === 'requested' || b.state === 'confirmed') && <Button full variant="dangerSoft" onClick={() => setPanel('cancel')}>Cancel booking</Button>}
       </div>
 
       {panel === 'decline' && <Card><Input label="Reason for declining" textarea value={reason} onChange={(e) => setReason(e.target.value)} required /><Button className="mt-3" full disabled={busy || !reason.trim()} onClick={() => doAction('decline', { reason: reason.trim() }, 'Booking declined')}>Decline booking</Button></Card>}
+      {panel === 'report' && <Card><p className="mb-2 text-xs text-ink-500">Support reviews reports. Submitting a report does not pause the confirmation window.</p><Input label="Describe the issue" textarea maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} required /><Button className="mt-3" full disabled={busy || !reason.trim()} onClick={reportIssue}>Submit report</Button></Card>}
       {panel === 'cancel' && (
         <Card>
           <p className="mb-2 text-xs text-ink-500">No automatic penalty is applied. The outcome is recorded.</p>
@@ -1301,7 +1348,36 @@ export function RemoteSaved({ params = {} }) {
         })}
       </div> : <EmptyState icon={Heart} title="Nothing saved yet" body="Tap the heart on any vendor to keep it here." action={<Button size="sm" onClick={() => nav.go('c_explore')}>Explore</Button>} />)}
     </>}
-    {tab === 'compare' && <EmptyState icon={GitCompare} title="Compare is not available for live listings yet" body="Saved vendors can be opened and messaged from the Saved tab. Side-by-side comparison of listings is not connected to the live service yet." />}
+    {tab === 'compare' && <VendorComparison items={items} loading={saved.loading} error={saved.error} retry={saved.reload} />}
     </div>
   </Screen>
+}
+
+function VendorComparison({ items, loading, error, retry }) {
+  const [selected, setSelected] = useState([])
+  const [profiles, setProfiles] = useState([])
+  const [state, setState] = useState({ loading: false, error: '' })
+  const [version, setVersion] = useState(0)
+  const toggle = (id) => setSelected((current) => toggleComparedVendor(current, id))
+  useEffect(() => {
+    let active = true
+    if (selected.length < 2) { setProfiles([]); setState({ loading: false, error: '' }); return () => { active = false } }
+    setState({ loading: true, error: '' })
+    Promise.all(selected.map((id) => authService.getPublicVendor(id))).then((results) => {
+      if (!active) return
+      const failed = results.find((result) => !result.ok || !result.vendor)
+      if (failed) { setProfiles([]); setState({ loading: false, error: failed.message || 'Could not load vendor profiles.' }); return }
+      setProfiles(results.map((result) => result.vendor)); setState({ loading: false, error: '' })
+    }).catch(() => { if (active) { setProfiles([]); setState({ loading: false, error: 'Could not load vendor profiles.' }) } })
+    return () => { active = false }
+  }, [selected, version])
+  return <div className="space-y-4">
+    <p className="text-sm text-ink-600">Select two or three saved vendors to compare their public business details. Listing and price comparison is not available yet.</p>
+    {loading && !items.length && <Loading />}{error && <ErrorBox message={error} onRetry={retry} />}
+    {!loading && !error && !items.length && <p className="text-sm text-ink-500">Save vendors to compare them here.</p>}
+    <div className="flex flex-wrap gap-2">{items.map((item) => <button key={item.vendorId} type="button" aria-pressed={selected.includes(item.vendorId)} disabled={!selected.includes(item.vendorId) && selected.length >= 3} onClick={() => toggle(item.vendorId)} className={cx('rounded-xl border px-3 py-2 text-sm font-semibold disabled:opacity-40', selected.includes(item.vendorId) ? 'border-brand-500 bg-brand-50' : 'border-ink-200 bg-white')}>{item.name || 'Vendor'}</button>)}</div>
+    {selected.length < 2 && !!items.length && <p className="text-sm text-ink-500">Choose at least two vendors.</p>}
+    {state.loading && <Loading />}{state.error && <ErrorBox message={state.error} onRetry={() => setVersion((value) => value + 1)} />}
+    {!!profiles.length && !state.loading && <div className="grid gap-3 md:grid-cols-3">{profiles.map((profile) => <Card key={profile.id}><h3 className="font-bold">{profile.name || 'Vendor'}</h3><p className="mt-2 text-sm">Verified roles: {profile.roles?.map((role) => role.label || role.roleCode).filter(Boolean).join(', ') || 'Not provided'}</p><p className="mt-2 text-sm">Country: {profile.registrationCountry || 'Not provided'}</p><p className="mt-2 text-sm">Established: {profile.yearEstablished ?? 'Not provided'}</p><p className="mt-2 text-sm">Languages: {profile.languages?.join(', ') || 'Not provided'}</p></Card>)}</div>}
+  </div>
 }

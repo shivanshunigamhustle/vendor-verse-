@@ -102,6 +102,10 @@ export class FilesService {
   ): Promise<{ file: FileView; upload: SignedUpload }> {
     const policy = this.policy();
     const contentType = request.contentType.toLowerCase();
+    if (this.config.get("FILE_STORAGE_PROVIDER", { infer: true }) === "backblaze-b2" &&
+        !["image/jpeg", "image/png", "image/webp"].includes(contentType)) {
+      throw new BadRequestException("Only JPEG, PNG and WebP images can be stored");
+    }
     if (!policy.types.includes(contentType)) {
       throw new BadRequestException("That file type is not accepted");
     }
