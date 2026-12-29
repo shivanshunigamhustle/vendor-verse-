@@ -42,7 +42,7 @@ describe("NotificationDispatchHandler", () => {
   };
   const finishes = () =>
     query.mock.calls
-      .filter(([sql]) => /SET status/.test(sql))
+      .filter(([sql]) => /SET status = \$2/.test(sql))
       .map(([, values]) => [values[1], values[3]]);
 
   beforeEach(() => {
@@ -94,7 +94,7 @@ describe("NotificationDispatchHandler", () => {
     expect(send).toHaveBeenCalledWith(
       expect.objectContaining({ notificationId: "n1", recipientUserId: "u1" }),
     );
-    const finish = query.mock.calls.find(([sql]) => /SET status/.test(sql));
+    const finish = query.mock.calls.find(([sql]) => /SET status = \$2/.test(sql));
     expect(finish?.[1]).toEqual(["a1", "sent", "prov-1", null]);
   });
 
